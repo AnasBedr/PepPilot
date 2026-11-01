@@ -4,6 +4,8 @@ let graphSelection=null,graphZoom=1,graphSignature='',fileSignature='',fileSelec
 const activitySignatures=new Map(),expandedActivities=new Set();
 const coreRender=render;
 let sessionWorkspaceCache=null;
+let graphScopeSession=null,graphTurnId=null;
+function graphForView(run){return buildEvidenceGraph(run.session_runs&&graphTurnId?{...run,session_runs:run.session_runs.filter(r=>r.run_id===graphTurnId)}:run)}
 render=async function(d){
   const original=d;
   if(d.session_id&&d.run_id){
@@ -150,27 +152,29 @@ function graphLabel(text,limit=23){text=String(text||'');return text.length>limi
 renderEvidenceGraphPanel=function(run){
   const target=$('#graph-view');
   if(!run.run_id){target.innerHTML='<div class="graph-empty-state"><div><div class="empty-orbit" style="margin:auto"></div><strong>让结果之间的关系清晰可见</strong><p>执行开始后，研究问题、工作结果、证据和本地文件<br>将在这里逐步连接。</p></div></div>';graphSignature='';return}
-  const graph=buildEvidenceGraph(run),signature=JSON.stringify([run.run_id,graph.nodes.map(n=>[n.id,n.label,n.detail]),graph.edges]);
+  const sessionKey=run.session_id||run.run_id;
+  if(graphScopeSession!==sessionKey){graphScopeSession=sessionKey;graphTurnId=null;}
+  if(run.session_runs&&!graphTurnId){
+    const turns=run.session_runs;
+    target.innerHTML=`<div class="session-overview"><h3>研究会话 · 分轮查看</h3><p>共 ${turns.length} 轮。选择一轮查看关联图；全部产物仍保留在文件页。</p><div class="session-turns">${turns.map((turn,i)=>`<button class="session-turn" data-turn="${esc(turn.run_id)}"><span class="turn-heading">第 ${i+1} 轮 <small>${esc(statusText(turn.status))}</small></span><span class="turn-question">${esc(turn.query||'研究任务')}</span><span class="turn-counts">${activityRows(turn).filter(r=>r.family==='tool').length} 次工具调用 · ${(turn.state?.evidence||[]).length} 条证据 · ${(turn.state?.artifacts||[]).length} 份产物</span><span class="turn-open">查看本轮关联 →</span></button>`).join('')}</div><p class="graph-note">各轮独立保留；后续输入不自动覆盖已有主张或提升证据状态。</p></div>`;
+    target.querySelectorAll('[data-turn]').forEach(b=>b.onclick=()=>{graphTurnId=b.dataset.turn;graphSignature='';graphZoom=1;graphSelection=null;renderEvidenceGraphPanel(run)});
+    graphSignature='';return;
+  }
+  const graph=graphForView(run),signature=JSON.stringify([run.run_id,graphTurnId,graph.nodes.map(n=>[n.id,n.label,n.detail]),graph.edges]);
   if(signature===graphSignature&&target.querySelector('.evidence-svg'))return;
   if(graphSignature&&!graphSignature.includes(run.run_id)){graphSelection=null;graphZoom=1;}
   graphSignature=signature;
-  // Lay out reference depth, not one fixed column per record type.
-  const depth=new Map(),visiting=new Set();
-  function level(id){
-    if(depth.has(id))return depth.get(id);
-    if(visiting.has(id))return 0; // Reciprocal references remain visible without recursive loops.
-    visiting.add(id);
-    const parents=graph.edges.filter(e=>e.target===id&&!e.membership);
-    const value=parents.length?1+Math.max(...parents.map(e=>level(e.source))):(id==='task'?0:1);
-    visiting.delete(id);depth.set(id,value);return value;
-  }
-  graph.nodes.forEach(n=>level(n.id));
+  // Type columns are presentation only; edges retain recorded provenance.
+  const depth=new Map();
+  const categoryLevel={query:0,tool:1,skill:1,receipt:2,work:2,evidence:3,claim:3,artifact:4};
+  graph.nodes.forEach(n=>depth.set(n.id,categoryLevel[n.kind]??2));
   const kinds=[...new Set(depth.values())].sort((a,b)=>a-b),columns=kinds.map(d=>graph.nodes.filter(n=>depth.get(n.id)===d));
   const height=Math.max(320,...columns.map(col=>col.length*90+80)),width=Math.max(480,kinds.length*222+12),positions=new Map();
   columns.forEach((col,i)=>col.forEach((node,j)=>positions.set(node.id,{x:24+i*222,y:60+(height-90-(col.length-1)*90)/2+j*90})));
   const edgeSVG=graph.edges.map((edge,i)=>{const a=positions.get(edge.source),b=positions.get(edge.target),forward=a.x<=b.x,x1=a.x+(forward?180:0),x2=b.x+(forward?0:180),y1=a.y+29,y2=b.y+29,dx=Math.max(45,Math.abs(x2-x1)*.45);return `<path class="graph-link ${edge.membership?'membership':''}" data-edge="${i}" d="M${x1},${y1} C${x1+(forward?dx:-dx)},${y1} ${x2-(forward?dx:-dx)},${y2} ${x2},${y2}"><title>${esc(edge.label)}</title></path>`}).join('');
   const nodeSVG=graph.nodes.map(node=>{const p=positions.get(node.id);return `<g class="graph-node ${node.kind}" data-node="${esc(node.id)}" transform="translate(${p.x},${p.y})" tabindex="0" role="button" aria-label="${esc(node.label)}"><title>${esc(node.label+' · '+node.detail)}</title><rect width="180" height="60" rx="9"/><text x="13" y="25" class="node-name">${esc(graphLabel(node.label))}</text><text x="13" y="43" class="node-kind">${esc(graphLabel(node.detail,25))}</text></g>`}).join('');
-  target.innerHTML=`<div class="evidence-canvas"><div class="graph-topline"><div><h3>研究脉络与产物关联</h3><small>${graph.nodes.length} 个节点 · ${graph.edges.length} 条已记录关系</small></div><div class="graph-tools"><button data-zoom="out" aria-label="缩小图谱">−</button><output id="graph-zoom">100%</output><button data-zoom="in" aria-label="放大图谱">＋</button><button data-zoom="fit" aria-label="适合窗口">⤢</button></div></div><div class="graph-scroll" tabindex="0" aria-label="研究关系图，可拖动或滚动查看"><svg class="evidence-svg" viewBox="0 0 ${width} ${height}" role="group" aria-label="研究问题、工作结果、证据与产物图谱">${kinds.map(level=>level===0?'研究目标':'来源层级 '+level).map((name,i)=>`<text x="${24+i*222}" y="30" class="graph-column-label">${name}</text>`).join('')}${edgeSVG}${nodeSVG}</svg></div><div class="graph-legend">${[['query','研究问题'],['tool','工具调用'],['receipt','执行回执'],['work','工作结果'],['evidence','证据记录'],['claim','主张评估'],['artifact','本地文件']].map(([kind,label])=>`<span><i class="legend-dot ${kind}"></i>${label}</span>`).join('')}<span>虚线：本轮归属</span></div></div><div class="graph-detail" id="graph-detail"><h4>点击一个节点，追溯上游与下游</h4><p>选择工具可追踪回执、工作结果与交付文件；选择产物可反向追溯来源。</p></div><p class="graph-note">层级按已记录的来源引用展开；点击节点高亮完整上下游。工具→回执→工作结果→产物表示间接来源，不证明工具直接生成了每个文件。同一授权的多次调用保留为多个候选关联。尚未形成证据的计算结果会单独保留。只有存在 EvidenceAssessment 记录才展示主张支撑关系；缺少评估不表示反驳。</p>`;
+  target.innerHTML=`${run.session_runs?`<div class="graph-turn-nav"><button id="graph-all-turns">← 会话概览</button><span>第 ${run.session_runs.findIndex(r=>r.run_id===graphTurnId)+1} 轮 · ${esc(graphTurnId?.slice(0,8))}</span></div>`:''}<div class="evidence-canvas"><div class="graph-topline"><div><h3>研究脉络与产物关联</h3><small>${graph.nodes.length} 个节点 · ${graph.edges.length} 条已记录关系</small></div><div class="graph-tools"><button data-zoom="out" aria-label="缩小图谱">−</button><output id="graph-zoom">100%</output><button data-zoom="in" aria-label="放大图谱">＋</button><button data-zoom="fit" aria-label="适合窗口">⤢</button></div></div><div class="graph-scroll" tabindex="0" aria-label="研究关系图，可拖动或滚动查看"><svg class="evidence-svg" viewBox="0 0 ${width} ${height}" role="group" aria-label="研究问题、工作结果、证据与产物图谱">${kinds.map(level=>['研究目标','工具与方法','回执与工作结果','证据与主张','产物'][level]||'记录').map((name,i)=>`<text x="${24+i*222}" y="30" class="graph-column-label">${name}</text>`).join('')}${edgeSVG}${nodeSVG}</svg></div><div class="graph-legend">${[['query','研究问题'],['tool','工具调用'],['receipt','执行回执'],['work','工作结果'],['evidence','证据记录'],['claim','主张评估'],['artifact','本地文件']].map(([kind,label])=>`<span><i class="legend-dot ${kind}"></i>${label}</span>`).join('')}<span>虚线：本轮归属</span></div></div><div class="graph-detail" id="graph-detail"><h4>点击一个节点，追溯上游与下游</h4><p>选择工具可追踪回执、工作结果与交付文件；选择产物可反向追溯来源。</p></div><p class="graph-note">按记录类型分列，仅显示本轮已有的引用；点击节点高亮上下游。工具→回执→工作结果→产物表示间接来源，不证明工具直接生成了每个文件。同一授权的多次调用保留为多个候选关联。尚未形成证据的计算结果会单独保留。只有存在 EvidenceAssessment 记录才展示主张支撑关系；缺少评估不表示反驳。</p>`;
+  target.querySelector('#graph-all-turns')?.addEventListener('click',()=>{graphTurnId=null;graphSelection=null;graphSignature='';renderEvidenceGraphPanel(run)});
   const viewport=target.querySelector('.graph-scroll'),svg=target.querySelector('svg');
   const applyZoom=()=>{svg.style.width=Math.max(viewport.clientWidth,width)*graphZoom+'px';svg.style.height='auto';$('#graph-zoom').textContent=Math.round(graphZoom*100)+'%'};
   target.querySelectorAll('[data-zoom]').forEach(b=>b.onclick=()=>{graphZoom=b.dataset.zoom==='fit'?Math.min(1,viewport.clientWidth/width):Math.max(.35,Math.min(2,graphZoom+(b.dataset.zoom==='in'?.15:-.15)));applyZoom()});
@@ -226,7 +230,7 @@ async function openWorkspaceFile(id,run=lastRunData){
   fileSelected=id;const token=++filePreviewToken,pane=$('#file-preview-pane'),type=classifyArtifact(artifact),url=aurl(run,artifact);
   $$('#files-view [data-file-id]').forEach(el=>el.classList.toggle('active',el.dataset.fileId===id));
   pane.innerHTML=`<h3>${esc(fileName(artifact.uri))}</h3><div class="file-location">${esc(artifact.uri)}</div>${artifact.metadata?.origin_run_id?`<p>来源运行：${esc(artifact.metadata.origin_run_id)} · ${esc(artifact.metadata.origin_run_status||'')}</p>`:''}${artifact.metadata?.delivery_review==='pending'?'<p role="status">执行中间产物：文件身份已核对，尚未通过独立交付审核。</p>':''}<div class="file-preview-actions"><a href="${esc(url)}" download="${esc(fileName(artifact.uri))}">下载原文件 ↓</a><button id="file-show-graph">查看关联图谱</button></div><div id="file-preview-body" class="file-preview-body">正在读取文件…</div>`;
-  $('#file-show-graph').onclick=()=>{showResultPanel('graph');selectGraphNode('artifact:'+id,buildEvidenceGraph(run),run)};
+  $('#file-show-graph').onclick=()=>{graphTurnId=artifact.metadata?.origin_run_id||run.run_id;graphScopeSession=run.session_id||run.run_id;graphSignature='';showResultPanel('graph');renderEvidenceGraphPanel(run);selectGraphNode('artifact:'+id,graphForView(run),run)};
   const body=$('#file-preview-body');
   if(type==='image'){body.innerHTML=`<button class="view-btn" id="file-enlarge">放大预览 ↗</button><img src="${esc(url)}" alt="${esc(fileName(artifact.uri))}">`;$('#file-enlarge').onclick=()=>openVisualPreview(artifact,run);body.querySelector('img').onerror=()=>body.textContent='图像预览加载失败，请下载原文件。';return}
   if(type==='pdf'){body.innerHTML=`<iframe title="PDF 报告预览" src="${esc(url)}"></iframe><p>若浏览器无法预览 PDF，请下载原文件。</p>`;return}
