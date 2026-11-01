@@ -30,6 +30,7 @@ class InvestigationWorkPackage(HarnessToolInput):
     objective: str
     original_request: str = ""
     user_request_history: list[dict] = Field(default_factory=list)
+    session_research_memory: dict = Field(default_factory=dict)
     execution_requirements: dict = Field(default_factory=dict)
     input_manifest: dict[str, str]
     deliverables: list[str]
@@ -129,6 +130,40 @@ def retrieve_history(context, args):
     rows = [row for row in rows if args['query'].casefold() in json.dumps(row).casefold()]
     return ToolObservation('retrieve_history', 'ok', 'Retrieved original execution records.',
         metrics={'total': len(rows), 'records': rows[args['offset']:args['offset']+args['limit']]})
+
+
+class SessionHistoryQuery(HistoryQuery):
+    run_id: str = Field(description='Exact run_id from session_research_memory; no arbitrary path.')
+
+
+def retrieve_session_history(context, args):
+    rows = context.state.get('session_research_memory', {}).get('runs', [])
+    row = next((r for r in rows if r['run_id'] == args['run_id']), None)
+    if not row or not row.get('archive'):
+        raise ValueError('Run is not registered in this session history index')
+    archive = row['archive']
+    path = Path(archive['path'])
+    if path.stat().st_size > 32 * 1024 * 1024:
+        raise ValueError('Historical run exceeds inspection budget; use the Web run archive')
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != archive['sha256']:
+        raise ValueError('Historical run archive hash mismatch')
+    payload = json.loads(raw)
+    if payload['run_id'] != args['run_id']:
+        raise ValueError('Historical run identity mismatch')
+    events = [e for e in payload.get('events', [])
+              if args['query'].casefold() in json.dumps(e, ensure_ascii=False).casefold()]
+    selected = []
+    for event in events[args['offset']:args['offset'] + args['limit']]:
+        if len(json.dumps(selected + [event], ensure_ascii=False).encode()) > 24000:
+            break
+        selected.append(event)
+    return ToolObservation('retrieve_session_history', 'ok',
+        'Historical execution records only; no new evidence, file grant or execution authorization.',
+        metrics={'run_id': args['run_id'], 'status': payload.get('status'),
+                 'total': len(events), 'records': selected,
+                 'next_offset': args['offset'] + len(selected),
+                 'archive_sha256': archive['sha256'], 'authority': 'context_only'})
 
 
 def _skill_observation(metadata, args):
@@ -578,6 +613,7 @@ class ScientificInvestigationWorker(DataAnalysisRunner):
             HarnessTool('revise_analysis_code', 'Edit and rerun the latest script, including after a failed execution.',
                         handler=lambda context, args: compute_step(context, args, revise=True), args_schema=AnalysisRevisionInput),
             HarnessTool('read_workspace', 'Read an existing file inside this work package artifact workspace with bounded line ranges. Admitted input files are separate: use inspect_input_data(input_index), not this tool.', handler=read_workspace, args_schema=ReadWorkspace),
+            HarnessTool('retrieve_session_history', 'Read bounded events from a registered prior run in this session. Historical context only, not scientific evidence or file access.', handler=retrieve_session_history, args_schema=SessionHistoryQuery),
             HarnessTool('retrieve_history', 'Retrieve complete earlier tool arguments, observations and failures on demand.', handler=retrieve_history, args_schema=HistoryQuery),
             HarnessTool('save_working_notes', 'Record provisional findings, method, limitations and references; never scientific truth.', handler=save_notes, args_schema=WorkingNotes),
             HarnessTool('request_user_clarification', 'After inspecting admitted inputs, suspend only the analysis that depends on a genuinely unresolved user choice. Records the exact field, question, reason and inspected input identities; it does not discard completed work or assert that a file is missing.', handler=request_clarification, args_schema=ClarificationRequest),
@@ -694,6 +730,7 @@ def investigation_backend(config, base_dir, *, provider_factory=None, skill_regi
             objective=message.payload.get('assignment_objective') or state.objective,
             original_request=state.objective,
             user_request_history=inputs.get("_user_request_history", []),
+            session_research_memory=inputs.get("_session_research_memory", {}),
             execution_requirements=message.payload.get('execution_requirements') or {},
             input_manifest={path: hashlib.sha256(Path(path).read_bytes()).hexdigest() for path in files},
             query_input_questions=questions,
@@ -749,6 +786,7 @@ def investigation_backend(config, base_dir, *, provider_factory=None, skill_regi
                 'current_user_request': message.payload.get('assignment_objective') or state.objective,
                 'original_user_request': state.objective,
                 'user_request_history': package.user_request_history,
+                'session_research_memory': package.session_research_memory,
                 'research_assignment': assignment, 'desired_deliverables': outputs,
                 'analysis_work':inputs.get('analysis_work'), 'query_input_questions':questions,
                 'research_intake':intake,

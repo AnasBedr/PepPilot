@@ -398,7 +398,12 @@ class BioMAWebServer(ThreadingHTTPServer):
             if item["session_id"] == session_id
         ]
         runs.reverse()
+        from bioma.session_workspace import workspace_projection
+        snapshots = self.history.session_runs(session_id)
+        snapshots = [self.runs[p['run_id']].payload(self.backend)
+                     if p['run_id'] in self.runs else p for p in snapshots]
         return {
+            "workspace": workspace_projection(snapshots),
             "session_id": session_id,
             "messages": messages,
             "runs": runs,

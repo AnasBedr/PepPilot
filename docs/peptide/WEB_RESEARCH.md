@@ -115,3 +115,21 @@ Clarification quotes tolerate line wrapping while still rejecting changed words,
 `scan_methionine_single_mutants` accepts a canonical sequence and explicit fixed positions, requires all three methionine anchors to remain fixed, and enumerates every other canonical single substitution. An index error reports the observed anchor positions. The registered validator independently checks one-substitution identity, fixed positions, recomputed linear descriptors, chart and file hashes. Additional M and introduced C are flagged for chemistry review. The tool makes no cyclic-product ADMET, binding or best-candidate claims. The Web model selects this tool as needed; no target or starting sequence is hardcoded.
 
 Verification: 212 tests and 5 subtests passed. A full multi-stage request reached a scoped Kd-measurement clarification after real target retrieval and structural inventory; it is not a completed drug-design task. A separate scoped single-mutant Web request produced CSV/SVG/JSON and passed independent delivery review. Missing measurement context, chemical-state review and production-job approval remain distinct from this sequence-level result.
+
+## Session workspace and execution history
+
+The Web retains each run independently and renders a read-only session projection of
+its artifacts, evidence and execution steps. A failed follow-up does not replace an
+earlier run's files. Artifact links retain the originating run, original artifact ID
+and checksum; identical filenames from different runs remain distinct versions.
+User turns form an ordered request history. Existing claim assessments remain attached
+to their producing run; chronological adjacency is not proof of claim replacement or
+scientific support. Explicit parent-evidence references can connect runs.
+
+The research loop receives a bounded index of the latest eight runs (up to twelve
+artifact locators per run), with truncation counts, statuses, tools and recorded skills.
+`retrieve_session_history` reads bounded events from a hash-bound snapshot of an indexed
+run. It accepts a registered run ID, not arbitrary paths. These records grant neither
+scientific evidence nor access to the referenced scientific files. Full run records
+remain available in the Web; raw historical traces are not injected into every model
+turn. Current input-inspection coverage is also indexed to reduce repeated probing.

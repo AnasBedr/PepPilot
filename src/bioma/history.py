@@ -87,6 +87,14 @@ class RunStore:
             )
         return result
 
+    def session_runs(self, session_id, *, exclude_run_id=None):
+        with self.lock:
+            rows = self.connection.execute(
+                "SELECT payload FROM runs ORDER BY created_at ASC, id ASC").fetchall()
+        return [p for (encoded,) in rows if
+                ((p := json.loads(encoded)).get('session_id') or p['run_id']) == session_id
+                and p['run_id'] != exclude_run_id]
+
     def session_messages(
         self,
         session_id: str,
@@ -164,6 +172,26 @@ class RunStore:
                 }
             )
             break
+        from bioma.session_workspace import research_memory
+        prior_runs = self.session_runs(session_id, exclude_run_id=exclude_run_id)
+        if prior_runs:
+            memory = research_memory(prior_runs)
+            if self.path != ':memory:':
+                import hashlib
+                archive = Path(self.path).resolve().parent / 'session_archives'
+                archive.mkdir(exist_ok=True)
+                for row, payload in zip(memory['runs'], prior_runs[-8:]):
+                    encoded = json.dumps(payload, ensure_ascii=False, sort_keys=True).encode()
+                    digest = hashlib.sha256(encoded).hexdigest()
+                    target = archive / (digest + '.json')
+                    try:
+                        with target.open('xb') as stream:
+                            stream.write(encoded)
+                    except FileExistsError:
+                        pass
+                    row['archive'] = {'path': str(target), 'sha256': digest}
+            messages.append({'role': 'system', 'content': 'Historical research locator index',
+                             'research_memory': memory})
         return messages
 
     def list_sessions(self) -> list[dict[str, Any]]:

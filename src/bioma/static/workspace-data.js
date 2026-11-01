@@ -2,6 +2,30 @@
 (function(root){
 'use strict';
 function buildEvidenceGraph(run){
+  if(run.session_runs){
+    const nodes=[{id:'session',kind:'query',label:'会话研究档案',detail:'各轮记录保留；后续输入不自动覆盖已有主张',record:run.request_history}],edges=[];
+    let previous=null;const priorEvidence=new Map();
+    for(const turn of run.session_runs){
+      const graph=buildEvidenceGraph(turn),rid=turn.run_id;
+      const key=id=>id.startsWith('artifact:')?'artifact:'+rid+'::'+id.slice(9):rid+'::'+id;
+      nodes.push(...graph.nodes.map(n=>({...n,id:key(n.id),record:n.kind==='artifact'?
+        {...n.record,id:rid+'::'+n.record.id,metadata:{...(n.record.metadata||{}),origin_run_id:rid,origin_artifact_id:n.record.id,origin_run_status:turn.status}}:
+        {...n.record,origin_run_id:rid}})));
+      edges.push(...graph.edges.map(e=>({...e,source:key(e.source),target:key(e.target)})));
+      edges.push({source:'session',target:key('task'),label:'会话中的运行',membership:true});
+      if(previous)edges.push({source:previous,target:key('task'),label:'后续输入（非自动替换）',membership:true});
+      for(const evidence of turn.state?.evidence||[]){
+        for(const parent of evidence.parent_ids||[]){
+          const source=priorEvidence.get(parent);
+          if(source)edges.push({source,target:key('evidence:'+evidence.id),label:'跨轮显式证据引用'});
+        }
+      }
+      for(const evidence of turn.state?.evidence||[])priorEvidence.set(evidence.id,
+        priorEvidence.has(evidence.id)?null:key('evidence:'+evidence.id));
+      previous=key('task');
+    }
+    return {nodes,edges};
+  }
   const state=run.state||{},nodes=[],edges=[],byId=new Map(),aliases=new Map(),grants=new Map();
   function node(id,kind,label,detail,record){const n={id,kind,label,detail,record};nodes.push(n);byId.set(id,n);return id}
   function alias(id,target){if(id)aliases.set(String(id),target)}

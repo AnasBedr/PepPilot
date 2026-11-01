@@ -3,11 +3,34 @@ const {buildEvidenceGraph,activityRows}=BioMAWorkspaceData;
 let graphSelection=null,graphZoom=1,graphSignature='',fileSignature='',fileSelected=null,filePreviewToken=0;
 const activitySignatures=new Map(),expandedActivities=new Set();
 const coreRender=render;
+let sessionWorkspaceCache=null;
 render=async function(d){
+  const original=d;
+  if(d.session_id&&d.run_id){
+    try{
+      if(sessionWorkspaceCache?.session_id!==d.session_id||sessionWorkspaceCache?.run_id!==d.run_id){
+        const session=await apiJson(`api/sessions/${encodeURIComponent(d.session_id)}`);
+        if(sessionId!==d.session_id||currentRun!==d.run_id)return;
+        sessionWorkspaceCache={session_id:d.session_id,run_id:d.run_id,workspace:session.workspace};
+      }
+      const workspace=sessionWorkspaceCache.workspace;
+      if(workspace){
+        const runs=workspace.runs.map(r=>r.run_id===d.run_id?d:r);
+        if(!runs.some(r=>r.run_id===d.run_id))runs.push(d);
+        const artifacts=runs.flatMap(r=>(r.state?.artifacts||[]).map(a=>({...a,id:r.run_id+'::'+a.id,
+          metadata:{...(a.metadata||{}),origin_run_id:r.run_id,origin_artifact_id:a.id,origin_run_status:r.status}})));
+        d={...d,session_runs:runs,request_history:workspace.request_history,
+          state:{...(d.state||{}),session_projection:true,current_run_id:d.run_id,artifacts,
+            evidence:runs.flatMap(r=>(r.state?.evidence||[]).map(e=>({...e,origin_run_id:r.run_id}))),
+            observations:runs.flatMap(r=>(r.state?.observations||[]).map(o=>({...o,origin_run_id:r.run_id})))}};
+      }
+    }catch(error){$('#notice').textContent='会话档案暂未刷新：'+error.message;}
+  }
   await coreRender(d);
   if(lastRunData!==d)return;
-  renderChatActivity(d);
+  for(const run of d.session_runs||[original])renderChatActivity(run);
   renderFileBrowser(d);
+  if(d.session_runs)$('#run-meta').textContent=`当前运行：${d.run_id.slice(0,8)} · 会话档案 ${d.session_runs.length} 轮`;
   if(!d.run_id)renderEvidenceGraphPanel(d);
   $('#graph-count').textContent=d.run_id&&d.state?buildEvidenceGraph(d).nodes.length:'—';
   $('#file-count').textContent=d.state?(d.state.artifacts||[]).length:'—';
@@ -64,7 +87,7 @@ $('#home-form').onsubmit=e=>{
 $('#query-form').onsubmit=async e=>{
   e.preventDefault();const query=$('#query').value.trim();if(!query||$('#submit').disabled)return;
   const paths=$('#files').value.split(',').map(v=>v.trim()).filter(Boolean),token=++pollToken;
-  resetResults();workspaceMode(false);setPanelCollapsed('result',false);showResultPanel('graph');showRunStatus('running');
+  if(!sessionId)resetResults();workspaceMode(false);setPanelCollapsed('result',false);showResultPanel('graph');showRunStatus('running');
   $('#notice').textContent='正在提交研究问题…';bubble('user',query);const userBubble=$('#conversation').lastElementChild;
   try{
     let targetSession=sessionId;
@@ -80,7 +103,7 @@ $('#query-form').onsubmit=async e=>{
 };
 loadSession=async function(id,replace=true,requestedRunId=null){
   const token=replace?++pollToken:pollToken;
-  if(replace){resetResults();activitySignatures.clear();workspaceMode(false);setPanelCollapsed('result',false);showResultPanel('graph');}
+  if(replace){sessionWorkspaceCache=null;resetResults();activitySignatures.clear();workspaceMode(false);setPanelCollapsed('result',false);showResultPanel('graph');}
   try{
     const session=await apiJson(`api/sessions/${encodeURIComponent(id)}`);if(token!==pollToken)return;
     sessionId=id;updateSessionMeta();const lastQuery=(session.runs||[]).at(-1)?.query;if(lastQuery)$('#session-name').textContent=lastQuery.slice(0,65);history.replaceState(null,'',`#session/${encodeURIComponent(id)}`);
@@ -119,7 +142,7 @@ function renderChatActivity(run){
     return `<details class="activity-step ${row.status}" data-step="${offset+i}" ${openRows.has(String(offset+i))?'open':''}><summary><span class="activity-icon">${row.status==='running'?'':row.status==='failed'?'!':row.family==='tool'?'⌘':'✓'}</span><strong>${esc(row.name)}</strong><span class="step-state">${stateLabel}</span><span class="step-chevron">›</span></summary><pre>${esc(Object.entries(detail).filter(([,v])=>v!=null).map(([k,v])=>k+'：'+(typeof v==='object'?JSON.stringify(v,null,2):v)).join('\n'))}</pre></details>`;
   }).join('')}${run.status==='running'?'<div class="activity-now" role="status"><span class="pulse-dot"></span>正在等待后端的下一条执行记录…</div>':''}${artifacts.length?`<button class="run-artifact-link"><span>▤ 已保存 ${artifacts.length} 份本地产物</span><span>在图谱中查看 ↗</span></button>`:''}`;
   target.querySelector('.activity-expand')?.addEventListener('click',()=>{if(expanded)expandedActivities.delete(run.run_id);else expandedActivities.add(run.run_id);activitySignatures.delete(run.run_id);renderChatActivity(run)});
-  target.querySelector('.activity-detail-link').onclick=()=>{$('.app').classList.add('inspector-open');$('#inspector-toggle').setAttribute('aria-expanded','true');$('[data-ins="live"]').click()};
+  target.querySelector('.activity-detail-link').onclick=async()=>{const detailRun=await apiJson(`api/runs/${encodeURIComponent(run.run_id)}`);renderEvents(detailRun.events||[],detailRun);renderSkills(detailRun.state||{},detailRun.events||[]);renderProtocolMethods(detailRun.events||[],detailRun.state||{});$('#event-count').textContent=`${run.run_id.slice(0,8)} · ${(detailRun.events||[]).length}`;$('.app').classList.add('inspector-open');$('#inspector-toggle').setAttribute('aria-expanded','true');$('[data-ins="live"]').click()};
   target.querySelector('.run-artifact-link')?.addEventListener('click',()=>{setPanelCollapsed('result',false);showResultPanel('graph');$('#result-panel').scrollIntoView({behavior:'smooth',block:'nearest'})});
   if(nearBottom)conversation.scrollTop=conversation.scrollHeight;
 }
@@ -184,7 +207,7 @@ function renderFileBrowser(run){
   fileSignature=signature;filePreviewToken++;
   if(!artifacts.length){$('#files-view').innerHTML='<div class="graph-empty-state"><div><div class="empty-orbit" style="margin:auto"></div><strong>这里收纳研究生成的文件</strong><p>产物保存在项目本地目录，生成后即可在这里<br>查看、预览和下载。</p></div></div>';fileSelected=null;return}
   const folders=new Map();for(const artifact of artifacts){const folder=localFolder(artifact.uri);if(!folders.has(folder))folders.set(folder,[]);folders.get(folder).push(artifact)}
-  $('#files-view').innerHTML=`<div class="file-browser"><div class="files-heading"><span>▤ 本地输出文件</span><small>${artifacts.length} 份已注册产物</small></div><div class="file-browser-body"><nav class="file-tree" aria-label="本地产物文件夹">${[...folders].map(([folder,items])=>`<details class="file-folder" open><summary title="${esc(folder)}">${esc(folder.split('/').map(part=>part.length>22?part.slice(0,10)+'…':part).join(' / '))}</summary>${items.map(a=>`<button class="file-item" data-file-id="${esc(a.id)}" title="${esc(a.uri)}"><span class="file-type-icon">${esc(fileName(a.uri).split('.').at(-1).slice(0,5).toUpperCase())}</span><span>${esc(fileName(a.uri))}</span></button>`).join('')}</details>`).join('')}</nav><section id="file-preview-pane" class="file-preview-pane" aria-live="polite"></section></div></div>`;
+  $('#files-view').innerHTML=`<div class="file-browser"><div class="files-heading"><span>▤ 会话产物 · 保留各轮版本</span><small>${artifacts.length} 份已注册产物</small></div><div class="file-browser-body"><nav class="file-tree" aria-label="本地产物文件夹">${[...folders].map(([folder,items])=>`<details class="file-folder" open><summary title="${esc(folder)}">${esc(folder.split('/').map(part=>part.length>22?part.slice(0,10)+'…':part).join(' / '))}</summary>${items.map(a=>`<button class="file-item" data-file-id="${esc(a.id)}" title="${esc(a.uri)}"><span class="file-type-icon">${esc(fileName(a.uri).split('.').at(-1).slice(0,5).toUpperCase())}</span><span>${esc(fileName(a.uri))}</span></button>`).join('')}</details>`).join('')}</nav><section id="file-preview-pane" class="file-preview-pane" aria-live="polite"></section></div></div>`;
   $$('#files-view [data-file-id]').forEach(button=>button.onclick=()=>openWorkspaceFile(button.dataset.fileId,run));
   const selected=artifacts.find(a=>a.id===fileSelected)||artifacts[0];openWorkspaceFile(selected.id,run);
 }
@@ -202,7 +225,7 @@ async function openWorkspaceFile(id,run=lastRunData){
   const artifact=(run?.state?.artifacts||[]).find(a=>a.id===id);if(!artifact||!$('#file-preview-pane'))return;
   fileSelected=id;const token=++filePreviewToken,pane=$('#file-preview-pane'),type=classifyArtifact(artifact),url=aurl(run,artifact);
   $$('#files-view [data-file-id]').forEach(el=>el.classList.toggle('active',el.dataset.fileId===id));
-  pane.innerHTML=`<h3>${esc(fileName(artifact.uri))}</h3><div class="file-location">${esc(artifact.uri)}</div>${artifact.metadata?.delivery_review==='pending'?'<p role="status">执行中间产物：文件身份已核对，尚未通过独立交付审核。</p>':''}<div class="file-preview-actions"><a href="${esc(url)}" download="${esc(fileName(artifact.uri))}">下载原文件 ↓</a><button id="file-show-graph">查看关联图谱</button></div><div id="file-preview-body" class="file-preview-body">正在读取文件…</div>`;
+  pane.innerHTML=`<h3>${esc(fileName(artifact.uri))}</h3><div class="file-location">${esc(artifact.uri)}</div>${artifact.metadata?.origin_run_id?`<p>来源运行：${esc(artifact.metadata.origin_run_id)} · ${esc(artifact.metadata.origin_run_status||'')}</p>`:''}${artifact.metadata?.delivery_review==='pending'?'<p role="status">执行中间产物：文件身份已核对，尚未通过独立交付审核。</p>':''}<div class="file-preview-actions"><a href="${esc(url)}" download="${esc(fileName(artifact.uri))}">下载原文件 ↓</a><button id="file-show-graph">查看关联图谱</button></div><div id="file-preview-body" class="file-preview-body">正在读取文件…</div>`;
   $('#file-show-graph').onclick=()=>{showResultPanel('graph');selectGraphNode('artifact:'+id,buildEvidenceGraph(run),run)};
   const body=$('#file-preview-body');
   if(type==='image'){body.innerHTML=`<button class="view-btn" id="file-enlarge">放大预览 ↗</button><img src="${esc(url)}" alt="${esc(fileName(artifact.uri))}">`;$('#file-enlarge').onclick=()=>openVisualPreview(artifact,run);body.querySelector('img').onerror=()=>body.textContent='图像预览加载失败，请下载原文件。';return}

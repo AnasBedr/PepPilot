@@ -104,6 +104,7 @@ def working_memory(context, recent_messages):
         'delivery_readiness': readiness,
         'original_request': state.get('original_user_request') or state.get('current_user_request'),
         "user_request_history": state.get("user_request_history", []),
+        "session_research_memory": state.get("session_research_memory", {}),
         'required_deliverables': state.get('desired_deliverables', []),
         'execution_requirements': state.get('execution_requirements', {}),
         'research_assignment': state.get('research_assignment', {}),
@@ -112,6 +113,14 @@ def working_memory(context, recent_messages):
         'unqualified_partial_execution_inputs': state.get('admitted_execution_inputs', {}),
         'same_query_recovery_computations':recovery,
         'inputs': [{'index': i, 'path': p} for i,p in enumerate(state.get('raw_data_sources', []))],
+        'input_read_index': [
+            {'input_index': r.get('metrics', {}).get('input_index'),
+             'path': r.get('metrics', {}).get('path'),
+             'offset': r.get('metrics', {}).get('offset'),
+             'next_offset': r.get('metrics', {}).get('next_offset'),
+             'sha256': r.get('metrics', {}).get('sha256')}
+            for r in rows if r.get('tool_name') == 'inspect_input_data'
+            and r.get('status') == 'ok'][-32:],
         'recent_input_reads': [
             {'summary': r.get('summary'), 'metrics_preview': bounded_text(
                 json.dumps(r.get('metrics', {}), ensure_ascii=False), 4000)}

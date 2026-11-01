@@ -234,6 +234,10 @@ class BioMA:
         history = user_request_history(session_context or [])
         if history:
             inputs["_user_request_history"] = history
+        prior_memory = next((row.get('research_memory') for row in reversed(session_context or [])
+                            if row.get('role') == 'system' and row.get('research_memory')), None)
+        if prior_memory:
+            inputs['_session_research_memory'] = prior_memory
         operational = tuple(dict.fromkeys(
             Path(str(name)).name for name in operational_deliverables
         ))

@@ -186,9 +186,16 @@ inspect_input_data, not read_workspace (which is restricted to generated workspa
 files). For small JSON manifests, inspect the root with a sufficient key limit
 once, then calculate from the original file; avoid one call per already visible key.
 A failed read is a reason to inspect the error and change approach, not repeat it.
+Consult input_read_index before re-reading: it records already inspected input hashes
+and paths; retrieve the prior observation when needed instead of blind probing.
 Reserve tool calls for independent research, calculations and delivery, not just
 material inspection. Parameter audit gaps block dependent production only; keep
 working on requested target and sequence analyses that do not need those parameters.
+session_research_memory is a bounded historical locator index, not verified Evidence
+or file access. Preserve previous work identities; do not claim new computations
+from old output names. Reuse requires admitted files and current hash/identity checks.
+Do not repeat failed historical methods unchanged or rerun jobs just because a new
+message arrived. Use retrieve_session_history with a registered run_id to inspect a specific prior failure or tool event. Raw historical traces belong in the archive, not repeated prompts.
 A request.json is a request, not
 measurement data. If a public dataset accession or example dataset is requested,
 use find_scientific_tools and invoke_scientific_tool to inspect public resources
@@ -723,6 +730,7 @@ def _summarize_state(state: dict) -> dict:
         "task_id": state.get("task_id"),
         "original_user_request": state.get("original_user_request"),
         "user_request_history": state.get("user_request_history", []),
+        "session_research_memory": state.get("session_research_memory", {}),
         "desired_deliverables": state.get("desired_deliverables") or [],
         "analysis_work":state.get("analysis_work"),
         "query_input_questions": state.get("query_input_questions") or [],

@@ -157,7 +157,7 @@ class LLMQueryInterpreter(QueryInterpreter):
                                     for i, row in enumerate(fragments)],
                 "available_inputs": manifest,
                 "input_contracts": inputs.get("input_contracts", {}),
-                "recent_context": session_context[-4:],
+                "recent_context": user_request_history(session_context)[-4:],
                 "output_schema": _QuerySpecProposal.model_json_schema(),
             }, ensure_ascii=False, default=str),
         }]
