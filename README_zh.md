@@ -1,6 +1,8 @@
 <div align="center">
 
-# 🧬 PepPilot（多肽领航员）
+<img src="docs/assets/peppilot_logo.png" alt="PepPilot Logo" width="160" />
+
+# PepPilot（多肽领航员）
 
 **面向多肽、大环肽与交联双环肽发现的开源证据驱动科学智能体操作系统（双开源底座 × 全模型自由切换 × 11 大开源生态融合）**
 
@@ -40,34 +42,9 @@
 
 ## 🏗️ 双引擎开源 Agent 底座与 100% 底层 LLM 自由切换
 
-```mermaid
-flowchart TB
-    subgraph L0["任意底层大模型（100% 自由切换 — 云端 API 或纯内网本地 vLLM/Ollama）"]
-        LLM1["DeepSeek-V3 / V4 / R1<br/>(官方 API 或火山引擎 Ark)"]
-        LLM2["本地 vLLM / SGLang / Ollama<br/>(Qwen3, Llama-3.3, DeepSeek-Distill)"]
-        LLM3["OpenAI GPT / Anthropic Claude<br/>(直连或 OpenRouter)"]
-    end
-
-    subgraph L1["双开源 Agent 运行时底座（任选其一，共享全套 24 个工具与 33 个技能）"]
-        R1["底座 A：开源 Codex CLI (`openai/codex`)<br/>自动加载 `AGENTS.md` + MCP 2025-11-25 stdio (`peppilot-mcp`)"]
-        R2["底座 B：内置纯 Python `PepPilotAgent`<br/>`peppilot agent '...'` + `ResilientLLMClient` 故障自动转移"]
-    end
-
-    subgraph L2["PepPilot 科学操作系统内核 (24 个 MCP 工具 · 33 个多肽技能 · 12 大公开多肽专库)"]
-        K1["正向 BILN/HELM (322 种 pyPept 单体)<br/>+ 逆向 `cyclicpeptide` 环肽图拆解"]
-        K2["从头设计：BoltzGen · BindCraft · Rosetta GenKIC<br/>+ AdaptyvBio RFdiffusion/LigandMPNN/Chai"]
-        K3["先导优化：Tobit-EI GP · 多步 MCTS 树搜索<br/>· PepINVENT CHUCKLES · SPPS 固相合成 RAG"]
-        K4["四层因果记忆 · Tobit 序贯 e-值<br/>· ATMS 污染回滚 · SHA-256 谱系回溯"]
-    end
-
-    subgraph L3["两级零信任受控作业与四阶段物理化学独立门控"]
-        B["两级受控 Broker (`exploratory_template` 动态槽位 vs `production_qualified` 生产准入)"]
-        T["14 大底层计算引擎：RDKit · Boltz-2 · GFN2-xTB · P2Rank · DiffDock · AMBER/TLEaP · OpenMM · Vina · CPMP · ESM-2"]
-        V["四阶段科学 Validator：`graph/1.0` · `conformer_geometry/1.0` · `complex_interface/1.0` · `md_stability/1.0`"]
-    end
-
-    L0 --> L1 --> L2 --> B --> T --> V --> K4
-```
+<p align="center">
+  <img src="docs/assets/peppilot_architecture_zh.svg" alt="PepPilot 全栈系统架构图" width="100%" />
+</p>
 
 ### 如何自由切换底层 LLM（零厂商锁定）
 

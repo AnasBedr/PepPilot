@@ -1,6 +1,8 @@
 <div align="center">
 
-# 🧬 PepPilot
+<img src="docs/assets/peppilot_logo.png" alt="PepPilot Logo" width="160" />
+
+# PepPilot
 
 **The Open-Source, Evidence-Grounded Scientific Agent OS for Linear Peptides, Macrocycles & Crosslinked Bicyclic Peptides**
 
@@ -40,34 +42,9 @@ Most biological LLM agents chain together scripts and treat **`exit_code == 0` a
 
 ## 🏗️ Dual-Engine Agent Architecture & 100% LLM Freedom
 
-```mermaid
-flowchart TB
-    subgraph L0["Any Underlying LLM (100% Swappable — Cloud API or Local Air-Gapped vLLM/Ollama)"]
-        LLM1["DeepSeek-V3 / V4 / R1<br/>(Official API or Volcengine Ark)"]
-        LLM2["Local vLLM / SGLang / Ollama<br/>(Qwen3, Llama-3.3, DeepSeek-Distill)"]
-        LLM3["OpenAI GPT / Anthropic Claude<br/>(Direct or OpenRouter)"]
-    end
-
-    subgraph L1["Dual Open-Source Agent Runtimes"]
-        R1["Engine A: Open-Source Codex CLI (`openai/codex`)<br/>Loads `AGENTS.md` + MCP 2025-11-25 stdio (`peppilot-mcp`)"]
-        R2["Engine B: Standalone Python `PepPilotAgent`<br/>`peppilot agent '...'` + `ResilientLLMClient` Failover"]
-    end
-
-    subgraph L2["PepPilot Scientific OS Kernel (24 MCP Tools · 33 Skills · 12 Public Peptide DBs)"]
-        K1["Forward BILN/HELM (322 pyPept Monomers)<br/>+ Reverse `cyclicpeptide` Graph Decomposer"]
-        K2["De Novo: BoltzGen · BindCraft · Rosetta GenKIC<br/>+ AdaptyvBio RFdiffusion/LigandMPNN/Chai"]
-        K3["Lead Opt: Tobit-EI GP · Multi-Step MCTS<br/>· PepINVENT CHUCKLES · SPPS Synthesis RAG"]
-        K4["4-Layer Causal Memory · Tobit e-Values<br/>· ATMS Poison Rollback · SHA-256 Lineage"]
-    end
-
-    subgraph L3["Two-Tier Zero-Trust Job Broker & Four-Stage Deterministic Physics Gates"]
-        B["Two-Tier Broker (`exploratory_template` Slots vs `production_qualified` Gate)"]
-        T["14 Atomistic Engines: RDKit · Boltz-2 · GFN2-xTB · P2Rank · DiffDock · AMBER/TLEaP · OpenMM · Vina · CPMP · ESM-2"]
-        V["4-Stage Validators: `graph/1.0` · `conformer_geometry/1.0` · `complex_interface/1.0` · `md_stability/1.0`"]
-    end
-
-    L0 --> L1 --> L2 --> B --> T --> V --> K4
-```
+<p align="center">
+  <img src="docs/assets/peppilot_architecture_en.svg" alt="PepPilot Full-Stack Architecture" width="100%" />
+</p>
 
 ### Switching Underlying LLMs (Zero Vendor Lock-In)
 
