@@ -300,7 +300,7 @@ def test_mcp_server_jsonrpc_surface():
     init = srv.handle_rpc({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-11-25"}})
     assert init["result"]["protocolVersion"] == "2025-11-25"
     tlist = srv.handle_rpc({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
-    assert len(tlist["result"]["tools"]) == 20
+    assert len(tlist["result"]["tools"]) == 24
     cat_call = srv.handle_rpc({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "peppilot_catalog_domain_tools", "arguments": {}}})
     assert cat_call["result"]["isError"] is False
     assert cat_call["result"]["structuredContent"]["tool_count"] == 14
@@ -310,6 +310,82 @@ def test_mcp_server_jsonrpc_surface():
     sk_call = srv.handle_rpc({"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "peppilot_run_skill", "arguments": {"skill_id": "biln-helm-compiler", "cli_args": ["--describe"]}}})
     assert sk_call["result"]["isError"] is False
     assert sk_call["result"]["structuredContent"]["ok"] is True
+
+
+def test_open_source_ecosystem_integrations_and_all_heavy_cli_skills():
+    from peppilot.ecosystem import (
+        build_pepinvent_chuckles_query,
+        build_rosetta_kic_and_bindcraft_protocols,
+        recommend_synthesis_and_assembly_conditions,
+        reverse_decompose_cyclic_smiles,
+        run_mcts_macrocycle_optimization,
+        search_pypept_monomers,
+    )
+
+    # 1. pyPept 322-monomer catalog + PepINVENT CHUCKLES builder
+    mon = search_pypept_monomers("meA", limit=10)
+    assert mon["total_registered_monomers"] >= 300
+    assert mon["matched_count"] >= 1
+
+    chk = build_pepinvent_chuckles_query(
+        "cyclo(G-dA-meL-V-P-F)",
+        mask_positions=[2, 4],
+        cyclization="head_to_tail",
+        num_samples=50,
+    )
+    assert "?" in chk["pepinvent_source_mol"]
+    assert chk["masked_positions"] == [2, 4]
+
+    # 2. Reverse cyclic/modified peptide SMILES decomposition (`dfwlab/cyclicpeptide` + RDKit)
+    comp = parse_notation("cyclo(G-dA-meL-V-P-F)")
+    rev = reverse_decompose_cyclic_smiles(comp.isomeric_smiles)
+    assert rev["is_macrocyclic"] is True
+    assert max(rev["macrocycle_ring_sizes"]) >= 15
+    assert rev["detected_n_methyl_amides"] >= 1
+
+    # 3. Multi-step MCTS-UCT macrocycle optimizer (`MacromNex/highplay_mcp` inspired)
+    mcts = run_mcts_macrocycle_optimization(
+        "ac-G-M-A-R-M-K-V-M-nh2@TBMB(2,5,8)",
+        max_depth=2,
+        iterations=18,
+        top_k=3,
+    )
+    assert mcts["locked_anchors"] == [2, 5, 8]
+    assert len(mcts["top_combinatorial_candidates"]) >= 1
+
+    # 4. SPPS route planner & MIT `peptide-agent` experimental corpus RAG
+    spps = recommend_synthesis_and_assembly_conditions(
+        "ac-G-M-A-R-M-K-V-M-nh2@TBMB(2,5,8)",
+        top_k_literature=3,
+    )
+    assert "TBMB" in spps["spps_synthesis_plan"]["cyclization_or_crosslinking_route"]
+    assert len(spps["retrieved_literature_precedents"]) == 3
+
+    # 5. Rosetta GenKIC XML & BindCraft JSON protocol builders
+    ros = build_rosetta_kic_and_bindcraft_protocols(mode="rosetta_kic", cyclic_closure=True)
+    assert "<PeptideCyclizeMover" in ros["rosettascripts_xml"]
+    bc = build_rosetta_kic_and_bindcraft_protocols(
+        mode="bindcraft_peptide",
+        hotspot_residues=[31, 35, 72],
+        peptide_length_range=(8, 14),
+    )
+    assert bc["target_settings_json"]["peptide_mode"] is True
+
+    # 6. Verify all 12 executable Heavy-CLI skills support `--describe` cleanly
+    srv = PepPilotMCPServer(repo_root=REPO_ROOT)
+    heavy_skills = [s for s in srv.skills.list_skills() if s.get("entrypoint")]
+    assert len(heavy_skills) == 12
+    for sk in heavy_skills:
+        res = srv.handle_rpc(
+            {
+                "jsonrpc": "2.0",
+                "id": 99,
+                "method": "tools/call",
+                "params": {"name": "peppilot_run_skill", "arguments": {"skill_id": sk["id"], "cli_args": ["--describe"]}},
+            }
+        )
+        assert res["result"]["isError"] is False, f"Skill {sk['id']} failed --describe: {res}"
+        assert res["result"]["structuredContent"]["ok"] is True, f"Skill {sk['id']} non-ok: {res}"
 
 
 def test_standalone_python_agent_with_mock_llm(tmp_path: Path):

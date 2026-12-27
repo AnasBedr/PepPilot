@@ -5,7 +5,7 @@ Supports BOTH:
 2. Standalone pure-Python Autonomous Agent Runtime (`peppilot agent`) supporting ANY OpenAI-compatible
    LLM endpoint (`--base-url`, `--model`, `--api-key-env`, `--env-file`: DeepSeek, Volcengine Ark,
    local vLLM/SGLang/Ollama Qwen/Llama, OpenRouter, OpenAI);
-3. Direct scientific subcommands (`doctor`, `compile`, `optimize`, `dbs`, `bench`, `catalog`, `submit`, `status`, `collect`, `cancel`, `resume`).
+3. Direct scientific subcommands (`doctor`, `compile`, `optimize`, `dbs`, `synthesis`, `mcts`, `decompose`, `catalog`, `submit`, `status`, `collect`, `cancel`, `resume`).
 """
 from __future__ import annotations
 
@@ -73,6 +73,7 @@ def _doctor_report(repo_root: Path) -> dict[str, Any]:
     skills = SkillRegistry(
         [
             repo_root / "skills" / "peppilot",
+            repo_root / "skills" / "community" / "adaptyvbio",
             repo_root / "skills" / "model_capabilities" / "our-skills",
             repo_root / "skills" / "data_sources" / "our-skills",
             repo_root / "skills" / "tool_capabilities" / "our-skills",
@@ -137,8 +138,17 @@ def main(argv: list[str] | None = None) -> int:
     p_ag.add_argument("--work-dir", default=".peppilot_runs/default")
     p_ag.add_argument("--max-steps", type=int, default=10)
 
-    p_bench = sub.add_parser("bench", help="Run reproducible PepPilot benchmark suite (PepPilot-Bench v1)")
-    p_bench.add_argument("--out-json", default=None)
+    p_syn = sub.add_parser("synthesis", help="Recommend SPPS coupling/cleavage/cyclization routes + literature precedents")
+    p_syn.add_argument("notation", help="BILN / HELM / sequence")
+    p_syn.add_argument("--morphology", default="solution_monomer")
+
+    p_mcts = sub.add_parser("mcts", help="Run multi-step MCTS combinatorial macrocycle/bicycle optimization")
+    p_mcts.add_argument("notation", help="Parent BILN / HELM")
+    p_mcts.add_argument("--depth", type=int, default=3)
+    p_mcts.add_argument("--iterations", type=int, default=45)
+
+    p_rev = sub.add_parser("decompose", help="Reverse-decompose cyclic/modified peptide SMILES into monomers & ring graph")
+    p_rev.add_argument("smiles", help="Isomeric or canonical SMILES")
 
     p_cat = sub.add_parser("catalog", help="List the 14 hash-pinned peptide computation tools")
     p_cat.add_argument("--source-root", default=None)
@@ -218,10 +228,24 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(res, indent=2, ensure_ascii=False))
         return 0
 
-    if args.cmd == "bench":
-        from .benchmarks import run_peppilot_bench
+    if args.cmd == "synthesis":
+        from .ecosystem import recommend_synthesis_and_assembly_conditions
 
-        res = run_peppilot_bench(out_json=args.out_json)
+        res = recommend_synthesis_and_assembly_conditions(args.notation, target_morphology=args.morphology)
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+        return 0
+
+    if args.cmd == "mcts":
+        from .ecosystem import run_mcts_macrocycle_optimization
+
+        res = run_mcts_macrocycle_optimization(args.notation, max_depth=args.depth, iterations=args.iterations)
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+        return 0
+
+    if args.cmd == "decompose":
+        from .ecosystem import reverse_decompose_cyclic_smiles
+
+        res = reverse_decompose_cyclic_smiles(args.smiles)
         print(json.dumps(res, indent=2, ensure_ascii=False))
         return 0
 

@@ -1,20 +1,25 @@
 """Standalone MCP 2025-11-25 JSON-RPC 2.0 stdio server for PepPilot (Codex CLI / Claude Code / PepPilotAgent).
 
 Zero external MCP SDK dependency (100% pure Python stdlib JSON-RPC 2.0 transport + scientific modules).
-Exposes 20 high-rigor peptide discovery, database retrieval, Heavy-CLI skill execution, four-stage validation,
-surrogate Pareto optimization, 4-layer causal memory, epistemic/ATMS, and controlled job tools under `peppilot_*`:
+Exposes 24 high-rigor peptide discovery, database retrieval, Heavy-CLI skill execution, four-stage validation,
+surrogate Pareto optimization, MCTS combinatorial optimization, SPPS synthesis RAG, 4-layer causal memory,
+epistemic/ATMS, and controlled job tools under `peppilot_*`:
 
-1. Notation & Chemistry:
+1. Forward & Reverse Chemistry:
    - `peppilot_compile_notation`
+   - `peppilot_reverse_decompose_smiles`
    - `peppilot_score_developability`
 2. Public Peptide Databases (12-DB Registry + Local CycPeptMPDB/DBAASP + Live ChEMBL/RCSB/UniProt):
    - `peppilot_list_public_dbs`
    - `peppilot_query_public_db`
-3. Target Research, De Novo BoltzGen & Surrogate Pareto Lead Optimization:
+3. Target Research, De Novo BoltzGen, Pareto GP, MCTS & SPPS Synthesis:
    - `peppilot_assess_target_pdb`
    - `peppilot_prepare_boltzgen_spec`
    - `peppilot_enumerate_modifications`
    - `peppilot_propose_pareto_batch`
+   - `peppilot_mcts_optimize`
+   - `peppilot_synthesis_plan`
+   - `peppilot_ecosystem_bridge`
 4. Four-Stage Deterministic Scientific Validators:
    - `peppilot_validate_stage` (`graph/1.0`, `conformer_geometry/1.0`, `complex_interface/1.0`, `md_stability/1.0`)
 5. Two-Tier Zero-Trust Controlled Scientific Jobs (`exploratory_template` & `production_qualified`):
@@ -53,6 +58,14 @@ from ..design.generators import (
     TargetConditionedGenerator,
     score_macrocycle_developability,
 )
+from ..ecosystem import (
+    build_pepinvent_chuckles_query,
+    build_rosetta_kic_and_bindcraft_protocols,
+    recommend_synthesis_and_assembly_conditions,
+    reverse_decompose_cyclic_smiles,
+    run_mcts_macrocycle_optimization,
+    search_pypept_monomers,
+)
 from ..infra.bus.skill_loader import SkillRegistry
 from ..infra.bus.skill_runtime import SkillRuntime
 from ..infra.core.causal_memory import CausalFourLayerMemory, CausalObservationTuple
@@ -89,6 +102,7 @@ class PepPilotMCPServer:
         self.repo_root = Path(repo_root or Path(__file__).resolve().parents[3]).resolve()
         default_skills = [
             self.repo_root / "skills" / "peppilot",
+            self.repo_root / "skills" / "community" / "adaptyvbio",
             self.repo_root / "skills" / "model_capabilities" / "our-skills",
             self.repo_root / "skills" / "data_sources" / "our-skills",
             self.repo_root / "skills" / "tool_capabilities" / "our-skills",
@@ -394,6 +408,67 @@ class PepPilotMCPServer:
                     "additionalProperties": False,
                 },
             },
+            {
+                "name": "peppilot_reverse_decompose_smiles",
+                "description": "Reverse-decompose an unknown cyclic/modified peptide SMILES (`dfwlab/cyclicpeptide` + RDKit amide-graph decomposer) into residue count, N-methyl count, CIP stereocenters, macrocycle ring sizes, and bRo5 properties.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {"smiles": {"type": "string"}},
+                    "required": ["smiles"],
+                    "additionalProperties": False,
+                },
+            },
+            {
+                "name": "peppilot_mcts_optimize",
+                "description": "Run multi-step Monte Carlo Tree Search (`MacromNex/highplay_mcp` UCT architecture) over depth 2..4 combinatorial modifications (N-methylation + D-AA + NNAA) while protecting crosslink anchors.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "parent_notation": {"type": "string"},
+                        "max_depth": {"type": "integer", "default": 3},
+                        "iterations": {"type": "integer", "default": 45},
+                        "top_k": {"type": "integer", "default": 8},
+                        "pH": {"type": "number", "default": 7.4},
+                        "fixed_positions": {"type": "array", "items": {"type": "integer"}},
+                    },
+                    "required": ["parent_notation"],
+                    "additionalProperties": False,
+                },
+            },
+            {
+                "name": "peppilot_synthesis_plan",
+                "description": "Recommend Fmoc-SPPS coupling reagents, cleavage cocktails, cyclization/TBMB-crosslinking dilution routes, and retrieve closest experimental literature precedents from the MIT `ndharms/peptide-agent` synthesis corpus.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "notation": {"type": "string"},
+                        "target_morphology": {"type": "string", "default": "solution_monomer"},
+                        "top_k_literature": {"type": "integer", "default": 5},
+                    },
+                    "required": ["notation"],
+                    "additionalProperties": False,
+                },
+            },
+            {
+                "name": "peppilot_ecosystem_bridge",
+                "description": "Bridge to Boehringer-Ingelheim `pyPept` (322-monomer search), AstraZeneca `PepINVENT` (masked CHUCKLES RL/sampling formatting), `Rosetta GenKIC` (`PeptideCyclizeMover` XML), or `BindCraft` peptide binder configs.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "bridge": {"type": "string", "enum": ["pypept_monomers", "pepinvent_chuckles", "rosetta_kic", "bindcraft_peptide"]},
+                        "query": {"type": "string", "default": ""},
+                        "notation": {"type": "string"},
+                        "mask_positions": {"type": "array", "items": {"type": "integer"}},
+                        "target_pdb_path": {"type": "string"},
+                        "receptor_chain": {"type": "string", "default": "A"},
+                        "peptide_chain": {"type": "string", "default": "B"},
+                        "hotspot_residues": {"type": "array", "items": {"type": "integer"}},
+                        "cyclic_closure": {"type": "boolean", "default": True},
+                    },
+                    "required": ["bridge"],
+                    "additionalProperties": False,
+                },
+            },
         ]
 
     def call_tool(self, name: str, args: dict[str, Any]) -> dict[str, Any]:
@@ -649,6 +724,44 @@ class PepPilotMCPServer:
                 if args.get("node_id") and args["node_id"] in lg.nodes:
                     out["provenance_chain"] = lg.trace_provenance(args["node_id"])
             return out
+
+        if name == "peppilot_reverse_decompose_smiles":
+            return reverse_decompose_cyclic_smiles(args["smiles"])
+
+        if name == "peppilot_mcts_optimize":
+            return run_mcts_macrocycle_optimization(
+                args["parent_notation"],
+                max_depth=int(args.get("max_depth", 3)),
+                iterations=int(args.get("iterations", 45)),
+                top_k=int(args.get("top_k", 8)),
+                pH=float(args.get("pH", 7.4)),
+                fixed_positions=args.get("fixed_positions"),
+            )
+
+        if name == "peppilot_synthesis_plan":
+            return recommend_synthesis_and_assembly_conditions(
+                args["notation"],
+                target_morphology=str(args.get("target_morphology", "solution_monomer")),
+                top_k_literature=int(args.get("top_k_literature", 5)),
+            )
+
+        if name == "peppilot_ecosystem_bridge":
+            b_kind = args["bridge"]
+            if b_kind == "pypept_monomers":
+                return search_pypept_monomers(str(args.get("query", "")))
+            if b_kind == "pepinvent_chuckles":
+                return build_pepinvent_chuckles_query(
+                    args["notation"],
+                    mask_positions=list(args.get("mask_positions") or [1]),
+                )
+            return build_rosetta_kic_and_bindcraft_protocols(
+                mode=b_kind,
+                target_pdb_path=args.get("target_pdb_path"),
+                receptor_chain=str(args.get("receptor_chain", "A")),
+                peptide_chain=str(args.get("peptide_chain", "B")),
+                hotspot_residues=args.get("hotspot_residues"),
+                cyclic_closure=bool(args.get("cyclic_closure", True)),
+            )
 
         raise KeyError(f"Unknown MCP tool: {name}")
 
