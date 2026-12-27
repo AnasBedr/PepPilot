@@ -1,30 +1,36 @@
-"""Standalone MCP 2025-11-25 JSON-RPC 2.0 stdio server for PepPilot × OpenAI Codex CLI (and Claude Code).
+"""Standalone MCP 2025-11-25 JSON-RPC 2.0 stdio server for PepPilot (Codex CLI / Claude Code / PepPilotAgent).
 
-Zero external MCP SDK dependency (100% pure Python stdlib JSON-RPC 2.0 transport + optional RDKit/scientific modules).
-Exposes 16 high-rigor peptide discovery, verification, surrogate optimization, epistemic/ATMS, and controlled job tools
-under the unified `peppilot_*` namespace:
+Zero external MCP SDK dependency (100% pure Python stdlib JSON-RPC 2.0 transport + scientific modules).
+Exposes 20 high-rigor peptide discovery, database retrieval, Heavy-CLI skill execution, four-stage validation,
+surrogate Pareto optimization, 4-layer causal memory, epistemic/ATMS, and controlled job tools under `peppilot_*`:
 
 1. Notation & Chemistry:
-   - `peppilot_compile_notation`: Compile BILN / HELM / sequence into RDKit-verified chemical_spec, formula, mass, charge & SHA-256 hash.
-   - `peppilot_score_developability`: Deterministic macrocycle/bicycle bRo5 permeability, TPSA, HBD, protease & oxidation liability pre-gate.
-2. Target Research & De Novo / Med-Chem Design:
-   - `peppilot_assess_target_pdb`: Retrieve RCSB PDB mmCIF and compute independent chain/residue/missing-region inventory.
-   - `peppilot_prepare_boltzgen_spec`: Create target-conditioned BoltzGen cyclic/bicyclic binder design YAML + project raw proposals to verified BILN.
-   - `peppilot_enumerate_modifications`: Anchor-protected monomer-level medicinal chemistry modifications (N-methyl, D-AA, NNAA bioisosteres, point mutants).
-   - `peppilot_propose_pareto_batch`: Censoring-aware Laplace-Tobit GP (`CensoredMultiObjectiveGP`) multi-objective Pareto next-round batch proposal.
-3. Four-Stage Deterministic Scientific Validators:
-   - `peppilot_validate_stage`: Run `graph/1.0`, `conformer_geometry/1.0`, `complex_interface/1.0`, or `md_stability/1.0` independently on artifacts.
-4. Two-Tier Controlled Scientific Jobs (`exploratory_template` & `production_qualified`):
-   - `peppilot_catalog_domain_tools`: List the 14 pinned domain tools (RDKit, Boltz, xTB, P2Rank, DiffDock, AMBER/OpenMM, Vina, CPMP) and SHA-256 pins.
-   - `peppilot_job_profiles`: List registered operator profiles and exploratory template slots.
-   - `peppilot_job_submit`: Submit an exploratory or production job with explicit resource budgets and slot values.
-   - `peppilot_job_manage`: Check `status`, `collect` normalized/validated deliverables, `cancel`, or `resume` a persistent job.
-5. Epistemic Claims, ATMS Rollback, Skills & Tamper-Evident Lineage (from `bioma-infra` core):
-   - `peppilot_epistemic_claim`: Register testable scientific hypotheses, ingest supporting/refuting evidence, or run dependency-directed ATMS rollback.
-   - `peppilot_fork_audit`: Compare competing computational/experimental methodology forks to detect scale flips or sign inversions.
-   - `peppilot_search_skills`: Search curated peptide/structural `SKILL.md` modules.
-   - `peppilot_read_skill`: Read a registered `SKILL.md` protocol.
-   - `peppilot_backtrack_lineage`: Verify SHA-256 hash-chained `journal.jsonl` and trace full DAG provenance in `lineage.json`.
+   - `peppilot_compile_notation`
+   - `peppilot_score_developability`
+2. Public Peptide Databases (12-DB Registry + Local CycPeptMPDB/DBAASP + Live ChEMBL/RCSB/UniProt):
+   - `peppilot_list_public_dbs`
+   - `peppilot_query_public_db`
+3. Target Research, De Novo BoltzGen & Surrogate Pareto Lead Optimization:
+   - `peppilot_assess_target_pdb`
+   - `peppilot_prepare_boltzgen_spec`
+   - `peppilot_enumerate_modifications`
+   - `peppilot_propose_pareto_batch`
+4. Four-Stage Deterministic Scientific Validators:
+   - `peppilot_validate_stage` (`graph/1.0`, `conformer_geometry/1.0`, `complex_interface/1.0`, `md_stability/1.0`)
+5. Two-Tier Zero-Trust Controlled Scientific Jobs (`exploratory_template` & `production_qualified`):
+   - `peppilot_catalog_domain_tools`
+   - `peppilot_job_profiles`
+   - `peppilot_job_submit`
+   - `peppilot_job_manage`
+6. Plug-and-Play Heavy-CLI Skills (`SkillRuntime` + `ProcessScope` + SHA-256 Receipts):
+   - `peppilot_search_skills`
+   - `peppilot_read_skill`
+   - `peppilot_run_skill`
+7. Epistemic Martingales, 4-Layer Causal Memory, Fork Audit & SHA-256 Provenance:
+   - `peppilot_epistemic_claim`
+   - `peppilot_causal_memory`
+   - `peppilot_fork_audit`
+   - `peppilot_backtrack_lineage`
 """
 from __future__ import annotations
 
@@ -36,6 +42,12 @@ import sys
 from typing import Any
 
 from ..chemistry.notation import parse_notation
+from ..datasets.hub import (
+    list_public_databases,
+    query_chembl_peptides,
+    query_cycpeptmpdb,
+    query_dbaasp,
+)
 from ..design.generators import (
     MonomerOptimizationEngine,
     TargetConditionedGenerator,
@@ -43,7 +55,13 @@ from ..design.generators import (
 )
 from ..infra.bus.skill_loader import SkillRegistry
 from ..infra.bus.skill_runtime import SkillRuntime
-from ..infra.core.epistemic import ClaimContract, EpistemicEngine, EvidenceObservation, EvidencePacket
+from ..infra.core.causal_memory import CausalFourLayerMemory, CausalObservationTuple
+from ..infra.core.epistemic import (
+    ClaimContract,
+    EpistemicEngine,
+    EvidenceObservation,
+    EvidencePacket,
+)
 from ..infra.core.journal import ScientificJournal
 from ..infra.core.lineage import LineageGraph
 from ..infra.verifier.fork_probe import ForkVariant, evaluate_forks, format_markdown_report
@@ -57,7 +75,7 @@ SUPPORTED_VERSIONS = {"2024-11-05", "2025-03-26", "2025-06-18", PROTOCOL_VERSION
 
 
 class PepPilotMCPServer:
-    """Zero-bloat MCP JSON-RPC 2.0 stdio server powering PepPilot inside Codex CLI."""
+    """Zero-bloat MCP JSON-RPC 2.0 stdio server powering PepPilot inside Codex CLI & PepPilotAgent."""
 
     def __init__(
         self,
@@ -69,17 +87,24 @@ class PepPilotMCPServer:
         workspace_dir: str | Path | None = None,
     ) -> None:
         self.repo_root = Path(repo_root or Path(__file__).resolve().parents[3]).resolve()
-        default_skills = [self.repo_root / "skills" / "peppilot"]
-        if (self.repo_root / "skills" / "model_capabilities" / "our-skills").is_dir():
-            default_skills.append(self.repo_root / "skills" / "model_capabilities" / "our-skills")
+        default_skills = [
+            self.repo_root / "skills" / "peppilot",
+            self.repo_root / "skills" / "model_capabilities" / "our-skills",
+            self.repo_root / "skills" / "data_sources" / "our-skills",
+            self.repo_root / "skills" / "tool_capabilities" / "our-skills",
+        ]
         self.skills = SkillRegistry([str(p) for p in (skill_roots or default_skills) if Path(p).exists()])
-        self.skill_runtime = SkillRuntime(registry=self.skills)
+        self.workspace_dir = Path(workspace_dir or os.environ.get("PEPPILOT_WORKSPACE") or (self.repo_root / ".peppilot_workspace")).resolve()
+        self.workspace_dir.mkdir(parents=True, exist_ok=True)
+        self.journal = ScientificJournal(self.workspace_dir / "mcp_journal.jsonl", run_id="peppilot-mcp")
+        self.lineage = LineageGraph(experiment_id="peppilot-mcp")
+        self.epistemic = EpistemicEngine(journal=self.journal, lineage=self.lineage)
+        self.memory = CausalFourLayerMemory(journal=self.journal, lineage=self.lineage, epistemic=self.epistemic)
+        self.skill_runtime = SkillRuntime(registry=self.skills, journal=self.journal, lineage=self.lineage)
         self.registry_path = str(registry_path or os.environ.get("PEPPILOT_REGISTRY") or os.environ.get("BIOMA_PEPTIDE_REGISTRY") or "")
         self.job_root = str(job_root or os.environ.get("PEPPILOT_JOB_ROOT") or os.environ.get("BIOMA_PEPTIDE_JOB_ROOT") or "")
-        self.workspace_dir = Path(workspace_dir or os.environ.get("PEPPILOT_WORKSPACE") or (self.repo_root / ".peppilot_workspace")).resolve()
         self.optimizer = MonomerOptimizationEngine()
         self.generator = TargetConditionedGenerator()
-        self.epistemic = EpistemicEngine()
         self.initialized = False
 
     def _broker(self) -> Broker:
@@ -97,7 +122,7 @@ class PepPilotMCPServer:
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "notation": {"type": "string", "description": "e.g. 'ac-G-M-N-S-Q-W-R-S-M-K-V-Q-L-V-A-M-nh2@TBMB(2,9,16)' or 'cyclo(G-A-V-dA-meL-Aib-F)'"},
+                        "notation": {"type": "string"},
                         "pH": {"type": "number", "default": 7.4},
                         "verify_rdkit": {"type": "boolean", "default": True},
                     },
@@ -119,11 +144,36 @@ class PepPilotMCPServer:
                 },
             },
             {
+                "name": "peppilot_list_public_dbs",
+                "description": "List the 12 harmonized public peptide & macrocycle databases (CycPeptMPDB, DBAASP, GRAMPA, ChEMBL_Peptide, PepBDB, Propedia, BioLiP2, CyclicPepedia, BDB, THPdb2, BIOPEP_UWM, RCSB_UniProt), their epistemic tiers, and assay-pooling pitfall guards.",
+                "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+            },
+            {
+                "name": "peppilot_query_public_db",
+                "description": "Search experimental peptide SAR records across public databases: `cycpeptmpdb` (8,466 macrocycle PAMPA/Caco-2/MDCK/RRCK records), `dbaasp` (antimicrobial/hemolytic MIC/HC50), or `chembl` (live EBI ChEMBL peptidic bioactivities).",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "database": {"type": "string", "enum": ["cycpeptmpdb", "dbaasp", "chembl"]},
+                        "query": {"type": "string", "default": ""},
+                        "assay": {"type": "string", "enum": ["PAMPA", "Caco2", "MDCK", "RRCK"], "default": "PAMPA"},
+                        "min_length": {"type": "integer", "default": 4},
+                        "max_length": {"type": "integer", "default": 18},
+                        "min_log_pe": {"type": "number", "default": -6.0},
+                        "require_n_methyl": {"type": "boolean", "default": False},
+                        "require_d_aa": {"type": "boolean", "default": False},
+                        "limit": {"type": "integer", "default": 10},
+                    },
+                    "required": ["database"],
+                    "additionalProperties": False,
+                },
+            },
+            {
                 "name": "peppilot_assess_target_pdb",
                 "description": "Download an experimental PDB mmCIF from RCSB and compute an independently checked inventory of chains, residue spans, missing regions, hetero components, and finite coordinates before receptor preparation.",
                 "inputSchema": {
                     "type": "object",
-                    "properties": {"pdb_id": {"type": "string", "description": "4-character PDB ID e.g. '4GJT' or '9KKJ'"}},
+                    "properties": {"pdb_id": {"type": "string"}},
                     "required": ["pdb_id"],
                     "additionalProperties": False,
                 },
@@ -169,7 +219,7 @@ class PepPilotMCPServer:
             },
             {
                 "name": "peppilot_propose_pareto_batch",
-                "description": "Propose a strategy-diverse next-round candidate batch in BILN using PepPilot's censoring-aware Laplace-Tobit Gaussian Process (`CensoredMultiObjectiveGP`), supporting `<`/`>` censored Kd, MIC, or PAMPA measurements.",
+                "description": "Propose a strategy-diverse next-round candidate batch in BILN using PepPilot's censoring-aware Heteroscedastic Tobit-EI Gaussian Process, supporting `<`/`>` censored Kd, MIC, or PAMPA measurements.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
@@ -193,7 +243,7 @@ class PepPilotMCPServer:
                     "properties": {
                         "validator_name": {"type": "string", "enum": sorted(VALIDATOR_REGISTRY.keys())},
                         "root_dir": {"type": "string"},
-                        "artifact_paths": {"type": "array", "items": {"type": "string"}, "description": "Relative paths inside root_dir"},
+                        "artifact_paths": {"type": "array", "items": {"type": "string"}},
                         "validator_spec": {"type": "object"},
                     },
                     "required": ["validator_name", "root_dir", "artifact_paths", "validator_spec"],
@@ -240,18 +290,78 @@ class PepPilotMCPServer:
                 },
             },
             {
+                "name": "peppilot_search_skills",
+                "description": "Search mounted PepPilot peptide/structural `SKILL.md` modules (including executable Heavy-CLI skills) by keyword, domain, or backend.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "query": {"type": "string", "default": ""},
+                        "executable_only": {"type": "boolean", "default": False},
+                        "limit": {"type": "integer", "default": 15},
+                    },
+                    "additionalProperties": False,
+                },
+            },
+            {
+                "name": "peppilot_read_skill",
+                "description": "Read the full `SKILL.md` protocol and CLI/input contract of a registered PepPilot skill.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {"skill_id": {"type": "string"}},
+                    "required": ["skill_id"],
+                    "additionalProperties": False,
+                },
+            },
+            {
+                "name": "peppilot_run_skill",
+                "description": "Execute a self-contained Heavy-CLI `SKILL.md` bundle (`scripts/run.py` or `entrypoint`) inside `ProcessScope` with descendant reaping, returning structured JSON + SHA-256 journal/lineage receipts.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "skill_id": {"type": "string"},
+                        "cli_args": {"type": "array", "items": {"type": "string"}},
+                        "stdin_json": {"type": "object"},
+                    },
+                    "required": ["skill_id"],
+                    "additionalProperties": False,
+                },
+            },
+            {
                 "name": "peppilot_epistemic_claim",
-                "description": "Manage testable scientific claims (`register`, `ingest_evidence`, `rollback`, `summary`) with Shiryaev-Roberts falsification and dependency-directed ATMS rollback.",
+                "description": "Manage falsifiable scientific claims (`register`, `ingest_evidence`, `rollback`, `summary`) with Anytime-Valid Tobit sequential e-values, Shiryaev-Roberts falsification, and dependency-directed ATMS rollback.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
                         "action": {"type": "string", "enum": ["register", "ingest_evidence", "rollback", "summary"]},
                         "claim_id": {"type": "string"},
                         "statement": {"type": "string"},
+                        "metric": {"type": "string", "default": "effect"},
                         "domain_scope": {"type": "object"},
                         "round_id": {"type": "string"},
                         "effect_value": {"type": "number"},
-                        "producer_kind": {"type": "string", "default": "deterministic_validator"},
+                        "censor_flag": {"type": "string", "enum": ["left", "right"]},
+                    },
+                    "required": ["action"],
+                    "additionalProperties": False,
+                },
+            },
+            {
+                "name": "peppilot_causal_memory",
+                "description": "Interact with PepPilot's 4-Layer Causal Scientific Memory (`Working -> Episodic -> Semantic -> Procedural`): `summary`, `record_note`, `flush_working`, `record_episode`, `evaluate_experience`, or `query_reusable`.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": ["summary", "record_note", "flush_working", "record_episode", "evaluate_experience", "query_reusable"],
+                        },
+                        "note": {"type": "string"},
+                        "experience_id": {"type": "string"},
+                        "treated": {"type": "boolean"},
+                        "outcome": {"type": "number"},
+                        "covariates": {"type": "array", "items": {"type": "number"}},
+                        "context": {"type": "object"},
+                        "round_id": {"type": "string", "default": "r1"},
                     },
                     "required": ["action"],
                     "additionalProperties": False,
@@ -268,28 +378,6 @@ class PepPilotMCPServer:
                         "variants": {"type": "array", "items": {"type": "object"}},
                     },
                     "required": ["primary_name", "primary_value", "variants"],
-                    "additionalProperties": False,
-                },
-            },
-            {
-                "name": "peppilot_search_skills",
-                "description": "Search mounted PepPilot peptide/structural `SKILL.md` workflow guides by keyword or domain.",
-                "inputSchema": {
-                    "type": "object",
-                    "properties": {
-                        "query": {"type": "string"},
-                        "limit": {"type": "integer", "default": 10},
-                    },
-                    "additionalProperties": False,
-                },
-            },
-            {
-                "name": "peppilot_read_skill",
-                "description": "Read the full `SKILL.md` specification of a registered PepPilot skill.",
-                "inputSchema": {
-                    "type": "object",
-                    "properties": {"skill_id": {"type": "string"}},
-                    "required": ["skill_id"],
                     "additionalProperties": False,
                 },
             },
@@ -320,6 +408,32 @@ class PepPilotMCPServer:
         if name == "peppilot_score_developability":
             comp = parse_notation(args["notation"], pH=float(args.get("pH", 7.4)), verify_rdkit=True)
             return score_macrocycle_developability(comp)
+
+        if name == "peppilot_list_public_dbs":
+            return list_public_databases()
+
+        if name == "peppilot_query_public_db":
+            db = args["database"].lower()
+            if db == "cycpeptmpdb":
+                return query_cycpeptmpdb(
+                    min_length=int(args.get("min_length", 4)),
+                    max_length=int(args.get("max_length", 18)),
+                    assay=str(args.get("assay", "PAMPA")),
+                    min_log_pe=args.get("min_log_pe", -6.0),
+                    require_n_methyl=bool(args.get("require_n_methyl", False)),
+                    require_d_aa=bool(args.get("require_d_aa", False)),
+                    motif_query=str(args.get("query", "")),
+                    limit=int(args.get("limit", 10)),
+                )
+            if db == "dbaasp":
+                return query_dbaasp(
+                    motif_query=str(args.get("query", "")),
+                    max_length=int(args.get("max_length", 40)),
+                    limit=int(args.get("limit", 10)),
+                )
+            if db == "chembl":
+                return query_chembl_peptides(str(args.get("query", "cyclosporin")), limit=int(args.get("limit", 8)))
+            raise ValueError(f"Unsupported public database: {db}")
 
         if name == "peppilot_assess_target_pdb":
             from ..jobs.target_research import assess
@@ -418,6 +532,23 @@ class PepPilotMCPServer:
             jid = args["job_id"]
             return getattr(b, action)(jid)
 
+        if name == "peppilot_search_skills":
+            return self.skill_runtime.search_skills(
+                query=str(args.get("query") or ""),
+                executable_only=bool(args.get("executable_only", False)),
+                limit=int(args.get("limit", 15)),
+            )
+
+        if name == "peppilot_read_skill":
+            return {"skill_id": args["skill_id"], "markdown": self.skills.read_skill(args["skill_id"])}
+
+        if name == "peppilot_run_skill":
+            return self.skill_runtime.run_skill(
+                str(args["skill_id"]),
+                cli_args=list(args.get("cli_args") or []),
+                stdin_json=args.get("stdin_json"),
+            )
+
         if name == "peppilot_epistemic_claim":
             act = args["action"]
             if act == "register":
@@ -461,6 +592,37 @@ class PepPilotMCPServer:
                 return self.epistemic.invalidate_assumption(rid, reason="contaminated_or_invalidated_round")
             return self.epistemic.summary()
 
+        if name == "peppilot_causal_memory":
+            act = args["action"]
+            if act == "record_note":
+                self.memory.record_working_note(str(args.get("note", "")))
+                return {"status": "recorded", "working": self.memory.working.to_dict()}
+            if act == "flush_working":
+                return self.memory.flush_working_to_episodic()
+            if act == "record_episode":
+                exp_id = str(args.get("experience_id", "exp_default"))
+                rid = str(args.get("round_id", "r1"))
+                tup = CausalObservationTuple(
+                    tuple_id=f"tup_{len(self.memory.causal_engine.tuples) + 1}",
+                    experience_id=exp_id,
+                    round_index=1,
+                    covariates=[float(x) for x in (args.get("covariates") or [1.0])],
+                    treatment=1 if args.get("treated", True) else 0,
+                    propensity=0.5,
+                    outcome=float(args.get("outcome", 0.0)),
+                    context=dict(args.get("context") or {}),
+                    assumptions={rid},
+                )
+                self.memory.record_causal_episode(tup)
+                return {"status": "recorded_causal_tuple", "tuple_id": tup.tuple_id}
+            if act == "evaluate_experience":
+                est = self.memory.causal_engine.evaluate_experience(str(args["experience_id"]))
+                return est.to_dict()
+            if act == "query_reusable":
+                arts = self.memory.query_reusable_procedural(current_context=dict(args.get("context") or {}))
+                return {"reusable_artifacts": [a.to_dict() for a in arts]}
+            return self.memory.summary()
+
         if name == "peppilot_fork_audit":
             variants = [ForkVariant(**v) for v in args["variants"]]
             audit = evaluate_forks(
@@ -470,26 +632,17 @@ class PepPilotMCPServer:
             )
             return {**audit, "markdown": format_markdown_report(audit)}
 
-        if name == "peppilot_search_skills":
-            return {
-                "skills": self.skills.search_skills(
-                    query=str(args.get("query") or ""),
-                    limit=int(args.get("limit", 10)),
-                )
-            }
-
-        if name == "peppilot_read_skill":
-            return {"skill_id": args["skill_id"], "markdown": self.skills.read_skill(args["skill_id"])}
-
         if name == "peppilot_backtrack_lineage":
             wdir = Path(args["work_dir"]).resolve(strict=True)
-            j_path = wdir / "journal.jsonl"
-            l_path = wdir / "lineage.json"
             out: dict[str, Any] = {"work_dir": str(wdir)}
-            if j_path.is_file():
-                first = json.loads(j_path.read_text(encoding="utf-8").splitlines()[0])
-                journal = ScientificJournal(j_path, run_id=first["run_id"])
-                out["journal"] = {"verified": True, **journal.summary()}
+            for j_name in ("journal.jsonl", "mcp_journal.jsonl"):
+                j_path = wdir / j_name
+                if j_path.is_file() and j_path.stat().st_size > 0:
+                    first = json.loads(j_path.read_text(encoding="utf-8").splitlines()[0])
+                    journal = ScientificJournal(j_path, run_id=first["run_id"])
+                    out["journal"] = {"file": j_name, "verified": True, **journal.summary()}
+                    break
+            l_path = wdir / "lineage.json"
             if l_path.is_file():
                 lg = LineageGraph.load(l_path)
                 out["lineage_integrity"] = lg.verify_integrity()
@@ -507,10 +660,8 @@ class PepPilotMCPServer:
         if method == "notifications/initialized":
             self.initialized = True
             return None
-
         if method == "ping":
             return {"jsonrpc": "2.0", "id": msg_id, "result": {}}
-
         if method == "initialize":
             client_ver = str(params.get("protocolVersion") or PROTOCOL_VERSION)
             negotiated = client_ver if client_ver in SUPPORTED_VERSIONS else PROTOCOL_VERSION
@@ -524,10 +675,8 @@ class PepPilotMCPServer:
                     "serverInfo": {"name": "peppilot-mcp", "version": "0.2.0"},
                 },
             }
-
         if method == "tools/list":
             return {"jsonrpc": "2.0", "id": msg_id, "result": {"tools": self.tool_definitions()}}
-
         if method == "resources/list":
             res_list = [
                 {
@@ -539,7 +688,6 @@ class PepPilotMCPServer:
                 for s in self.skills.list_skills()
             ]
             return {"jsonrpc": "2.0", "id": msg_id, "result": {"resources": res_list}}
-
         if method == "resources/read":
             uri = str(params.get("uri", ""))
             if uri.startswith("peppilot://skills/"):
@@ -551,7 +699,6 @@ class PepPilotMCPServer:
                     "result": {"contents": [{"uri": uri, "mimeType": "text/markdown", "text": md}]},
                 }
             return {"jsonrpc": "2.0", "id": msg_id, "error": {"code": -32602, "message": f"Unknown resource URI: {uri}"}}
-
         if method == "tools/call":
             t_name = str(params.get("name", ""))
             t_args = dict(params.get("arguments") or {})
@@ -576,7 +723,6 @@ class PepPilotMCPServer:
                         "isError": True,
                     },
                 }
-
         if msg_id is not None:
             return {"jsonrpc": "2.0", "id": msg_id, "error": {"code": -32601, "message": f"Method not found: {method}"}}
         return None
@@ -597,7 +743,7 @@ class PepPilotMCPServer:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="peppilot-mcp", description="PepPilot MCP 2025-11-25 stdio server for Codex CLI")
+    parser = argparse.ArgumentParser(prog="peppilot-mcp", description="PepPilot MCP 2025-11-25 stdio server")
     parser.add_argument("--repo-root", default=None)
     parser.add_argument("--skills-dir", action="append", default=None)
     parser.add_argument("--registry", default=None)

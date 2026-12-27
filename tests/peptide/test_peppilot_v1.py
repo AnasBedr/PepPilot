@@ -300,7 +300,51 @@ def test_mcp_server_jsonrpc_surface():
     init = srv.handle_rpc({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-11-25"}})
     assert init["result"]["protocolVersion"] == "2025-11-25"
     tlist = srv.handle_rpc({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
-    assert len(tlist["result"]["tools"]) == 16
+    assert len(tlist["result"]["tools"]) == 20
     cat_call = srv.handle_rpc({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "peppilot_catalog_domain_tools", "arguments": {}}})
     assert cat_call["result"]["isError"] is False
     assert cat_call["result"]["structuredContent"]["tool_count"] == 14
+    db_call = srv.handle_rpc({"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "peppilot_list_public_dbs", "arguments": {}}})
+    assert db_call["result"]["isError"] is False
+    assert db_call["result"]["structuredContent"]["database_count"] == 12
+    sk_call = srv.handle_rpc({"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "peppilot_run_skill", "arguments": {"skill_id": "biln-helm-compiler", "cli_args": ["--describe"]}}})
+    assert sk_call["result"]["isError"] is False
+    assert sk_call["result"]["structuredContent"]["ok"] is True
+
+
+def test_standalone_python_agent_with_mock_llm(tmp_path: Path):
+    from peppilot.agent.runtime import PepPilotAgent
+
+    class MockOpenAICompatibleLLM:
+        def __init__(self):
+            self.turn = 0
+
+        def complete(self, messages, tools=None, tool_choice="auto"):
+            self.turn += 1
+            if self.turn == 1:
+                return {
+                    "provider": "mock_local_vllm_qwen3",
+                    "model": "Qwen3-32B",
+                    "content": "Compiling peptide via BILN compiler...",
+                    "tool_calls": [
+                        {
+                            "id": "call_1",
+                            "name": "peppilot_compile_notation",
+                            "arguments_raw": '{"notation": "cyclo(G-dA-meL-V-P-Aib-F)"}',
+                            "arguments": {"notation": "cyclo(G-dA-meL-V-P-Aib-F)"},
+                        }
+                    ],
+                }
+            return {
+                "provider": "mock_local_vllm_qwen3",
+                "model": "Qwen3-32B",
+                "content": "Verified cyclic peptide chemical_hash compiled cleanly.",
+                "tool_calls": [],
+            }
+
+    agent = PepPilotAgent(llm_client=MockOpenAICompatibleLLM(), work_dir=tmp_path / "agent_run", repo_root=REPO_ROOT)
+    out = agent.run("Compile cyclo(G-dA-meL-V-P-Aib-F)")
+    assert out["status"] == "completed"
+    assert out["tool_calls_count"] == 1
+    assert out["lineage_verified"] is True
+

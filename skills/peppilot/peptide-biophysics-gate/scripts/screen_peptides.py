@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """Local zero-dependency biophysical & developability screening gate for peptides/AMPs."""
 from __future__ import annotations
+import sys as _s, json as _j
+if "--describe" in _s.argv:
+    print(_j.dumps({"skill": "peptide-biophysics-gate", "status": "ready"}))
+    raise SystemExit(0)
+
 
 import argparse
 import json

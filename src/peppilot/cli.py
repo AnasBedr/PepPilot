@@ -1,12 +1,11 @@
 """PepPilot unified command-line interface (`peppilot`).
 
-Designed for seamless integration with OpenAI Codex CLI (`codex`), Claude Code, and standalone CLI automation:
-- `peppilot doctor`: Audit Python, RDKit, OpenMM, BioPython, Boltz, BoltzGen, xTB, Vina, AmberTools, and Codex CLI readiness.
-- `peppilot compile <notation>`: Compile BILN / HELM / sequence into RDKit-verified chemical_spec, formula, mass, charge & SHA-256.
-- `peppilot optimize <notation>`: Run anchor-protected monomer-level medicinal chemistry enumeration or Laplace-Tobit GP Pareto batch proposal.
-- `peppilot catalog`: Inspect the 14 registered atomistic peptide computation tools and SHA-256 source pins.
-- `peppilot submit / status / collect / cancel / resume / reattach`: Two-tier zero-trust persistent job management.
-- `peppilot mcp`: Start the MCP 2025-11-25 stdio server (or `--print-codex-cmd` / `--install-codex` to bind directly into Codex CLI).
+Supports BOTH:
+1. Open-source OpenAI Codex CLI / Claude Code integration via MCP 2025-11-25 (`peppilot mcp`);
+2. Standalone pure-Python Autonomous Agent Runtime (`peppilot agent`) supporting ANY OpenAI-compatible
+   LLM endpoint (`--base-url`, `--model`, `--api-key-env`, `--env-file`: DeepSeek, Volcengine Ark,
+   local vLLM/SGLang/Ollama Qwen/Llama, OpenRouter, OpenAI);
+3. Direct scientific subcommands (`doctor`, `compile`, `optimize`, `dbs`, `bench`, `catalog`, `submit`, `status`, `collect`, `cancel`, `resume`).
 """
 from __future__ import annotations
 
@@ -20,7 +19,14 @@ import sys
 from typing import Any
 
 from .chemistry.notation import parse_notation
+from .datasets.hub import (
+    list_public_databases,
+    query_chembl_peptides,
+    query_cycpeptmpdb,
+    query_dbaasp,
+)
 from .design.generators import MonomerOptimizationEngine, score_macrocycle_developability
+from .infra.bus.skill_loader import SkillRegistry
 from .jobs.broker import Broker
 from .jobs.catalog import catalog as domain_catalog
 
@@ -64,13 +70,29 @@ def _doctor_report(repo_root: Path) -> dict[str, Any]:
         binaries[b] = found
 
     tools = domain_catalog(repo_root)
+    skills = SkillRegistry(
+        [
+            repo_root / "skills" / "peppilot",
+            repo_root / "skills" / "model_capabilities" / "our-skills",
+            repo_root / "skills" / "data_sources" / "our-skills",
+            repo_root / "skills" / "tool_capabilities" / "our-skills",
+        ]
+    )
+    all_skills = skills.list_skills()
+    exec_skills = [s for s in all_skills if s.get("entrypoint")]
+    dbs = list_public_databases()
     return {
         "peppilot_version": "0.2.0",
+        "agent_runtimes": ["openai-codex-cli (MCP 2025-11-25)", "peppilot-native-python-agent (any OpenAI-compatible LLM)"],
         "python_executable": sys.executable,
         "python_version": sys.version.split()[0],
         "repo_root": str(repo_root),
         "agents_md_present": (repo_root / "AGENTS.md").is_file(),
         "registered_domain_tools": len(tools),
+        "mounted_skills_total": len(all_skills),
+        "executable_heavy_cli_skills": len(exec_skills),
+        "public_peptide_databases": dbs["database_count"],
+        "local_cycpeptmpdb": dbs["local_cycpeptmpdb_mounted"],
         "packages": pkgs,
         "executables": binaries,
         "codex_mcp_command": f"codex mcp add peppilot -- {sys.executable} -m peppilot.mcp.server --repo-root {repo_root}",
@@ -80,24 +102,43 @@ def _doctor_report(repo_root: Path) -> dict[str, Any]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="peppilot",
-        description="PepPilot: Evidence-Grounded Peptide, Macrocycle & Bicyclic Discovery OS for Codex Agents",
+        description="PepPilot: Evidence-Grounded Peptide, Macrocycle & Bicyclic Discovery OS",
     )
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    p_doc = sub.add_parser("doctor", help="Audit scientific packages, external binaries, and Codex CLI readiness")
+    p_doc = sub.add_parser("doctor", help="Audit scientific packages, Heavy-CLI skills, public DBs, and Codex readiness")
     p_doc.add_argument("--source-root", default=None)
 
     p_comp = sub.add_parser("compile", help="Compile BILN / HELM / sequence into RDKit-verified chemical_spec & developability")
     p_comp.add_argument("notation", help="BILN, HELM v2, or sequence string")
     p_comp.add_argument("--pH", type=float, default=7.4)
-    p_comp.add_argument("--developability", action="store_true", help="Include bRo5 permeability & protease liability metrics")
+    p_comp.add_argument("--developability", action="store_true")
 
     p_opt = sub.add_parser("optimize", help="Enumerate anchor-protected monomer modifications or GP Pareto batch")
     p_opt.add_argument("notation", help="Parent BILN or HELM notation")
     p_opt.add_argument("--pH", type=float, default=7.4)
     p_opt.add_argument("--max-candidates", type=int, default=40)
-    p_opt.add_argument("--history-json", default=None, help="Optional JSON file of prior observations for Laplace-Tobit GP proposal")
+    p_opt.add_argument("--history-json", default=None)
     p_opt.add_argument("--batch-size", type=int, default=8)
+
+    p_dbs = sub.add_parser("dbs", help="List or query the 12 harmonized public peptide databases (CycPeptMPDB, DBAASP, ChEMBL)")
+    p_dbs.add_argument("--query-db", choices=["cycpeptmpdb", "dbaasp", "chembl"], default=None)
+    p_dbs.add_argument("--motif", default="")
+    p_dbs.add_argument("--assay", default="PAMPA")
+    p_dbs.add_argument("--min-log-pe", type=float, default=-5.5)
+    p_dbs.add_argument("--limit", type=int, default=8)
+
+    p_ag = sub.add_parser("agent", help="Run standalone pure-Python PepPilotAgent with ANY OpenAI-compatible LLM")
+    p_ag.add_argument("query", help="Scientific peptide research or design request")
+    p_ag.add_argument("--model", default=None, help="Model ID e.g. deepseek-chat, qwen3-32b, gpt-4.1")
+    p_ag.add_argument("--base-url", default=None, help="OpenAI-compatible endpoint e.g. http://localhost:8000/v1 or https://api.deepseek.com/v1")
+    p_ag.add_argument("--api-key-env", default=None, help="Env var holding API key e.g. DEEPSEEK_API_KEY or HUOSHYAN_API_KEY")
+    p_ag.add_argument("--env-file", default=None, help="Optional .env file path")
+    p_ag.add_argument("--work-dir", default=".peppilot_runs/default")
+    p_ag.add_argument("--max-steps", type=int, default=10)
+
+    p_bench = sub.add_parser("bench", help="Run reproducible PepPilot benchmark suite (PepPilot-Bench v1)")
+    p_bench.add_argument("--out-json", default=None)
 
     p_cat = sub.add_parser("catalog", help="List the 14 hash-pinned peptide computation tools")
     p_cat.add_argument("--source-root", default=None)
@@ -107,8 +148,8 @@ def main(argv: list[str] | None = None) -> int:
     p_mcp.add_argument("--registry", default=None)
     p_mcp.add_argument("--job-root", default=None)
     p_mcp.add_argument("--skills-dir", action="append", default=None)
-    p_mcp.add_argument("--print-codex-cmd", action="store_true", help="Print `codex mcp add` registration command")
-    p_mcp.add_argument("--install-codex", action="store_true", help="Automatically register `peppilot` into local Codex CLI")
+    p_mcp.add_argument("--print-codex-cmd", action="store_true")
+    p_mcp.add_argument("--install-codex", action="store_true")
 
     for name in ("submit", "status", "collect", "cancel", "resume", "reattach"):
         p_job = sub.add_parser(name, help=f"Controlled job action: {name}")
@@ -147,11 +188,40 @@ def main(argv: list[str] | None = None) -> int:
                 pH=args.pH,
             )
         else:
-            res = eng.enumerate_medicinal_modifications(
-                args.notation,
-                pH=args.pH,
-                max_candidates=args.max_candidates,
-            )
+            res = eng.enumerate_medicinal_modifications(args.notation, pH=args.pH, max_candidates=args.max_candidates)
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+        return 0
+
+    if args.cmd == "dbs":
+        if args.query_db == "cycpeptmpdb":
+            res = query_cycpeptmpdb(assay=args.assay, min_log_pe=args.min_log_pe, motif_query=args.motif, limit=args.limit)
+        elif args.query_db == "dbaasp":
+            res = query_dbaasp(motif_query=args.motif, limit=args.limit)
+        elif args.query_db == "chembl":
+            res = query_chembl_peptides(args.motif or "cyclosporin", limit=args.limit)
+        else:
+            res = list_public_databases()
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+        return 0
+
+    if args.cmd == "agent":
+        from .agent.runtime import PepPilotAgent, build_flexible_llm_client
+
+        client = build_flexible_llm_client(
+            model=args.model,
+            base_url=args.base_url,
+            api_key_env=args.api_key_env,
+            env_file=args.env_file,
+        )
+        agent = PepPilotAgent(llm_client=client, work_dir=args.work_dir, repo_root=default_root, max_steps=args.max_steps)
+        res = agent.run(args.query)
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+        return 0
+
+    if args.cmd == "bench":
+        from .benchmarks import run_peppilot_bench
+
+        res = run_peppilot_bench(out_json=args.out_json)
         print(json.dumps(res, indent=2, ensure_ascii=False))
         return 0
 
