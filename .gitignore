@@ -38,3 +38,5 @@ qualified_environment_snapshot.tar.gz
 .local-evidence/
 # Private local project inputs and host-owned scientific registrations
 .local-data/
+.codebuddy/
+.peppilot_workspace/
