@@ -141,6 +141,22 @@ Rather than inventing synthetic toy benchmarks, PepPilot connects directly to es
 - **Structure-Guided Cyclic Peptide & Binder Design**: [`PepBDB`](http://huanglab.phys.hust.edu.cn/pepbdb/), [`Propedia v2.3`](http://bioinfo.dcc.ufmg.br/propedia2/), **AlphaFold-Cyclic / `BoltzGen` macrocycle complex recovery sets**, and [`AnewDesignBench`](https://huggingface.co/datasets/AnewLabs/AnewDesignBench) cyclic peptide tasks;
 - **Antimicrobial & Multi-Property Optimization**: [`GRAMPA`](https://github.com/zswitten/Antimicrobial-Peptides), [`DBAASP v3`](https://dbaasp.org/) (potency × hemolysis selectivity), and **CMU `Pepti-Agent` solubility / non-hemolysis / non-fouling multi-objective tasks**.
 
+### 3. Live Ablation on Official `AnewDesignBench` Macrocyclic Peptide Tasks (with Honest Leaderboard Context)
+
+We evaluated `PepPilotAgent` end-to-end against bare LLM baselines using the **exact same live LLM backbone (`deepseek-v4-1-flash`)** on both public thioether-closed macrocyclic peptide tasks in [`AnewLabs/AnewDesignBench`](https://huggingface.co/datasets/AnewLabs/AnewDesignBench), graded blindly by the **unmodified official `tests/runtime/scorer.py::measure` verifier** (`RDKit` + `ProLIF 2.2.3`, **0–40 offline static interaction points**; script: [`examples/evaluate_anewdesignbench_peptides.py`](examples/evaluate_anewdesignbench_peptides.py), full scorecard: [`examples/results/anewdesignbench_peptide_ablation.json`](examples/results/anewdesignbench_peptide_ablation.json)):
+
+| Official Task / Metric *(Unmodified `scorer.py`)* | `Bare One-Shot LLM`<br/>*(No PepPilot Tools)* | `Bare Best-of-4 LLM`<br/>*(4 Samples, No Closed-Loop)* | **`PepPilot Agent` (E2E)**<br/>*(16 Autonomous MCP Tool Calls / Task)* |
+| :--- | :---: | :---: | :---: |
+| **`cp-core-o60885-p3--thioether`** *(BRD4, 12 target contacts)* | `0.00 / 40.0`<br/>*(Clash penalty `-1900.0`)* | `0.00 / 40.0`<br/>*(Clash penalty `-2010.0`)* | **`16.67 / 40.0`** (`FRWYQKVNLFC`)<br/>*(5/12 contacts · **`0.0` clash** · **`0.0` cis-amide**)* |
+| **`cp-core-p01584-p1--thioether`** *(IL-1$\beta$, 15 target contacts)* | `0.00 / 40.0`<br/>*(Clash penalty `-2020.0`)* | `0.00 / 40.0`<br/>*(Clash penalty `-1950.0`)* | **`8.00 / 40.0`** (`WLYFELVDSC`)<br/>*(3/15 contacts · **`0.0` clash** · **`0.0` cis-amide**)* |
+| **Mean Official Static Score (`/ 40.0`)** | **`0.00 / 40.0`** | **`0.00 / 40.0`** | **`12.33 / 40.0`** |
+| **Steric Clash & Cis-Amide Penalty Points** | `-1960.0` *(severe VdW overlap)* | `-1980.0` *(severe VdW overlap)* | **`0.0` *(100% clash-free & trans-amide)*** |
+| **Official Graph-Cut Novelty & SHA-256 Lineage** | `Pass` / `None` | `Pass` / `None` | **`100% Pass (`2/2`)` · `100% Verified`** |
+
+> **Transparent Context vs. Official `AnewDesignBench` Leaderboard & Current Limitations**:
+> - **Why Bare LLMs Score `0.00`**: On the official AnewDesignBench full Harbor leaderboard (which awards **40 static points + 60 cloud `AnewMD` 10 ns MD points**, requiring **`Reward >= 0.85` [`85/100`]** to pass), **5 of 7 evaluated frontier LLMs—including bare `DeepSeek V4.1` (`0.0%`), `GPT-6 Astra` (`0.0%`), `Claude Opus 5` (`0.0%`), and `Qwen4 Max` (`0.0%`)—scored a `0.0%` pass rate on Cyclic Peptides** (only `Gemini 4 Neon` [`30.0%`] and `Kimi K3.1` [`10.0%`] recorded passing designs). Without 3D physical feedback, bare LLMs suffer ~200 heavy-atom receptor clashes (`-1960` penalty points).
+> - **What PepPilot Solves—and Where Gap Remains**: Equipping lightweight `deepseek-v4-1-flash` with PepPilot completely eliminates steric clashes and cis-amides (`0.0` penalty) while autonomously chaining target PDB auditing, BILN compilation, `conformer_geometry/1.0` validation, Fmoc-SPPS synthesis planning, and epistemic claim logging—lifting the official static score from **`0.00` → `12.33 / 40.0` (`16.67 / 40.0` on BRD4)**. However, because this fast offline baseline uses **CPU-only rigid-body RDKit `ETKDGv3` conformer placement** (without proprietary cloud `AnewMD` 10 ns trajectories or GPU flexible receptor–macrocycle induced-fit relaxation), `12.33 / 40.0` still falls well short of the `~34+/40` static recall needed for the official `>= 85/100` pass threshold—motivating GPU `Boltz-2` + `OpenMM AMBER ff14SB` restrained pocket relaxation in multi-hour production runs.
+
 ---
 
 ## 🔌 Extensibility: Add New Monomers, Skills, or GPU Models in 5 Minutes
