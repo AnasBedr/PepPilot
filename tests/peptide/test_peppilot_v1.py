@@ -300,7 +300,7 @@ def test_mcp_server_jsonrpc_surface():
     init = srv.handle_rpc({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-11-25"}})
     assert init["result"]["protocolVersion"] == "2025-11-25"
     tlist = srv.handle_rpc({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
-    assert len(tlist["result"]["tools"]) == 24
+    assert len(tlist["result"]["tools"]) == 25
     cat_call = srv.handle_rpc({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "peppilot_catalog_domain_tools", "arguments": {}}})
     assert cat_call["result"]["isError"] is False
     assert cat_call["result"]["structuredContent"]["tool_count"] == 14
@@ -386,6 +386,17 @@ def test_open_source_ecosystem_integrations_and_all_heavy_cli_skills():
         )
         assert res["result"]["isError"] is False, f"Skill {sk['id']} failed --describe: {res}"
         assert res["result"]["structuredContent"]["ok"] is True, f"Skill {sk['id']} non-ok: {res}"
+
+    # 7. Verify native 3D thioether/lariat/D-AA/N-Me macrocycle builder & physiological pH charge protonation
+    from peppilot.design.pocket_docking import build_thioether_macrocycle_mol, protonate_physiological_pH
+
+    mol_lar, biln_lar, c_pos = build_thioether_macrocycle_mol("Q-dF-N-R-I-meW-C-E-L")
+    assert c_pos == 7  # Internal Cys7 lariat preserved (not stripped to C-terminus!)
+    assert "dF" in biln_lar and "meW" in biln_lar
+    prot_mol = protonate_physiological_pH(Chem.RemoveHs(mol_lar))
+    # Arg (+1) and Glu (-1) + C-term (-1) ionized properly at physiological pH
+    charges = [a.GetFormalCharge() for a in prot_mol.GetAtoms() if a.GetFormalCharge() != 0]
+    assert 1 in charges and -1 in charges
 
 
 def test_standalone_python_agent_with_mock_llm(tmp_path: Path):

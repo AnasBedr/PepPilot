@@ -29,7 +29,7 @@
   <polygon points="58,71 63,57 58,61 53,57" fill="#2DD4BF"/>
 
   <text x="96" y="50" class="font" font-size="23" font-weight="800" fill="#FFFFFF">PepPilot 全景架构：双开源底座 × 11 大开源生态 × 物理闭环</text>
-  <text x="96" y="78" class="font" font-size="15" font-weight="600" fill="#CCFBF1">100% 自由切换底层模型 · 24 个 MCP 工具 · 33 个多肽技能 · 14 大物理引擎 · 12 大公开多肽专库</text>
+  <text x="96" y="78" class="font" font-size="15" font-weight="600" fill="#CCFBF1">100% 自由切换底层模型 · 25 个 MCP 工具 · 33 个多肽技能 · 14 大物理引擎 · 12 大公开多肽专库</text>
 
   <rect x="18" y="114" width="1004" height="120" rx="14" fill="#FFFFFF" stroke="#C7D2FE" stroke-width="2"/>
   <path d="M 18 128 Q 18 114 32 114 L 1008 114 Q 1022 114 1022 128 L 1022 148 L 18 148 Z" fill="#EEF2FF"/>
@@ -68,7 +68,7 @@
 
   <!-- Unified MCP Bus Bar -->
   <rect x="34" y="402" width="972" height="38" rx="9" fill="url(#mcpGrad)"/>
-  <text x="520" y="426" text-anchor="middle" class="font" font-size="14.5" font-weight="700" fill="#FFFFFF">纯标准库 MCP 2025-11-25 总线（24 个结构化 peppilot_* 工具 · SkillRuntime 进程沙箱 · SHA-256 回执）</text>
+  <text x="520" y="426" text-anchor="middle" class="font" font-size="14.5" font-weight="700" fill="#FFFFFF">纯标准库 MCP 2025-11-25 总线（25 个结构化 peppilot_* 工具 · SkillRuntime 进程沙箱 · SHA-256 回执）</text>
 <line x1="272.0" y1="450.0" x2="272.0" y2="463.0" stroke="#0D9488" stroke-width="2.8" stroke-linecap="round"/><polygon points="265.8,463.0 278.2,463.0 272.0,472.0" fill="#0D9488"/><line x1="768.0" y1="450.0" x2="768.0" y2="463.0" stroke="#0D9488" stroke-width="2.8" stroke-linecap="round"/><polygon points="761.8,463.0 774.2,463.0 768.0,472.0" fill="#0D9488"/>
   <rect x="18" y="472" width="1004" height="312" rx="14" fill="#FFFFFF" stroke="#99F6E4" stroke-width="2"/>
   <path d="M 18 486 Q 18 472 32 472 L 1008 472 Q 1022 472 1022 486 L 1022 506 L 18 506 Z" fill="#CCFBF1"/>

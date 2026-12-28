@@ -1,9 +1,9 @@
 """Standalone MCP 2025-11-25 JSON-RPC 2.0 stdio server for PepPilot (Codex CLI / Claude Code / PepPilotAgent).
 
 Zero external MCP SDK dependency (100% pure Python stdlib JSON-RPC 2.0 transport + scientific modules).
-Exposes 24 high-rigor peptide discovery, database retrieval, Heavy-CLI skill execution, four-stage validation,
-surrogate Pareto optimization, MCTS combinatorial optimization, SPPS synthesis RAG, 4-layer causal memory,
-epistemic/ATMS, and controlled job tools under `peppilot_*`:
+Exposes 25 high-rigor peptide discovery, database retrieval, Heavy-CLI skill execution, four-stage validation,
+surrogate Pareto optimization, MCTS combinatorial optimization, SPPS synthesis RAG, 3D pocket macrocycle docking,
+4-layer causal memory, epistemic/ATMS, and controlled job tools under `peppilot_*`:
 
 1. Forward & Reverse Chemistry:
    - `peppilot_compile_notation`
@@ -58,6 +58,7 @@ from ..design.generators import (
     TargetConditionedGenerator,
     score_macrocycle_developability,
 )
+from ..design.pocket_docking import build_and_dock_pocket_macrocycle
 from ..ecosystem import (
     build_pepinvent_chuckles_query,
     build_rosetta_kic_and_bindcraft_protocols,
@@ -469,6 +470,32 @@ class PepPilotMCPServer:
                     "additionalProperties": False,
                 },
             },
+            {
+                "name": "peppilot_build_pocket_macrocycle",
+                "description": (
+                    "Build a 3D explicit-hydrogen N-chloroacetyl-to-Cys thioether (`C-S-C`) or lariat macrocyclic peptide "
+                    "(supporting standard residues, internal-Cys lariat tails, D-amino acids `dA..dY`, and N-methylation `meA..meY`), "
+                    "apply physiological pH 7.4 side-chain ionization, optimize clash-free trans-amide 3D orientation inside a "
+                    "target `.mae`/`.pdb` pocket, evaluate ProLIF residue interactions, and export Maestro `.mae` & `.sdf`."
+                ),
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "notation_or_sequence": {
+                            "type": "string",
+                            "description": "Peptide sequence or BILN string, e.g. 'QFNRIWSC', 'QFNRIWCSL' (internal-Cys lariat), or 'Q-dF-N-R-I-meW-S-C'.",
+                        },
+                        "receptor_path": {"type": "string", "description": "Path to receptor `.mae` or `.pdb` file."},
+                        "output_dir": {"type": "string", "description": "Directory to write `<candidate_name>.mae` and `.sdf`."},
+                        "target_interactions_json": {"type": "string", "description": "Optional JSON listing target pocket interactions."},
+                        "candidate_name": {"type": "string", "default": "candidate"},
+                        "optimize_pose": {"type": "boolean", "default": True},
+                        "seed": {"type": "integer", "default": 42},
+                    },
+                    "required": ["notation_or_sequence", "receptor_path", "output_dir"],
+                    "additionalProperties": False,
+                },
+            },
         ]
 
     def call_tool(self, name: str, args: dict[str, Any]) -> dict[str, Any]:
@@ -761,6 +788,17 @@ class PepPilotMCPServer:
                 peptide_chain=str(args.get("peptide_chain", "B")),
                 hotspot_residues=args.get("hotspot_residues"),
                 cyclic_closure=bool(args.get("cyclic_closure", True)),
+            )
+
+        if name == "peppilot_build_pocket_macrocycle":
+            return build_and_dock_pocket_macrocycle(
+                notation_or_sequence=str(args["notation_or_sequence"]),
+                receptor_path=str(args["receptor_path"]),
+                output_dir=str(args["output_dir"]),
+                target_interactions_json=args.get("target_interactions_json"),
+                candidate_name=str(args.get("candidate_name", "candidate")),
+                optimize_pose=bool(args.get("optimize_pose", True)),
+                seed=int(args.get("seed", 42)),
             )
 
         raise KeyError(f"Unknown MCP tool: {name}")
