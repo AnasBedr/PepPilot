@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1520 960" width="1520" height="960">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 1236" width="1040" height="1236">
   <defs>
     <style>
       .font { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif; }
@@ -17,184 +17,138 @@
   </defs>
 
   <!-- Outer Canvas -->
-  <rect x="2" y="2" width="1516" height="956" rx="20" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+  <rect x="2" y="2" width="1036" height="1232" rx="20" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2.2"/>
 
   <!-- Top Header Banner -->
-  <rect x="20" y="18" width="1480" height="74" rx="14" fill="url(#topBanner)"/>
-  <!-- Mini Bicyclic Compass Emblem in Header -->
-  <circle cx="56" cy="55" r="20" fill="#0F172A" stroke="#2DD4BF" stroke-width="2.8"/>
-  <circle cx="56" cy="35" r="4" fill="#F59E0B"/>
-  <circle cx="39" cy="65" r="4" fill="#F59E0B"/>
-  <circle cx="73" cy="65" r="4" fill="#F59E0B"/>
-  <polygon points="56,43 61,55 56,52 51,55" fill="#38BDF8"/>
-  <polygon points="56,67 60,55 56,58 52,55" fill="#2DD4BF"/>
+  <rect x="18" y="16" width="1004" height="82" rx="14" fill="url(#topBanner)"/>
+  <circle cx="58" cy="57" r="22" fill="#0F172A" stroke="#2DD4BF" stroke-width="3"/>
+  <circle cx="58" cy="35" r="4.5" fill="#F59E0B"/>
+  <circle cx="39" cy="68" r="4.5" fill="#F59E0B"/>
+  <circle cx="77" cy="68" r="4.5" fill="#F59E0B"/>
+  <polygon points="58,43 64,57 58,53 52,57" fill="#38BDF8"/>
+  <polygon points="58,71 63,57 58,61 53,57" fill="#2DD4BF"/>
 
-  <text x="90" y="48" class="font" font-size="20.5" font-weight="800" fill="#FFFFFF">PepPilot 系统全景架构：双开源 Agent 底座 × 11 大开源多肽生态 × 物理化学闭环验证</text>
-  <text x="90" y="73" class="font" font-size="13.2" font-weight="500" fill="#CCFBF1">100% 自由切换任意底层大模型  ·  24 个 MCP 2025-11-25 结构化工具  ·  33 个可插拔多肽技能  ·  14 大原子级计算引擎  ·  12 大公开多肽专库</text>
+  <text x="96" y="50" class="font" font-size="23" font-weight="800" fill="#FFFFFF">PepPilot 全景架构：双开源底座 × 11 大开源生态 × 物理闭环</text>
+  <text x="96" y="78" class="font" font-size="15" font-weight="600" fill="#CCFBF1">100% 自由切换底层模型 · 24 个 MCP 工具 · 33 个多肽技能 · 14 大物理引擎 · 12 大公开多肽专库</text>
 
-  <!-- L0 Container -->
-  <rect x="20" y="108" width="1130" height="106" rx="14" fill="#FFFFFF" stroke="#C7D2FE" stroke-width="2"/>
-  <path d="M 20 122 Q 20 108 34 108 L 1136 108 Q 1150 108 1150 122 L 1150 138 L 20 138 Z" fill="#EEF2FF"/>
-  <text x="38" y="128" class="font" font-size="13.5" font-weight="800" fill="#3730A3">L0 · 100% 可自由切换的底层大模型层（零商业厂商锁定）</text>
+  <rect x="18" y="114" width="1004" height="120" rx="14" fill="#FFFFFF" stroke="#C7D2FE" stroke-width="2"/>
+  <path d="M 18 128 Q 18 114 32 114 L 1008 114 Q 1022 114 1022 128 L 1022 148 L 18 148 Z" fill="#EEF2FF"/>
+  <text x="36" y="137" class="font" font-size="16" font-weight="800" fill="#3730A3">L0 · 100% 自由切换底层大模型层（零厂商锁定）</text>
 
-  <rect x="36" y="146" width="356" height="56" rx="10" fill="#EEF2FF" stroke="#4F46E5" stroke-opacity="0.5" stroke-width="1.5"/>
-  <circle cx="54" cy="165" r="5" fill="#4F46E5"/>
-  <text x="66" y="169" class="font" font-size="13.5" font-weight="700" fill="#0F172A">云端旗舰推理 API</text>
-  <text x="54" y="190" class="mono" font-size="11.2" font-weight="600" fill="#334155">DeepSeek-V3 / V4 / R1 · Volcengine Ark · Claude · GPT</text>
+  <rect x="34" y="158" width="312" height="64" rx="10" fill="#EEF2FF" stroke="#4F46E5" stroke-opacity="0.55" stroke-width="1.6"/>
+  <circle cx="52" cy="180" r="5.5" fill="#4F46E5"/>
+  <text x="65" y="185" class="font" font-size="15.5" font-weight="800" fill="#0F172A">云端旗舰推理 API</text>
+  <text x="50" y="209" class="mono" font-size="12.8" font-weight="600" fill="#334155">DeepSeek-V3/R1 · Ark · Claude · GPT</text>
 
-  <rect x="407" y="146" width="356" height="56" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-opacity="0.5" stroke-width="1.5"/>
-  <circle cx="425" cy="165" r="5" fill="#7C3AED"/>
-  <text x="437" y="169" class="font" font-size="13.5" font-weight="700" fill="#0F172A">纯内网本地私有部署（数据不出机房）</text>
-  <text x="425" y="190" class="mono" font-size="11.2" font-weight="600" fill="#334155">vLLM · SGLang · Ollama ($0 API Cost, Full IP Privacy)</text>
+  <rect x="364" y="158" width="312" height="64" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-opacity="0.55" stroke-width="1.6"/>
+  <circle cx="382" cy="180" r="5.5" fill="#7C3AED"/>
+  <text x="395" y="185" class="font" font-size="15.5" font-weight="800" fill="#0F172A">纯内网本地部署（不出机房）</text>
+  <text x="380" y="209" class="mono" font-size="12.8" font-weight="600" fill="#334155">vLLM · SGLang · Ollama ($0 Cost)</text>
 
-  <rect x="778" y="146" width="356" height="56" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-opacity="0.5" stroke-width="1.5"/>
-  <circle cx="796" cy="165" r="5" fill="#2563EB"/>
-  <text x="808" y="169" class="font" font-size="13.5" font-weight="700" fill="#0F172A">开源权重与科学推理模型</text>
-  <text x="796" y="190" class="mono" font-size="11.2" font-weight="600" fill="#334155">Qwen3-32B / 235B · Llama-3.3 · PepThink-R1 CoT</text>
-<line x1="214.0" y1="214.0" x2="214.0" y2="226.5" stroke="#4F46E5" stroke-width="2.2" stroke-linecap="round"/><polygon points="209.0,226.5 219.0,226.5 214.0,234.0" fill="#4F46E5"/><line x1="585.0" y1="214.0" x2="585.0" y2="226.5" stroke="#4F46E5" stroke-width="2.2" stroke-linecap="round"/><polygon points="580.0,226.5 590.0,226.5 585.0,234.0" fill="#4F46E5"/><line x1="956.0" y1="214.0" x2="956.0" y2="226.5" stroke="#4F46E5" stroke-width="2.2" stroke-linecap="round"/><polygon points="951.0,226.5 961.0,226.5 956.0,234.0" fill="#4F46E5"/>
-  <!-- L1 Container -->
-  <rect x="20" y="234" width="1130" height="174" rx="14" fill="#FFFFFF" stroke="#FED7AA" stroke-width="2"/>
-  <path d="M 20 248 Q 20 234 34 234 L 1136 234 Q 1150 234 1150 248 L 1150 264 L 20 264 Z" fill="#FFF7ED"/>
-  <text x="38" y="254" class="font" font-size="13.5" font-weight="800" fill="#C2410C">L1 · 双开源智能体运行时底座（共享 AGENTS.md 科学宪章与 MCP 2025-11-25 总线）</text>
+  <rect x="694" y="158" width="312" height="64" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-opacity="0.55" stroke-width="1.6"/>
+  <circle cx="712" cy="180" r="5.5" fill="#2563EB"/>
+  <text x="725" y="185" class="font" font-size="15.5" font-weight="800" fill="#0F172A">开源权重与科学推理模型</text>
+  <text x="710" y="209" class="mono" font-size="12.8" font-weight="600" fill="#334155">Qwen3 · Llama-3.3 · PepThink-R1</text>
+<line x1="190.0" y1="234.0" x2="190.0" y2="247.0" stroke="#4F46E5" stroke-width="2.8" stroke-linecap="round"/><polygon points="183.8,247.0 196.2,247.0 190.0,256.0" fill="#4F46E5"/><line x1="520.0" y1="234.0" x2="520.0" y2="247.0" stroke="#4F46E5" stroke-width="2.8" stroke-linecap="round"/><polygon points="513.8,247.0 526.2,247.0 520.0,256.0" fill="#4F46E5"/><line x1="850.0" y1="234.0" x2="850.0" y2="247.0" stroke="#4F46E5" stroke-width="2.8" stroke-linecap="round"/><polygon points="843.8,247.0 856.2,247.0 850.0,256.0" fill="#4F46E5"/>
+  <rect x="18" y="256" width="1004" height="194" rx="14" fill="#FFFFFF" stroke="#FED7AA" stroke-width="2"/>
+  <path d="M 18 270 Q 18 256 32 256 L 1008 256 Q 1022 256 1022 270 L 1022 290 L 18 290 Z" fill="#FFF7ED"/>
+  <text x="36" y="279" class="font" font-size="16" font-weight="800" fill="#C2410C">L1 · 双开源智能体底座（共享 AGENTS.md 宪章与 MCP 2025-11-25 协议总线）</text>
 
   <!-- Runtime A -->
-  <rect x="36" y="272" width="540" height="82" rx="10" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.6"/>
-  <text x="52" y="295" class="font" font-size="14" font-weight="800" fill="#9A3412">底座 A：开源 OpenAI Codex CLI / Claude Code</text>
-  <text x="52" y="318" class="font" font-size="12" font-weight="600" fill="#334155">• Apache-2.0 本地终端交互底座，原生 stdio 挂载 peppilot-mcp</text>
-  <text x="52" y="340" class="font" font-size="12" font-weight="600" fill="#475569">• 支持在 ~/.codex/config.toml 中指向任意自定义模型端点</text>
+  <rect x="34" y="300" width="476" height="92" rx="10" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.8"/>
+  <text x="50" y="326" class="font" font-size="16" font-weight="800" fill="#9A3412">底座 A：开源 Codex CLI / Claude Code</text>
+  <text x="50" y="352" class="font" font-size="13.8" font-weight="600" fill="#1E293B">• Apache-2.0 终端底座，stdio 挂载 peppilot-mcp</text>
+  <text x="50" y="377" class="font" font-size="13.8" font-weight="600" fill="#475569">• config.toml 自由配置任意模型路由地址</text>
 
   <!-- Runtime B -->
-  <rect x="594" y="272" width="540" height="82" rx="10" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.6"/>
-  <text x="610" y="295" class="font" font-size="14" font-weight="800" fill="#9A3412">底座 B：内置纯 Python 原生 PepPilotAgent</text>
-  <text x="610" y="318" class="font" font-size="12" font-weight="600" fill="#334155">• 零外部二进制依赖，支持命令行 peppilot agent '...' 一键启动</text>
-  <text x="610" y="340" class="font" font-size="12" font-weight="600" fill="#475569">• 内置 ResilientLLMClient 自动重试、多端点热备切换与 Python SDK</text>
+  <rect x="530" y="300" width="476" height="92" rx="10" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.8"/>
+  <text x="546" y="326" class="font" font-size="16" font-weight="800" fill="#9A3412">底座 B：内置纯 Python PepPilotAgent</text>
+  <text x="546" y="352" class="font" font-size="13.8" font-weight="600" fill="#1E293B">• 零外部二进制依赖：peppilot agent '...'</text>
+  <text x="546" y="377" class="font" font-size="13.8" font-weight="600" fill="#475569">• ResilientLLMClient 自动重试与多端点热备切换</text>
 
   <!-- Unified MCP Bus Bar -->
-  <rect x="36" y="364" width="1098" height="34" rx="8" fill="url(#mcpGrad)"/>
-  <text x="585" y="386" text-anchor="middle" class="font" font-size="12.6" font-weight="700" fill="#FFFFFF">统一纯标准库 MCP 2025-11-25 JSON-RPC 2.0 协议总线（24 个结构化 peppilot_* 工具  ·  SkillRuntime 进程隔离  ·  SHA-256 账本回执）</text>
-<line x1="168.0" y1="408.0" x2="168.0" y2="422.5" stroke="#0D9488" stroke-width="2.2" stroke-linecap="round"/><polygon points="163.0,422.5 173.0,422.5 168.0,430.0" fill="#0D9488"/><line x1="446.0" y1="408.0" x2="446.0" y2="422.5" stroke="#0D9488" stroke-width="2.2" stroke-linecap="round"/><polygon points="441.0,422.5 451.0,422.5 446.0,430.0" fill="#0D9488"/><line x1="724.0" y1="408.0" x2="724.0" y2="422.5" stroke="#0D9488" stroke-width="2.2" stroke-linecap="round"/><polygon points="719.0,422.5 729.0,422.5 724.0,430.0" fill="#0D9488"/><line x1="1002.0" y1="408.0" x2="1002.0" y2="422.5" stroke="#0D9488" stroke-width="2.2" stroke-linecap="round"/><polygon points="997.0,422.5 1007.0,422.5 1002.0,430.0" fill="#0D9488"/>
-  <!-- L2 Container -->
-  <rect x="20" y="430" width="1130" height="254" rx="14" fill="#FFFFFF" stroke="#99F6E4" stroke-width="2"/>
-  <path d="M 20 444 Q 20 430 34 430 L 1136 430 Q 1150 430 1150 444 L 1150 462 L 20 462 Z" fill="#CCFBF1"/>
-  <text x="38" y="451" class="font" font-size="13.8" font-weight="800" fill="#115E59">L2 · PepPilot 多肽科学操作系统内核（深度融合 11 大顶尖开源多肽与蛋白工程生态）</text>
+  <rect x="34" y="402" width="972" height="38" rx="9" fill="url(#mcpGrad)"/>
+  <text x="520" y="426" text-anchor="middle" class="font" font-size="14.5" font-weight="700" fill="#FFFFFF">纯标准库 MCP 2025-11-25 总线（24 个结构化 peppilot_* 工具 · SkillRuntime 进程沙箱 · SHA-256 回执）</text>
+<line x1="272.0" y1="450.0" x2="272.0" y2="463.0" stroke="#0D9488" stroke-width="2.8" stroke-linecap="round"/><polygon points="265.8,463.0 278.2,463.0 272.0,472.0" fill="#0D9488"/><line x1="768.0" y1="450.0" x2="768.0" y2="463.0" stroke="#0D9488" stroke-width="2.8" stroke-linecap="round"/><polygon points="761.8,463.0 774.2,463.0 768.0,472.0" fill="#0D9488"/>
+  <rect x="18" y="472" width="1004" height="312" rx="14" fill="#FFFFFF" stroke="#99F6E4" stroke-width="2"/>
+  <path d="M 18 486 Q 18 472 32 472 L 1008 472 Q 1022 472 1022 486 L 1022 506 L 18 506 Z" fill="#CCFBF1"/>
+  <text x="36" y="495" class="font" font-size="16" font-weight="800" fill="#115E59">L2 · PepPilot 多肽科学操作系统内核（深度融合 11 大开源多肽与蛋白生态）</text>
 
-  <rect x="36" y="472" width="263" height="196" rx="11" fill="#F0FDFA" stroke="#0D9488" stroke-opacity="0.6" stroke-width="1.6"/>
-  <path d="M 36 483 Q 36 472 47 472 L 288 472 Q 299 472 299 483 L 299 504 L 36 504 Z" fill="#0D9488"/>
-  <text x="49" y="493" class="font" font-size="13.2" font-weight="800" fill="#FFFFFF">① 正/逆向多肽与双环化学</text>
+  <rect x="34" y="516" width="476" height="124" rx="11" fill="#F0FDFA" stroke="#0D9488" stroke-opacity="0.65" stroke-width="1.8"/>
+  <path d="M 34 527 Q 34 516 45 516 L 499 516 Q 510 516 510 527 L 510 550 L 34 550 Z" fill="#0D9488"/>
+  <text x="50" y="539" class="font" font-size="15.5" font-weight="800" fill="#FFFFFF">① 正/逆向多肽与交联双环化学编译</text>
 
-  <circle cx="51" cy="524" r="3.2" fill="#0D9488"/>
-  <text x="61" y="528" class="font" font-size="11.7" font-weight="600" fill="#1E293B">BILN ↔ HELM v2 双向确定性编译</text>
+  <circle cx="52" cy="568" r="3.8" fill="#0D9488"/>
+  <text x="64" y="573" class="font" font-size="13.8" font-weight="600" fill="#0F172A">BILN ↔ HELM v2 双向编译 + pyPept 322 种单体库</text>
 
-  <circle cx="51" cy="552" r="3.2" fill="#0D9488"/>
-  <text x="61" y="556" class="font" font-size="11.7" font-weight="600" fill="#1E293B">pyPept 官方 322 种非天然单体库</text>
+  <circle cx="52" cy="594" r="3.8" fill="#0D9488"/>
+  <text x="64" y="599" class="font" font-size="13.8" font-weight="600" fill="#0F172A">L/D 手性 · N-甲基化 · 首尾环 / 二硫键 / TBMB 三臂双环</text>
 
-  <circle cx="51" cy="580" r="3.2" fill="#0D9488"/>
-  <text x="61" y="584" class="font" font-size="11.7" font-weight="600" fill="#1E293B">TBMB / TATA / DBMB 三臂双环肽</text>
+  <circle cx="52" cy="620" r="3.8" fill="#0D9488"/>
+  <text x="64" y="625" class="font" font-size="13.8" font-weight="600" fill="#0F172A">cyclicpeptide 逆向环肽 SMILES 拆解 + bRo5 成药画像</text>
 
-  <circle cx="51" cy="608" r="3.2" fill="#0D9488"/>
-  <text x="61" y="612" class="font" font-size="11.7" font-weight="600" fill="#1E293B">cyclicpeptide 逆向环肽图拆解</text>
+  <rect x="530" y="516" width="476" height="124" rx="11" fill="#F0F9FF" stroke="#0284C7" stroke-opacity="0.65" stroke-width="1.8"/>
+  <path d="M 530 527 Q 530 516 541 516 L 995 516 Q 1006 516 1006 527 L 1006 550 L 530 550 Z" fill="#0284C7"/>
+  <text x="546" y="539" class="font" font-size="15.5" font-weight="800" fill="#FFFFFF">② 靶点条件化从头结构生成协议</text>
 
-  <circle cx="51" cy="636" r="3.2" fill="#0D9488"/>
-  <text x="61" y="640" class="font" font-size="11.7" font-weight="600" fill="#1E293B">pH 微观电荷与 bRo5 成药性画像</text>
+  <circle cx="548" cy="568" r="3.8" fill="#0284C7"/>
+  <text x="560" y="573" class="font" font-size="13.8" font-weight="600" fill="#0F172A">靶点 PDB 链/辅因子/缺失环审计 + BoltzGen 扩散规范</text>
 
-  <rect x="314" y="472" width="263" height="196" rx="11" fill="#F0F9FF" stroke="#0284C7" stroke-opacity="0.6" stroke-width="1.6"/>
-  <path d="M 314 483 Q 314 472 325 472 L 566 472 Q 577 472 577 483 L 577 504 L 314 504 Z" fill="#0284C7"/>
-  <text x="327" y="493" class="font" font-size="13.2" font-weight="800" fill="#FFFFFF">② 靶点条件从头结构设计</text>
+  <circle cx="548" cy="594" r="3.8" fill="#0284C7"/>
+  <text x="560" y="599" class="font" font-size="13.8" font-weight="600" fill="#0F172A">Rosetta GenKIC 主链成环闭合 XML + BindCraft 环肽配置</text>
 
-  <circle cx="329" cy="524" r="3.2" fill="#0284C7"/>
-  <text x="339" y="528" class="font" font-size="11.7" font-weight="600" fill="#1E293B">靶点 PDB 链/辅因子/缺失环审计</text>
+  <circle cx="548" cy="620" r="3.8" fill="#0284C7"/>
+  <text x="560" y="625" class="font" font-size="13.8" font-weight="600" fill="#0F172A">AdaptyvBio 全家桶：RFdiffusion · LigandMPNN · Chai-1 · QC</text>
 
-  <circle cx="329" cy="552" r="3.2" fill="#0284C7"/>
-  <text x="339" y="556" class="font" font-size="11.7" font-weight="600" fill="#1E293B">MIT BoltzGen 大环/双环扩散规范</text>
+  <rect x="34" y="654" width="476" height="124" rx="11" fill="#FFFBEB" stroke="#D97706" stroke-opacity="0.65" stroke-width="1.8"/>
+  <path d="M 34 665 Q 34 654 45 654 L 499 654 Q 510 654 510 665 L 510 688 L 34 688 Z" fill="#D97706"/>
+  <text x="50" y="677" class="font" font-size="15.5" font-weight="800" fill="#FFFFFF">③ 多步组合药化优化与固相合成规划</text>
 
-  <circle cx="329" cy="580" r="3.2" fill="#0284C7"/>
-  <text x="339" y="584" class="font" font-size="11.7" font-weight="600" fill="#1E293B">Rosetta GenKIC 主链成环闭合 XML</text>
+  <circle cx="52" cy="706" r="3.8" fill="#D97706"/>
+  <text x="64" y="711" class="font" font-size="13.8" font-weight="600" fill="#0F172A">双环交联锚点锁死保护 + 异方差 Tobit-EI 删失感知 GP</text>
 
-  <circle cx="329" cy="608" r="3.2" fill="#0284C7"/>
-  <text x="339" y="612" class="font" font-size="11.7" font-weight="600" fill="#1E293B">BindCraft 短肽/环肽界面设计</text>
+  <circle cx="52" cy="732" r="3.8" fill="#D97706"/>
+  <text x="64" y="737" class="font" font-size="13.8" font-weight="600" fill="#0F172A">MCTS-UCT 多步组合树搜索 + PepINVENT CHUCKLES 填补</text>
 
-  <circle cx="329" cy="636" r="3.2" fill="#0284C7"/>
-  <text x="339" y="640" class="font" font-size="11.7" font-weight="600" fill="#1E293B">AdaptyvBio RFdiffusion/MPNN/QC</text>
+  <circle cx="52" cy="758" r="3.8" fill="#D97706"/>
+  <text x="64" y="763" class="font" font-size="13.8" font-weight="600" fill="#0F172A">Fmoc-SPPS 困难缩合/大环化路线诊断 + 980 篇文献 RAG</text>
 
-  <rect x="592" y="472" width="263" height="196" rx="11" fill="#FFFBEB" stroke="#D97706" stroke-opacity="0.6" stroke-width="1.6"/>
-  <path d="M 592 483 Q 592 472 603 472 L 844 472 Q 855 472 855 483 L 855 504 L 592 504 Z" fill="#D97706"/>
-  <text x="605" y="493" class="font" font-size="13.2" font-weight="800" fill="#FFFFFF">③ 多步优化与固相合成规划</text>
+  <rect x="530" y="654" width="476" height="124" rx="11" fill="#FAF5FF" stroke="#7C3AED" stroke-opacity="0.65" stroke-width="1.8"/>
+  <path d="M 530 665 Q 530 654 541 654 L 995 654 Q 1006 654 1006 665 L 1006 688 L 530 688 Z" fill="#7C3AED"/>
+  <text x="546" y="677" class="font" font-size="15.5" font-weight="800" fill="#FFFFFF">④ 四层因果科学记忆与认识论治理</text>
 
-  <circle cx="607" cy="524" r="3.2" fill="#D97706"/>
-  <text x="617" y="528" class="font" font-size="11.7" font-weight="600" fill="#1E293B">交联锚点锁死的 N-Me/D-AA/NNAA</text>
+  <circle cx="548" cy="706" r="3.8" fill="#7C3AED"/>
+  <text x="560" y="711" class="font" font-size="13.8" font-weight="600" fill="#0F172A">Working → Episodic → Semantic → Procedural 四层记忆</text>
 
-  <circle cx="607" cy="552" r="3.2" fill="#D97706"/>
-  <text x="617" y="556" class="font" font-size="11.7" font-weight="600" fill="#1E293B">异方差 Tobit-EI 删失感知 GP</text>
+  <circle cx="548" cy="732" r="3.8" fill="#7C3AED"/>
+  <text x="560" y="737" class="font" font-size="13.8" font-weight="600" fill="#0F172A">Catoni-AIPW 因果经验门禁 + Anytime-Valid Tobit e-值</text>
 
-  <circle cx="607" cy="580" r="3.2" fill="#D97706"/>
-  <text x="617" y="584" class="font" font-size="11.7" font-weight="600" fill="#1E293B">MCTS-UCT 多步组合修饰树搜索</text>
+  <circle cx="548" cy="758" r="3.8" fill="#7C3AED"/>
+  <text x="560" y="763" class="font" font-size="13.8" font-weight="600" fill="#0F172A">ATMS 污染实验轮次自动回滚 + SHA-256 哈希链谱系回溯</text>
+<line x1="272.0" y1="784.0" x2="272.0" y2="797.0" stroke="#0284C7" stroke-width="2.8" stroke-linecap="round"/><polygon points="265.8,797.0 278.2,797.0 272.0,806.0" fill="#0284C7"/><line x1="768.0" y1="784.0" x2="768.0" y2="797.0" stroke="#0284C7" stroke-width="2.8" stroke-linecap="round"/><polygon points="761.8,797.0 774.2,797.0 768.0,806.0" fill="#0284C7"/>
+  <rect x="18" y="806" width="1004" height="220" rx="14" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="2"/>
+  <path d="M 18 820 Q 18 806 32 806 L 1008 806 Q 1022 806 1022 820 L 1022 840 L 18 840 Z" fill="#E0F2FE"/>
+  <text x="36" y="829" class="font" font-size="16" font-weight="800" fill="#0369A1">L3 · 可插拔 Heavy-CLI 多肽技能总线（33 个模块）与 12 大公开多肽权威数据库</text>
 
-  <circle cx="607" cy="608" r="3.2" fill="#D97706"/>
-  <text x="617" y="612" class="font" font-size="11.7" font-weight="600" fill="#1E293B">PepINVENT CHUCKLES 掩码填补</text>
+  <!-- Left Card: 33 Skills (2x6 Pill Grid) -->
+  <rect x="34" y="848" width="476" height="166" rx="11" fill="#F8FAFC" stroke="#0284C7" stroke-width="1.6"/>
+  <text x="50" y="871" class="font" font-size="15" font-weight="800" fill="#0369A1">33 个精选多肽技能（含 12 个自包含 Heavy-CLI）</text>
+<rect x="48" y="880" width="218" height="16.5" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.9"/><text x="56" y="892.5" class="mono" font-size="11.8" font-weight="700" fill="#0369A1">biln-helm-compiler</text><rect x="276" y="880" width="220" height="16.5" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.9"/><text x="284" y="892.5" class="mono" font-size="11.8" font-weight="700" fill="#0369A1">cyclicpeptide-graph-analyzer</text><rect x="48" y="899" width="218" height="16.5" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.9"/><text x="56" y="911.5" class="mono" font-size="11.8" font-weight="700" fill="#0369A1">mcts-macrocycle-optimizer</text><rect x="276" y="899" width="220" height="16.5" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.9"/><text x="284" y="911.5" class="mono" font-size="11.8" font-weight="700" fill="#0369A1">peptide-synthesis-rag</text><rect x="48" y="918" width="218" height="16.5" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.9"/><text x="56" y="930.5" class="mono" font-size="11.8" font-weight="700" fill="#0369A1">pepinvent-chuckles-bridge</text><rect x="276" y="918" width="220" height="16.5" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.9"/><text x="284" y="930.5" class="mono" font-size="11.8" font-weight="700" fill="#0369A1">rosetta-bindcraft-protocols</text><rect x="48" y="937" width="218" height="16.5" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.9"/><text x="56" y="949.5" class="mono" font-size="11.8" font-weight="700" fill="#0369A1">de-novo-macrocycle-design</text><rect x="276" y="937" width="220" height="16.5" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.9"/><text x="284" y="949.5" class="mono" font-size="11.8" font-weight="700" fill="#0369A1">pareto-lead-optimization</text><rect x="48" y="956" width="218" height="16.5" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.9"/><text x="56" y="968.5" class="mono" font-size="11.8" font-weight="700" fill="#0369A1">four-stage-physics-validator</text><rect x="276" y="956" width="220" height="16.5" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.9"/><text x="284" y="968.5" class="mono" font-size="11.8" font-weight="700" fill="#0369A1">public-peptide-db-retriever</text><rect x="48" y="975" width="218" height="16.5" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.9"/><text x="56" y="987.5" class="mono" font-size="11.8" font-weight="700" fill="#0369A1">peptide-biophysics-gate</text><rect x="276" y="975" width="220" height="16.5" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.9"/><text x="284" y="987.5" class="mono" font-size="11.8" font-weight="700" fill="#0369A1">esm2-local-scorer</text><text x="50" y="1007" class="font" font-size="13.2" font-weight="800" fill="#0F172A">+ 10 个 AdaptyvBio 官方设计技能  ·  + 11 个 PepPilot 自研多肽 SOP</text>
+  <rect x="530" y="848" width="476" height="166" rx="11" fill="#F0FDFA" stroke="#0D9488" stroke-width="1.6"/>
+  <text x="546" y="871" class="font" font-size="15" font-weight="800" fill="#0F766E">12 大公开多肽专库（带单位换算与防混入护栏）</text>
+<text x="546" y="895.0" class="font" font-size="13.3" font-weight="600" fill="#134E4A">• CycPeptMPDB（8,466 条实测大环透膜 PAMPA/Caco-2）</text><text x="546" y="915.5" class="font" font-size="13.3" font-weight="600" fill="#134E4A">• DBAASP v3（22,000+ 抗菌/溶血 HC50） &amp; GRAMPA（51k+）</text><text x="546" y="936.0" class="font" font-size="13.3" font-weight="600" fill="#134E4A">• ChEMBL-Peptide（45,000+ Kd / Ki / IC50 删失保留）</text><text x="546" y="956.5" class="font" font-size="13.3" font-weight="600" fill="#134E4A">• PepBDB · Propedia v2.3 · BioLiP2（3D 蛋白-多肽复合物）</text><text x="546" y="977.0" class="font" font-size="13.3" font-weight="600" fill="#134E4A">• BDB（噬菌体展示 E4 防混用）· CyclicPepedia · THPdb2</text><text x="546" y="997.5" class="font" font-size="13.3" font-weight="600" fill="#134E4A">• BIOPEP-UWM · RCSB PDB / UniProt（缺失环与修饰审计）</text><line x1="200.0" y1="1026.0" x2="200.0" y2="1039.0" stroke="#1D4ED8" stroke-width="2.8" stroke-linecap="round"/><polygon points="193.8,1039.0 206.2,1039.0 200.0,1048.0" fill="#1D4ED8"/><line x1="520.0" y1="1026.0" x2="520.0" y2="1039.0" stroke="#1D4ED8" stroke-width="2.8" stroke-linecap="round"/><polygon points="513.8,1039.0 526.2,1039.0 520.0,1048.0" fill="#1D4ED8"/><line x1="865.0" y1="1048.0" x2="865.0" y2="1035.0" stroke="#059669" stroke-width="2.8" stroke-linecap="round"/><polygon points="858.8,1035.0 871.2,1035.0 865.0,1026.0" fill="#059669"/>
+  <rect x="18" y="1048" width="1004" height="172" rx="14" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="2"/>
+  <path d="M 18 1062 Q 18 1048 32 1048 L 1008 1048 Q 1022 1048 1022 1062 L 1022 1082 L 18 1082 Z" fill="#DBEAFE"/>
+  <text x="36" y="1071" class="font" font-size="16" font-weight="800" fill="#1E3A8A">L4 · 两级零信任受控计算调度与四阶段独立物理化学门控（Fail-Closed 科学兜底）</text>
 
-  <circle cx="607" cy="636" r="3.2" fill="#D97706"/>
-  <text x="617" y="640" class="font" font-size="11.7" font-weight="600" fill="#1E293B">Fmoc-SPPS 路线诊断 + 980 文献库</text>
-
-  <rect x="870" y="472" width="263" height="196" rx="11" fill="#FAF5FF" stroke="#7C3AED" stroke-opacity="0.6" stroke-width="1.6"/>
-  <path d="M 870 483 Q 870 472 881 472 L 1122 472 Q 1133 472 1133 483 L 1133 504 L 870 504 Z" fill="#7C3AED"/>
-  <text x="883" y="493" class="font" font-size="13.2" font-weight="800" fill="#FFFFFF">④ 四层因果记忆与认识论</text>
-
-  <circle cx="885" cy="524" r="3.2" fill="#7C3AED"/>
-  <text x="895" y="528" class="font" font-size="11.7" font-weight="600" fill="#1E293B">Working → Episodic → Semantic</text>
-
-  <circle cx="885" cy="552" r="3.2" fill="#7C3AED"/>
-  <text x="895" y="556" class="font" font-size="11.7" font-weight="600" fill="#1E293B">Procedural 技能层 + AIPW 因果门禁</text>
-
-  <circle cx="885" cy="580" r="3.2" fill="#7C3AED"/>
-  <text x="895" y="584" class="font" font-size="11.7" font-weight="600" fill="#1E293B">Anytime-Valid Tobit 序贯 e-值</text>
-
-  <circle cx="885" cy="608" r="3.2" fill="#7C3AED"/>
-  <text x="895" y="612" class="font" font-size="11.7" font-weight="600" fill="#1E293B">ATMS 污染实验轮次自动依赖回滚</text>
-
-  <circle cx="885" cy="636" r="3.2" fill="#7C3AED"/>
-  <text x="895" y="640" class="font" font-size="11.7" font-weight="600" fill="#1E293B">SHA-256 哈希链账本与 DAG 谱系</text>
-<line x1="191.0" y1="684.0" x2="191.0" y2="700.5" stroke="#1D4ED8" stroke-width="2.2" stroke-linecap="round"/><polygon points="186.0,700.5 196.0,700.5 191.0,708.0" fill="#1D4ED8"/><line x1="585.0" y1="684.0" x2="585.0" y2="700.5" stroke="#1D4ED8" stroke-width="2.2" stroke-linecap="round"/><polygon points="580.0,700.5 590.0,700.5 585.0,708.0" fill="#1D4ED8"/><line x1="987.0" y1="708.0" x2="987.0" y2="691.5" stroke="#059669" stroke-width="2.2" stroke-linecap="round"/><polygon points="982.0,691.5 992.0,691.5 987.0,684.0" fill="#059669"/>
-  <!-- L3 Container -->
-  <rect x="20" y="708" width="1130" height="230" rx="14" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="2"/>
-  <path d="M 20 722 Q 20 708 34 708 L 1136 708 Q 1150 708 1150 722 L 1150 740 L 20 740 Z" fill="#DBEAFE"/>
-  <text x="38" y="729" class="font" font-size="13.8" font-weight="800" fill="#1E3A8A">L3 · 两级零信任受控计算调度与四阶段独立物理化学门控（Fail-Closed 科学兜底）</text>
-
-  <!-- Left: Broker -->
-  <rect x="36" y="752" width="308" height="168" rx="11" fill="#F8FAFC" stroke="#3B82F6" stroke-width="1.6"/>
-  <text x="52" y="778" class="font" font-size="14" font-weight="800" fill="#1D4ED8">两级受控作业 Broker</text>
-  <line x1="52" y1="788" x2="328" y2="788" stroke="#CBD5E1" stroke-width="1"/>
-<text x="50" y="815" class="font" font-size="11.8" font-weight="600" fill="#334155">• exploratory_template：参数槽位探索</text><text x="50" y="848" class="font" font-size="11.8" font-weight="600" fill="#334155">• production_qualified：源码哈希准入</text><text x="50" y="881" class="font" font-size="11.8" font-weight="600" fill="#334155">• ProcessScope 进程树清理与 GPU 路由</text><line x1="344.0" y1="836.0" x2="363.0" y2="836.0" stroke="#1D4ED8" stroke-width="2.2" stroke-linecap="round"/><polygon points="363.0,831.2 363.0,840.8 370.0,836.0" fill="#1D4ED8"/>
-  <rect x="370" y="752" width="444" height="168" rx="11" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.8"/>
-  <text x="386" y="778" class="font" font-size="14" font-weight="800" fill="#1E3A8A">14 大源码哈希锁定原子级多肽计算引擎</text>
-  <line x1="386" y1="788" x2="798" y2="788" stroke="#BFDBFE" stroke-width="1"/>
-
-  <rect x="386" y="799" width="412" height="28" rx="6" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.2"/>
-  <text x="396" y="818" class="font" font-size="11.5" font-weight="600" fill="#0F172A">RDKit ETKDGv3 · Boltz-2 · GFN2-xTB (ALPB 隐式溶剂半经验量子力学)</text>
-
-  <rect x="386" y="836" width="412" height="28" rx="6" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.2"/>
-  <text x="396" y="855" class="font" font-size="11.5" font-weight="600" fill="#0F172A">P2Rank 口袋检测 · DiffDock 全局盲对接 · AutoDock Vina 局部复评分</text>
-
-  <rect x="386" y="873" width="412" height="28" rx="6" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.2"/>
-  <text x="396" y="892" class="font" font-size="11.5" font-weight="600" fill="#0F172A">AmberTools TLEaP (RESP 双环电荷) · OpenMM ff14SB MD · CPMP · ESM-2</text>
-<line x1="814.0" y1="836.0" x2="833.0" y2="836.0" stroke="#059669" stroke-width="2.2" stroke-linecap="round"/><polygon points="833.0,831.2 833.0,840.8 840.0,836.0" fill="#059669"/>
-  <rect x="840" y="752" width="294" height="168" rx="11" fill="#ECFDF5" stroke="#059669" stroke-width="1.8"/>
-  <text x="856" y="778" class="font" font-size="14" font-weight="800" fill="#065F46">四阶段独立物理化学 Validator</text>
-  <line x1="856" y1="788" x2="1118" y2="788" stroke="#A7F3D0" stroke-width="1"/>
-<text x="856" y="816" class="font" font-size="11.7" font-weight="700" fill="#064E3B">[OK] graph/1.0：手性 / 电荷 / 交联度</text><text x="856" y="849" class="font" font-size="11.7" font-weight="700" fill="#064E3B">[OK] conformer_geometry/1.0：键长与碰撞</text><text x="856" y="882" class="font" font-size="11.7" font-weight="700" fill="#064E3B">[OK] complex_interface/1.0 &amp; md_stability/1.0</text>
-  <!-- Right Knowledge & Skill Bus Pillar -->
-  <rect x="1176" y="108" width="324" height="830" rx="14" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="2"/>
-  <path d="M 1176 122 Q 1176 108 1190 108 L 1486 108 Q 1500 108 1500 122 L 1500 142 L 1176 142 Z" fill="#E0F2FE"/>
-  <text x="1338" y="130" text-anchor="middle" class="font" font-size="14" font-weight="800" fill="#0369A1">可插拔技能与数据底座</text>
-
-  <!-- Sub-card 1: 33 Skills -->
-  <rect x="1192" y="156" width="292" height="444" rx="11" fill="#F8FAFC" stroke="#0284C7" stroke-opacity="0.55" stroke-width="1.5"/>
-  <path d="M 1192 167 Q 1192 156 1203 156 L 1473 156 Q 1484 156 1484 167 L 1484 202 L 1192 202 Z" fill="#0284C7"/>
-  <text x="1206" y="178" class="font" font-size="14" font-weight="800" fill="#FFFFFF">33 个精选多肽技能模块</text>
-  <text x="1206" y="195" class="mono" font-size="10.8" font-weight="600" fill="#E0F2FE">Light-Prompt, Heavy-CLI 可插拔标准</text>
-<text x="1206" y="224" class="font" font-size="11.8" font-weight="700" fill="#0F172A">12 个自包含可执行技能 (--describe):</text><rect x="1206" y="235" width="264" height="19" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.8"/><text x="1214" y="248" class="mono" font-size="11" font-weight="600" fill="#0369A1">biln-helm-compiler</text><rect x="1206" y="258" width="264" height="19" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.8"/><text x="1214" y="271" class="mono" font-size="11" font-weight="600" fill="#0369A1">cyclicpeptide-graph-analyzer</text><rect x="1206" y="281" width="264" height="19" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.8"/><text x="1214" y="294" class="mono" font-size="11" font-weight="600" fill="#0369A1">mcts-macrocycle-optimizer</text><rect x="1206" y="304" width="264" height="19" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.8"/><text x="1214" y="317" class="mono" font-size="11" font-weight="600" fill="#0369A1">peptide-synthesis-rag</text><rect x="1206" y="327" width="264" height="19" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.8"/><text x="1214" y="340" class="mono" font-size="11" font-weight="600" fill="#0369A1">pepinvent-chuckles-bridge</text><rect x="1206" y="350" width="264" height="19" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.8"/><text x="1214" y="363" class="mono" font-size="11" font-weight="600" fill="#0369A1">rosetta-bindcraft-protocols</text><rect x="1206" y="373" width="264" height="19" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.8"/><text x="1214" y="386" class="mono" font-size="11" font-weight="600" fill="#0369A1">de-novo-macrocycle-design</text><rect x="1206" y="396" width="264" height="19" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.8"/><text x="1214" y="409" class="mono" font-size="11" font-weight="600" fill="#0369A1">pareto-lead-optimization</text><rect x="1206" y="419" width="264" height="19" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.8"/><text x="1214" y="432" class="mono" font-size="11" font-weight="600" fill="#0369A1">four-stage-physics-validator</text><rect x="1206" y="442" width="264" height="19" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.8"/><text x="1214" y="455" class="mono" font-size="11" font-weight="600" fill="#0369A1">public-peptide-db-retriever</text><rect x="1206" y="465" width="264" height="19" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.8"/><text x="1214" y="478" class="mono" font-size="11" font-weight="600" fill="#0369A1">peptide-biophysics-gate</text><rect x="1206" y="488" width="264" height="19" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.8"/><text x="1214" y="501" class="mono" font-size="11" font-weight="600" fill="#0369A1">esm2-local-scorer</text><text x="1206" y="524" class="font" font-size="11.8" font-weight="700" fill="#0F172A">+ 10 个 AdaptyvBio 官方设计技能</text><text x="1206" y="548" class="font" font-size="11.8" font-weight="700" fill="#0F172A">+ 11 个 PepPilot 自研多肽 SOP</text>
-  <rect x="1192" y="616" width="292" height="306" rx="11" fill="#F0FDFA" stroke="#0D9488" stroke-opacity="0.6" stroke-width="1.5"/>
-  <path d="M 1192 627 Q 1192 616 1203 616 L 1473 616 Q 1484 616 1484 627 L 1484 662 L 1192 662 Z" fill="#0D9488"/>
-  <text x="1206" y="638" class="font" font-size="14" font-weight="800" fill="#FFFFFF">12 大公开多肽权威数据库</text>
-  <text x="1206" y="655" class="font" font-size="11" font-weight="600" fill="#CCFBF1">带单位换算与实验方法防混入护栏</text>
-<text x="1206" y="688" class="font" font-size="11.7" font-weight="600" fill="#134E4A">• CycPeptMPDB (8,466 实测透膜环肽)</text><text x="1206" y="716" class="font" font-size="11.7" font-weight="600" fill="#134E4A">• DBAASP v3 (22,000+ 抗菌/溶血活性)</text><text x="1206" y="744" class="font" font-size="11.7" font-weight="600" fill="#134E4A">• GRAMPA (51,345 跨菌种 MIC 活性)</text><text x="1206" y="772" class="font" font-size="11.7" font-weight="600" fill="#134E4A">• ChEMBL-Peptide (45,000+ Kd/IC50)</text><text x="1206" y="800" class="font" font-size="11.7" font-weight="600" fill="#134E4A">• PepBDB &amp; Propedia v2.3 (3D 复合物)</text><text x="1206" y="828" class="font" font-size="11.7" font-weight="600" fill="#134E4A">• BioLiP2 &amp; CyclicPepedia 环肽专库</text><text x="1206" y="856" class="font" font-size="11.7" font-weight="600" fill="#134E4A">• BDB (噬菌体展示 E4 级防混用护栏)</text><text x="1206" y="884" class="font" font-size="11.7" font-weight="600" fill="#134E4A">• THPdb2 · BIOPEP · RCSB / UniProt</text><line x1="1157.0" y1="381.0" x2="1169.0" y2="381.0" stroke="#0284C7" stroke-width="2.2" stroke-linecap="round"/><polygon points="1169.0,376.2 1169.0,385.8 1176.0,381.0" fill="#0284C7"/><polygon points="1157.0,376.2 1157.0,385.8 1150.0,381.0" fill="#0284C7"/><line x1="1157.0" y1="556.0" x2="1169.0" y2="556.0" stroke="#0D9488" stroke-width="2.2" stroke-linecap="round"/><polygon points="1169.0,551.2 1169.0,560.8 1176.0,556.0" fill="#0D9488"/><polygon points="1157.0,551.2 1157.0,560.8 1150.0,556.0" fill="#0D9488"/><line x1="1157.0" y1="770.0" x2="1169.0" y2="770.0" stroke="#0D9488" stroke-width="2.2" stroke-linecap="round"/><polygon points="1169.0,765.2 1169.0,774.8 1176.0,770.0" fill="#0D9488"/><polygon points="1157.0,765.2 1157.0,774.8 1150.0,770.0" fill="#0D9488"/>
+  <!-- Broker (x=34..294, w=260) -->
+  <rect x="34" y="1092" width="260" height="116" rx="10" fill="#F8FAFC" stroke="#3B82F6" stroke-width="1.6"/>
+  <text x="48" y="1116" class="font" font-size="15.2" font-weight="800" fill="#1D4ED8">两级受控作业 Broker</text>
+<text x="48" y="1142" class="font" font-size="13.4" font-weight="600" fill="#1E293B">• exploratory_template 槽位探索</text><text x="48" y="1167" class="font" font-size="13.4" font-weight="600" fill="#1E293B">• production_qualified 哈希准入</text><text x="48" y="1192" class="font" font-size="13.4" font-weight="600" fill="#1E293B">• ProcessScope 清理与 GPU 路由</text><line x1="294.0" y1="1150.0" x2="307.5" y2="1150.0" stroke="#1D4ED8" stroke-width="2.8" stroke-linecap="round"/><polygon points="307.5,1144.2 307.5,1155.8 316.0,1150.0" fill="#1D4ED8"/>
+  <rect x="316" y="1092" width="394" height="116" rx="10" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.8"/>
+  <text x="332" y="1116" class="font" font-size="15.2" font-weight="800" fill="#1E3A8A">14 大源码哈希锁定原子级计算引擎</text>
+<text x="332" y="1142" class="font" font-size="13.4" font-weight="700" fill="#0F172A">• RDKit ETKDGv3 · Boltz-2 · GFN2-xTB (ALPB 量子力学)</text><text x="332" y="1167" class="font" font-size="13.4" font-weight="700" fill="#0F172A">• P2Rank 口袋 · DiffDock 盲对接 · AutoDock Vina</text><text x="332" y="1192" class="font" font-size="13.4" font-weight="700" fill="#0F172A">• AmberTools TLEaP (RESP) · OpenMM MD · CPMP · ESM-2</text><line x1="710.0" y1="1150.0" x2="723.5" y2="1150.0" stroke="#059669" stroke-width="2.8" stroke-linecap="round"/><polygon points="723.5,1144.2 723.5,1155.8 732.0,1150.0" fill="#059669"/>
+  <rect x="732" y="1092" width="274" height="116" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.8"/>
+  <text x="746" y="1116" class="font" font-size="15.2" font-weight="800" fill="#065F46">四阶段独立物理 Validator</text>
+<text x="746" y="1142" class="font" font-size="13.4" font-weight="700" fill="#064E3B">[OK] graph/1.0 手性/电荷/交联</text><text x="746" y="1167" class="font" font-size="13.4" font-weight="700" fill="#064E3B">[OK] conformer_geometry/1.0</text><text x="746" y="1192" class="font" font-size="13.4" font-weight="700" fill="#064E3B">[OK] complex_interface &amp; md/1.0</text>
 </svg>
