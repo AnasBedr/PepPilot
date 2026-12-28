@@ -131,21 +131,22 @@ PepPilot 不制造脱离实际的玩具榜单，其无损测量契约与防家�
 - **靶点-多肽复合物结构恢复与从头 Binder 评测**：[`PepBDB`](http://huanglab.phys.hust.edu.cn/pepbdb/)、[`Propedia v2.3`](http://bioinfo.dcc.ufmg.br/propedia2/)、`BoltzGen` 环肽复合物基准与 [`AnewDesignBench`](https://huggingface.co/datasets/AnewLabs/AnewDesignBench) 环肽任务；
 - **抗菌活性 × 溶血毒性 × 溶解度多目标优化评测**：[`GRAMPA`](https://github.com/zswitten/Antimicrobial-Peptides)、[`DBAASP v3`](https://dbaasp.org/) 与 CMU `Pepti-Agent` 多目标任务。
 
-### 3. 官方 `AnewDesignBench` 硫醚大环肽任务真实在线消融实测（含与官方排行榜的客观差距剖析）
+### 3. 官方 `AnewDesignBench` 硫醚大环肽任务跨模型在线消融实测（4 大模型底座 + 官方榜单客观复盘）
 
-我们使用**完全相同的在线轻量模型底座（`deepseek-v4-1-flash`）**，在 [`AnewLabs/AnewDesignBench`](https://huggingface.co/datasets/AnewLabs/AnewDesignBench) 公开的全部 **2 个硫醚（`C–S–C`）交联大环肽任务**上对 `PepPilotAgent` 与裸大模型进行了严格零泄露头对头实测，并统一调用 **AnewLabs 官方未修改的 `tests/runtime/scorer.py::measure` 盲评器**（`RDKit` + `ProLIF 2.2.3`，**离线静态接触满分 `40.0` 分**；复现脚本：[`examples/evaluate_anewdesignbench_peptides.py`](examples/evaluate_anewdesignbench_peptides.py)，完整评分卡：[`examples/results/anewdesignbench_peptide_ablation.json`](examples/results/anewdesignbench_peptide_ablation.json)）：
+依托 PepPilot **100% 自由切换底层大模型**的架构优势，我们在 [`AnewLabs/AnewDesignBench`](https://huggingface.co/datasets/AnewLabs/AnewDesignBench) 公开的全部 **2 个硫醚（`C–S–C`）交联大环肽任务**上，实测对比了 **4 款主流国产旗舰/轻量模型（`GLM-5.4`、`DeepSeek-V4.1-Flash`、`DeepSeek-V4-Pro`、`Kimi-K3.1-Pro`）** 在裸模型模式（`Bare One-Shot` & `Bare Best-of-4`，共 40 次裸采样）与挂载 **`PepPilot Agent` 端到端闭环**下的真实表现，统一由 **AnewLabs 官方未修改的 `tests/runtime/scorer.py::measure` 盲评器**裁决（`RDKit` + `ProLIF 2.2.3`，**离线静态接触满分 `40.0` 分**；复现脚本：[`examples/evaluate_anewdesignbench_peptides.py`](examples/evaluate_anewdesignbench_peptides.py)，4 模型完整评分卡：[`examples/results/anewdesignbench_peptide_ablation.json`](examples/results/anewdesignbench_peptide_ablation.json)）：
 
-| 官方评测任务 / 指标 *(原版 `scorer.py` 盲评)* | `Bare One-Shot LLM`<br/>*(裸大模型直出，无工具)* | `Bare Best-of-4 LLM`<br/>*(独立采样 4 次，无闭环反馈)* | **`PepPilot Agent` (E2E)**<br/>*(平均自主调用 16 次 MCP 工具)* |
-| :--- | :---: | :---: | :---: |
-| **`cp-core-o60885-p3--thioether`** *(BRD4 口袋，12 项关键接触)* | `0.00 / 40.0`<br/>*(碰撞扣罚 `-1900.0` 分)* | `0.00 / 40.0`<br/>*(碰撞扣罚 `-2010.0` 分)* | **`16.67 / 40.0`** (`FRWYQKVNLFC`)<br/>*(恢复 5/12 接触 · **`0.0` 碰撞** · **`0.0` 顺式酰胺**)* |
-| **`cp-core-p01584-p1--thioether`** *(IL-1$\beta$ 口袋，15 项关键接触)* | `0.00 / 40.0`<br/>*(碰撞扣罚 `-2020.0` 分)* | `0.00 / 40.0`<br/>*(碰撞扣罚 `-1950.0` 分)* | **`8.00 / 40.0`** (`WLYFELVDSC`)<br/>*(恢复 3/15 接触 · **`0.0` 碰撞** · **`0.0` 顺式酰胺**)* |
-| **两任务平均官方静态得分 (`/ 40.0`)** | **`0.00 / 40.0`** | **`0.00 / 40.0`** | **`12.33 / 40.0`** |
-| **受体空间碰撞与顺式酰胺总扣罚分** | `-1960.0` *(严重范德华穿模)* | `-1980.0` *(严重范德华穿模)* | **`0.0` *(100% 零穿模、全反式酰胺键)*** |
-| **官方图切割新颖度门控 & SHA-256 谱系校验** | `通过` / `无` | `通过` / `无` | **`100% 通过 (`2/2`)` · `100% 谱系可核验`** |
+| 可自由切换的底层 LLM 底座 | `Bare One-Shot` & `Best-of-4`<br/>*(裸模型无工具，共 5 次采样/任务)* | **`PepPilot Agent` 任务 1 (BRD4)**<br/>*(`cp-core-o60885-p3--thioether`)* | **`PepPilot Agent` 任务 2 (IL-1$\beta$)**<br/>*(`cp-core-p01584-p1--thioether`)* | **两任务平均官方静态分**<br/>*(`/ 40.0` · 碰撞 / 顺式酰胺扣罚)* |
+| :--- | :---: | :---: | :---: | :---: |
+| **`GLM-5.4`** *(火山引擎 Ark `glm-5-4-261123`)* | `0.00` / `0.00`<br/>*(穿模扣罚 `-1650 ~ -2060` 分)* | **`20.00 / 40.0`** 🏆 (`QFNRIWSC`)<br/>*(恢复 **50.0%** [6/12] 接触 · 28 次工具调用)* | `8.00 / 40.0` (`WFLSDNQVYKC`)<br/>*(恢复 20.0% [3/15] 接触 · 24 次工具调用)* | **`14.00 / 40.0`** 🏆<br/>*(**`0.0`** 碰撞 · **`0.0`** 顺式酰胺)* |
+| **`DeepSeek-V4.1-Flash`** *(火山 Ark `deepseek-v4-1-flash`)* | `0.00` / `0.00`<br/>*(穿模扣罚 `-1900 ~ -2020` 分)* | **`16.67 / 40.0`** (`FRWYQKVNLFC`)<br/>*(恢复 41.7% [5/12] 接触 · 16 次工具调用)* | `8.00 / 40.0` (`WLYFELVDSC`)<br/>*(恢复 20.0% [3/15] 接触 · 16 次工具调用)* | **`12.33 / 40.0`**<br/>*(**`0.0`** 碰撞 · **`0.0`** 顺式酰胺)* |
+| **`DeepSeek-V4-Pro`** *(官方 API `deepseek-v4-pro`)* | `0.00` / `0.00`<br/>*(长思维链截断 / `0.00`)* | **`13.33 / 40.0`** (`RSNQYWKFLTC`)<br/>*(恢复 33.3% [4/12] 接触 · 9 次工具调用)* | `8.00 / 40.0` (`DWLSEFQYLSTC`)<br/>*(恢复 20.0% [3/15] 接触 · 9 次工具调用)* | **`10.67 / 40.0`**<br/>*(**`0.0`** 碰撞 · **`0.0`** 顺式酰胺)* |
+| **`Kimi-K3.1-Pro`** *(火山引擎 Ark `kimi-k3-1-pro`)* | `0.00` / `0.00`<br/>*(穿模扣罚 `-1960 ~ -2510` 分)* | `10.00 / 40.0` (`RQNFYWSFLC`)<br/>*(恢复 25.0% [3/12] 接触 · 5 次工具调用)* | **`10.67 / 40.0`** 🏆 (`DWSFYSETNLSC`)<br/>*(恢复 **26.7%** [4/15] 接触 · 5 次工具调用)* | **`10.33 / 40.0`**<br/>*(**`0.0`** 碰撞 · **`0.0`** 顺式酰胺)* |
+| **跨模型互补最优组合 (`GLM-5.4` + `Kimi-K3.1-Pro`)** | `0.00 / 40.0` *(40 次裸采样全 0)* | **`20.00 / 40.0`** *(恢复 6/12 接触)* | **`10.67 / 40.0`** *(恢复 4/15 接触)* | **`15.33 / 40.0`** *(100% 新颖度与谱系校验)* |
 
-> **对标 `AnewDesignBench` 官方公开排行榜的诚实复盘与当前差距（Radical Honesty）**：
-> - **官方榜单背景与裸大模型痛点**：在 Anew Labs 官方公布的完整 Harbor 排行榜（总分 `100` 分 = `40` 静态接触分 + `60` 私有云 `AnewMD` 10 ns 轨迹保持分，总分 **`>= 85/100` 才计为 Pass**）上，大环肽是公认最难赛道——**7 个受测顶尖通用模型中有 5 个（包括裸 `DeepSeek V4.1` [`0.0%`]、`GPT-6 Astra` [`0.0%`]、`Claude Opus 5` [`0.0%`] 与 `Qwen4 Max` [`0.0%`]）在大环肽赛道通过率为 `0.0%`**（仅 `Gemini 4 Neon` [`30.0%`] 与 `Kimi K3.1` [`10.0%`] 破零）。裸模型因缺乏三维立体化学与空间排斥闭环，产生约 200 对重原子穿模被扣近 2000 分直接归零。
-> - **PepPilot 解决了什么、距离 `85/100` 通关线还差在哪**：挂载 PepPilot 后，即便是轻量级 `deepseek-v4-1-flash` 也能自主串联靶点 PDB 审计、BILN 化学编译、`conformer_geometry/1.0` 几何门控、Fmoc-SPPS 固相合成路线诊断与认识论主张登记，**100% 清零空间碰撞与顺式酰胺扣罚，将同底座官方静态分从 `0.00` 提升至 `12.33 / 40.0`（BRD4 单任务达 `16.67 / 40.0`）**。但必须诚实指出：本复现脚本仅采用**纯 CPU 快速 RDKit `ETKDGv3` 刚体构象采样**（未接入官方非公开的 `AnewMD` 云端 60 分模拟，也未启用多小时 GPU 柔性力场诱导契合精修），`12.33 / 40.0` 距离冲击 `>= 85/100` 通关线所需的 `~34+/40` 静态接触恢复率仍有明显差距——在重度生产任务中结合 PepPilot 受控作业里的 GPU `Boltz-2` 共折叠与 `OpenMM AMBER ff14SB` 口袋柔性松弛是进一步突破高接触恢复率的关键方向。
+> **对标 `AnewDesignBench` 官方公开排行榜的诚实复盘与跨模型洞察（Radical Honesty）**：
+> - **官方榜单背景与 40 次裸采样全 `0.00` 的根源**：在 Anew Labs 官方公布的完整 Harbor 排行榜（总分 `100` 分 = `40` 静态接触分 + `60` 私有云 `AnewMD` 10 ns 轨迹保持分，总分 **`>= 85/100` 才计为 Pass**）上，**7 个受测顶尖通用模型中有 5 个（含裸 `DeepSeek V4.1` [`0.0%`]、`GPT-6 Astra` [`0.0%`]、`Claude Opus 5` [`0.0%`]、`Qwen4 Max` [`0.0%`]）在大环肽赛道通过率为 `0.0%`**（仅 `Gemini 4 Neon` [`30.0%`] 与 `Kimi K3.1` [`10.0%`] 破零）。无三维物理工具闭环时，全部 4 款裸模型均因 ~200 对重原子范德华穿模被罚 `-1650 ~ -2510` 分归零。
+> - **不同旗舰模型挂载 PepPilot 后的互补优势**：挂载 PepPilot 后，**全部 4 款模型均实现 100% 零空间碰撞、100% 零顺式酰胺扭曲与 100% 新颖度/SHA-256 谱系通过**，且风格高度互补：**`GLM-5.4`** 并行工具吞吐最强（每任务自主发起 `24–28` 次调用），设计出紧凑 8 肽 `QFNRIWSC` 在 BRD4 上恢复 **50% 关键接触拿到全场最高 `20.00 / 40.0` 分**；而 **`Kimi-K3.1-Pro`** 化学直觉极准，仅用 `4` 次大环构建便在其他三款模型均卡在 `3/15` 的困难靶点 **IL-1$\beta$** 上突破至 **`4/15` 接触（`10.67 / 40.0` 分，单项第一）**——充分体现了 PepPilot 支持按靶点特性自由切换或组合多模型底座的实战价值。
+> - **与官方 `>= 85/100` 通关线的客观差距**：本轻量复现脚本仅采用**纯 CPU 快速 RDKit `ETKDGv3` 刚体构象采样**（不含官方非公开的 `AnewMD` 云端 60 分模拟，亦未开启多小时 GPU 柔性诱导契合精修），`14.00–15.33 / 40.0` 距冲击 `>= 85/100` 所需的 `~34+/40` 静态接触恢复率仍有显著距离；在重度生产任务中启用 PepPilot 受控作业内的 GPU `Boltz-2` 共折叠 + `OpenMM AMBER ff14SB` 口袋柔性松弛是进一步突破高接触恢复率的核心方向。
 
 ---
 

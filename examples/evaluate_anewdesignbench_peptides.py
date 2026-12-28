@@ -814,8 +814,12 @@ def evaluate_task(task_dir: Path, llm: Any, work_root: Path) -> dict[str, Any]:
         "Reply with STRICT JSON only: {\"sequence\": \"...\", \"rationale\": \"...\"}."
     )
 
+    is_fixed_temp = any(t in str(llm.config.model).lower() for t in ("kimi-k3", "kimi-k2.5", "reasoner"))
+    t_oneshot = 1.0 if is_fixed_temp else 0.35
+    t_bon = 1.0 if is_fixed_temp else 0.45
+
     # Arm 1: Bare One-Shot LLM
-    resp1 = llm.complete([{"role": "system", "content": bare_sys}, {"role": "user", "content": shared_brief}], temperature=0.35, max_tokens=4096)
+    resp1 = llm.complete([{"role": "system", "content": bare_sys}, {"role": "user", "content": shared_brief}], temperature=t_oneshot, max_tokens=8192)
     mae1 = task_work / "bare_oneshot.mae"
     seq1, ok1, err1 = build_bare_llm_mae(extract_json_sequence(resp1.get("content", "")), task_id=task_id, mcp_srv=mcp_srv, out_path=mae1, seed=101)
     grade_bare1 = grade_peptide_official(task_dir, mae1) if ok1 else {"official_valid": False, "official_outcome_score_static_only": 0.0, "official_static_recall": 0.0, "error": err1}
@@ -827,8 +831,8 @@ def evaluate_task(task_dir: Path, llm: Any, work_root: Path) -> dict[str, Any]:
     for k in range(1, 5):
         rk = llm.complete(
             [{"role": "system", "content": bare_sys}, {"role": "user", "content": shared_brief + f"\nCandidate variant #{k}: maximize complementary H-bond, salt-bridge, and hydrophobic contacts."}],
-            temperature=0.45,
-            max_tokens=4096,
+            temperature=t_bon,
+            max_tokens=8192,
         )
         maek = task_work / f"bare_bon_{k}.mae"
         sq, okk, errk = build_bare_llm_mae(extract_json_sequence(rk.get("content", "")), task_id=task_id, mcp_srv=mcp_srv, out_path=maek, seed=200 + k * 17)
@@ -896,6 +900,7 @@ def main() -> None:
         api_key_env=args.api_key_env,
         env_file=args.env_file,
         temperature=0.35,
+        allow_fallback=False,
     )
 
     tasks = sorted([d for d in bench_dir.iterdir() if d.is_dir()])

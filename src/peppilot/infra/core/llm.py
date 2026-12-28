@@ -223,7 +223,7 @@ class ResilientLLMClient:
                 headers={
                     "Authorization": f"Bearer {api_key}",
                     "Content-Type": "application/json",
-                    "User-Agent": "bioma-infra/0.2",
+                    "User-Agent": "peppilot/0.2",
                 },
                 method="POST",
             )

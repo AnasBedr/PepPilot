@@ -32,6 +32,7 @@ def build_flexible_llm_client(
     api_key_env: str | None = None,
     env_file: str | Path | None = None,
     temperature: float = 0.2,
+    allow_fallback: bool = True,
 ) -> ResilientLLMClient:
     """Create an LLM client for ANY OpenAI-compatible provider (local vLLM/Ollama, DeepSeek, Ark, OpenAI, OpenRouter)."""
     if env_file:
@@ -53,6 +54,7 @@ def build_flexible_llm_client(
             or "https://api.openai.com/v1"
         )
         resolved_model = model or os.environ.get("PEPPILOT_LLM_MODEL") or "deepseek-chat"
+        eff_temp = 1.0 if any(t in resolved_model.lower() for t in ("kimi-k3", "kimi-k2.5", "reasoner")) else temperature
         # Allow keyless local vLLM / Ollama endpoints
         if ("localhost" in resolved_url or "127.0.0.1" in resolved_url) and not os.environ.get(resolved_env):
             os.environ.setdefault(resolved_env, "EMPTY_LOCAL_KEY")
@@ -61,8 +63,12 @@ def build_flexible_llm_client(
             model=resolved_model,
             api_key_env=resolved_env,
             provider_name="custom_openai_compatible",
-            temperature=temperature,
+            temperature=eff_temp,
+            timeout_s=360.0,
+            max_retries=3,
         )
+        if not allow_fallback:
+            return ResilientLLMClient(cfg, fallback_configs=[])
         fallbacks = build_provider_configs(env_file=env_file)
         return ResilientLLMClient(cfg, fallback_configs=[f for f in fallbacks if f.base_url != cfg.base_url])
 
