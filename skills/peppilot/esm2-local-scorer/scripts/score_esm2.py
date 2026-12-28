@@ -20,8 +20,8 @@ for p in (str(ROOT / "src"), str(ROOT)):
     if p not in sys.path:
         sys.path.insert(0, p)
 
-from bioma_infra.sandbox.gpu_probe import select_best_physical_gpu
-from bioma_infra.world_model.base import ObjectiveSpec, ObservationRecord, ParameterSpec
+from peppilot.infra.sandbox.gpu_probe import select_best_physical_gpu
+from peppilot.infra.world_model.base import ObjectiveSpec, ObservationRecord, ParameterSpec
 
 
 def _prepare_gpu_environment(requested_device: str | None) -> tuple[str | None, int | None, str | None]:
@@ -58,7 +58,7 @@ def _prepare_gpu_environment(requested_device: str | None) -> tuple[str | None, 
 def _resolve_default_model(explicit: str | None) -> str:
     if explicit:
         return explicit
-    env_m = os.environ.get("BIOMA_ESM2_MODEL")
+    env_m = os.environ.get("PEPPILOT_ESM2_MODEL")
     if env_m:
         return env_m
     for local_cand in [
@@ -85,7 +85,7 @@ def main() -> int:
         print(
             json.dumps(
                 {
-                    "schema": "bioma-esm2-local-skill-v1",
+                    "schema": "peppilot-esm2-local-skill-v1",
                     "ok": False,
                     "error": "Empty JSON input on stdin/--input.",
                     "expected_example": {"mode": "score", "sequences": ["KWKLFKKIGAVLKVL"], "top_k": 5},
@@ -153,7 +153,7 @@ def main() -> int:
             constraints=payload.get("constraints"),
         )
         out: dict[str, Any] = {
-            "schema": "bioma-esm2-local-skill-v1",
+            "schema": "peppilot-esm2-local-skill-v1",
             "mode": "propose",
             "backend": backend_tag,
             "device": wm.device,
@@ -186,7 +186,7 @@ def main() -> int:
             scored.sort(key=lambda x: x["embedding_novelty"], reverse=True)
         top_k = int(payload.get("top_k", len(scored)))
         out = {
-            "schema": "bioma-esm2-local-skill-v1",
+            "schema": "peppilot-esm2-local-skill-v1",
             "mode": "score",
             "backend": backend_tag,
             "device": wm.device,

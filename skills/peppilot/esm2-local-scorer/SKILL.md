@@ -43,7 +43,7 @@ Or closed-loop active learning:
 ## CLI & `run_skill` Usage
 
 When invoking via `run_skill`, **ALWAYS pass `cli_args: []`** and pass the JSON object in `stdin_json`:
-- The model path is auto-resolved from `BIOMA_ESM2_MODEL` or local weights cache.
+- The model path is auto-resolved from `PEPPILOT_ESM2_MODEL` or local weights cache.
 - Device selection defaults to `auto`, automatically selecting the cleanest available CUDA GPU (skipping `Prohibited` and occupied `Exclusive_Process` cards, respecting `CUDA_VISIBLE_DEVICES`, and falling back transparently to `cpu` only if no usable GPU is available).
 
 Standalone CLI example:

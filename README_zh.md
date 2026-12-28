@@ -28,7 +28,7 @@
 1. **双开源 Agent 运行时（100% 自由切换任意底层 LLM）**：
    - 既可作为 **开源 OpenAI Codex CLI**（Apache-2.0 本地终端 Agent 框架，绝非闭源商业黑盒）与 **Claude Code** 的原生 **MCP `2025-11-25` 内核**；
    - 也内置**纯 Python 独立智能体 `PepPilotAgent`（`peppilot agent "..."`）**，支持一行命令直连 **DeepSeek-V3/V4/R1（官方或火山引擎 Ark）、纯内网 vLLM/SGLang/Ollama 部署的 Qwen3/Llama-3.3、Claude 或 GPT**。
-2. **因果四层记忆与防篡改证据闭环内核**（提炼自 `BioMA-Infra`，100% 纯 Python 标准库）：
+2. **因果四层记忆与防篡改证据闭环内核**（`PepPilot` 自研原生内核，100% 纯 Python 标准库）：
    - 防篡改 SHA-256 哈希链账本 `ScientificJournal` + 有向无环谱系回溯 `LineageGraph`；
    - **四层因果科学记忆**（`Working → Episodic → Semantic → Procedural`，带双重稳健 Catoni-AIPW 因果经验晋升门禁）；
    - **Anytime-Valid Tobit 序贯 $e$-值假设检验** + 污染实验轮次 **ATMS 自动依赖回滚** + 支持 `<`/`>` 删失观测的**异方差 Tobit-EI 高斯过程**。
@@ -79,16 +79,16 @@ PepPilot 将社区 **11 个代表性开源多肽/蛋白工程项目**的核心�
 | **`pepinvent-chuckles-bridge`** | **阿斯利康 [`MolecularAI/PepINVENT`](https://github.com/MolecularAI/PepINVENT)** *(Apache-2.0)* | 检索 322 种 `pyPept` 非天然单体并将待优化位点（`?`）编译为 `PepINVENT` **CHUCKLES** 原子级掩码字符串与 RL 多参数优化配置 |
 | **`rosetta-bindcraft-protocols`** | **MacromNex [`rosetta_kic_mcp`](https://github.com/MacromNex/rosetta_kic_mcp) & [`bindcraft_mcp`](https://github.com/MacromNex/bindcraft_mcp)** | 生成标准 RosettaScripts GenKIC / `PeptideCyclizeMover` 环肽闭合精修 XML 与 `BindCraft` 短肽/环肽 Binder 设计配置 |
 | **`de-novo-macrocycle-design`** | **MIT [`HannesStark/boltzgen`](https://github.com/HannesStark/boltzgen) × PepPilot** *(MIT)* | 靶点结合热点条件化的环肽/二硫键肽/TBMB 双环肽 `BoltzGen` 扩散生成 YAML 与 RDKit 权威拓扑投影 |
-| **`pareto-lead-optimization`** | **默沙东 [`PepThink-R1`](https://github.com/MSDLLCpapers/PepThink-R1) & CMU [`Pepti-Agent`](https://github.com/houxuc-rgb/AgentPeptide) × BioMA-Infra** | 锚点保护的单体级药化改造 + 支持 `<`/`>` 删失实验数据的异方差 Tobit-EI 高斯过程多目标批次推荐 |
-| **`four-stage-physics-validator`** | **PepPilot × BioMA-Peptide** | `graph/1.0`、`conformer_geometry/1.0`、`complex_interface/1.0`、`md_stability/1.0` 四阶段确定性物理化学门控 |
-| **`public-peptide-db-retriever`** | **PepPilot × OpenPepAtlas** | 跨 12 大公开多肽数据库（`CycPeptMPDB` 8,466 条实测环肽、`DBAASP v3`、`ChEMBL`）的构效检索与单位防混入保护 |
-| **`peptide-biophysics-gate` & `esm2-local-scorer`** | **BioMA-Infra × Meta `ESM-2`** *(Apache-2.0)* | 本地 CPU 电荷/螺旋疏水矩/蛋白酶切/溶血预筛门禁 + 本地 GPU/CPU `ESM-2` 伪对数似然（$\Delta\text{LL}$）突变零样本打分 |
+| **`pareto-lead-optimization`** | **PepPilot 自研** *(融合默沙东 [`PepThink-R1`](https://github.com/MSDLLCpapers/PepThink-R1) & CMU [`Pepti-Agent`](https://github.com/houxuc-rgb/AgentPeptide) 协议)* | 锚点保护的单体级药化改造 + 支持 `<`/`>` 删失实验数据的异方差 Tobit-EI 高斯过程多目标批次推荐 |
+| **`four-stage-physics-validator`** | **PepPilot 自研** *(MIT)* | `graph/1.0`、`conformer_geometry/1.0`、`complex_interface/1.0`、`md_stability/1.0` 四阶段确定性物理化学门控 |
+| **`public-peptide-db-retriever`** | **PepPilot 自研** *(MIT)* | 跨 12 大公开多肽数据库（`CycPeptMPDB` 8,466 条实测环肽、`DBAASP v3`、`ChEMBL`）的构效检索与单位防混入保护 |
+| **`peptide-biophysics-gate` & `esm2-local-scorer`** | **PepPilot 自研 × Meta `ESM-2`** *(MIT / Apache-2.0)* | 本地 CPU 电荷/螺旋疏水矩/蛋白酶切/溶血预筛门禁 + 本地 GPU/CPU `ESM-2` 伪对数似然（$\Delta\text{LL}$）突变零样本打分 |
 
 ### B. 21 个精选结构与多肽设计工作流 SOP（`skills/community/adaptyvbio/` & `skills/*/our-skills/`）
 
 - **10 个来自 Adaptyv Bio [`adaptyvbio/protein-design-skills`](https://github.com/adaptyvbio/protein-design-skills) (MIT) 的官方设计技能**：
   `protein-qc`（ipTM / pAE / 形状互补性 / 疏水聚集结构 QC）、`binder-design`、`boltzgen`、`bindcraft`、`chai`（Chai-1 复合物折叠）、`ligandmpnn`（感知非蛋白交联核心/小分子的逆折叠）、`proteinmpnn`、`rfdiffusion`、`ipsae`（界面 pSAE 打分）、`cell-free-expression`（无细胞表达评估）。
-- **11 个来自 `BioMA-Peptide` 原创验证的干实验 SOP 技能**：
+- **11 个 `PepPilot` 自研验证的多肽干实验 SOP 技能**：
   `crosslinked-peptide-structure`（9 步 RDKit + Boltz + GFN2-xTB 交联肽 3D 系综 SOP）、`tbmb-bicyclic-peptide-docking`（RESP 骨架封包 + P2Rank + DiffDock + AMBER/OpenMM 松弛 + Vina 复评分 SOP）、`cyclic-peptide-structure`、`cyclic-peptide-permeability`、`target-structure-retrieval`、`binding-pocket-detection` 等。
 
 ---

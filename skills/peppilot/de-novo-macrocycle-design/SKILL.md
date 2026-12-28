@@ -5,7 +5,7 @@ risk_tier: read_only
 entrypoint: scripts/run.py
 backend: local_gpu_or_cpu
 domain: peptide_design
-source_origin: PepPilot Native (integrating MIT BoltzGen protocol & BioMA authoritative topology projection)
+source_origin: PepPilot Native (integrating MIT BoltzGen protocol & PepPilot authoritative RDKit topology projection)
 verification_tier: verified
 ---
 

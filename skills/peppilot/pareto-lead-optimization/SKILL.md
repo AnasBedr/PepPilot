@@ -5,7 +5,7 @@ risk_tier: read_only
 entrypoint: scripts/run.py
 backend: local_cpu
 domain: peptide_design
-source_origin: PepPilot 脳 BioMA-Infra EP-CLE WorldModel (inspired by PepThink-R1, PepINVENT & Pepti-Agent)
+source_origin: PepPilot Native (inspired by PepThink-R1, PepINVENT & Pepti-Agent)
 verification_tier: verified
 ---
 

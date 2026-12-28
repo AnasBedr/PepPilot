@@ -159,7 +159,7 @@ def main() -> int:
 
     results.sort(key=lambda r: r["developability_score"], reverse=True)
     out = {
-        "schema": "bioma-peptide-biophysics-gate-v1",
+        "schema": "peppilot-peptide-biophysics-gate-v1",
         "backend": "local_cpu",
         "total_screened": len(results),
         "passed_ids": [r["id"] for r in results if r["status"] == "pass"],

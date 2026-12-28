@@ -5,7 +5,7 @@ risk_tier: read_only
 entrypoint: scripts/run.py
 backend: local_cpu
 domain: structural_validation
-source_origin: PepPilot 脳 BioMA-Peptide Native (extended with Adaptyv Bio Structure-QC metrics)
+source_origin: PepPilot Native (extended with Adaptyv Bio Structure-QC metrics)
 verification_tier: verified
 ---
 

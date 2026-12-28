@@ -79,16 +79,16 @@ PepPilot integrates capabilities and skills from **11 open-source computational 
 | **`pepinvent-chuckles-bridge`** | **AstraZeneca [`MolecularAI/PepINVENT`](https://github.com/MolecularAI/PepINVENT)** *(Apache-2.0)* | Searches 322 `pyPept` monomers and formats masked residue slots (`?`) into `PepINVENT` **CHUCKLES** strings & RL MPO configs |
 | **`rosetta-bindcraft-protocols`** | **MacromNex [`rosetta_kic_mcp`](https://github.com/MacromNex/rosetta_kic_mcp) & [`bindcraft_mcp`](https://github.com/MacromNex/bindcraft_mcp)** | Generates authentic RosettaScripts GenKIC / `PeptideCyclizeMover` XMLs and `martinpacesa/BindCraft` peptide-binder JSON configs |
 | **`de-novo-macrocycle-design`** | **MIT [`HannesStark/boltzgen`](https://github.com/HannesStark/boltzgen) × PepPilot** *(MIT)* | Target-hotspot conditioned cyclic/disulfide/TBMB-bicyclic `BoltzGen` YAML builder + authoritative RDKit topology projection |
-| **`pareto-lead-optimization`** | **Merck [`PepThink-R1`](https://github.com/MSDLLCpapers/PepThink-R1) & CMU [`Pepti-Agent`](https://github.com/houxuc-rgb/AgentPeptide) × BioMA-Infra** | Anchor-protected SAR modifications + censoring-aware Heteroscedastic Tobit-EI Gaussian Process multi-objective batch selection |
-| **`four-stage-physics-validator`** | **PepPilot × BioMA-Peptide** | Deterministic `graph/1.0`, `conformer_geometry/1.0`, `complex_interface/1.0`, and `md_stability/1.0` physical chemistry gates |
-| **`public-peptide-db-retriever`** | **PepPilot × OpenPepAtlas** | Federated SAR query across 12 public peptide databases (`CycPeptMPDB` 8,466 macrocycles, `DBAASP v3`, `ChEMBL`) with unit guards |
-| **`peptide-biophysics-gate` & `esm2-local-scorer`** | **BioMA-Infra × Meta `ESM-2`** *(Apache-2.0)* | Fast CPU developability/protease/hemolysis filter + local GPU/CPU `ESM-2` evolutionary pseudo-log-likelihood ($\Delta\text{LL}$) mutation scoring |
+| **`pareto-lead-optimization`** | **PepPilot Native** *(integrating Merck [`PepThink-R1`](https://github.com/MSDLLCpapers/PepThink-R1) & CMU [`Pepti-Agent`](https://github.com/houxuc-rgb/AgentPeptide) protocols)* | Anchor-protected SAR modifications + censoring-aware Heteroscedastic Tobit-EI Gaussian Process multi-objective batch selection |
+| **`four-stage-physics-validator`** | **PepPilot Native** *(MIT)* | Deterministic `graph/1.0`, `conformer_geometry/1.0`, `complex_interface/1.0`, and `md_stability/1.0` physical chemistry gates |
+| **`public-peptide-db-retriever`** | **PepPilot Native** *(MIT)* | Federated SAR query across 12 public peptide databases (`CycPeptMPDB` 8,466 macrocycles, `DBAASP v3`, `ChEMBL`) with unit guards |
+| **`peptide-biophysics-gate` & `esm2-local-scorer`** | **PepPilot Native × Meta `ESM-2`** *(MIT / Apache-2.0)* | Fast CPU developability/protease/hemolysis filter + local GPU/CPU `ESM-2` evolutionary pseudo-log-likelihood ($\Delta\text{LL}$) mutation scoring |
 
 ### B. 21 Workflow SOP Skills (`skills/community/adaptyvbio/` & `skills/*/our-skills/`)
 
 - **10 Upstream Skills from Adaptyv Bio [`adaptyvbio/protein-design-skills`](https://github.com/adaptyvbio/protein-design-skills) (MIT)**:
   `protein-qc` (ipTM / pAE / shape complementarity / aggregation QC), `binder-design`, `boltzgen`, `bindcraft`, `chai` (Chai-1 complex folding), `ligandmpnn` (small-molecule/crosslinker-aware inverse folding), `proteinmpnn`, `rfdiffusion`, `ipsae` (interface pSAE scoring), and `cell-free-expression`.
-- **11 Validated Domain SOPs from `BioMA-Peptide`**:
+- **11 PepPilot Native Domain SOPs**:
   `crosslinked-peptide-structure` (9-step RDKit + Boltz + GFN2-xTB conformer ensemble SOP), `tbmb-bicyclic-peptide-docking` (RESP scaffold seal + P2Rank + DiffDock + AMBER/OpenMM relaxation + Vina SOP), `cyclic-peptide-structure`, `cyclic-peptide-permeability`, `target-structure-retrieval`, `binding-pocket-detection`, `protein-structure-reasoning`, `protein-sequence-engineering`, `protein-developability-screening`, `small-molecule-analysis`, `sequence-level-dna-analysis`.
 
 ---
