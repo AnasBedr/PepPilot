@@ -31,7 +31,7 @@ Most AI agents hallucinate broken chemistry when asked to design **non-canonical
 **PepPilot** is an **open-source scientific agent and MCP runtime** built specifically for **macrocyclic, lariat, and 3-arm crosslinked bicyclic peptides**:
 
 - **Design complex peptides LLMs cannot write reliably by hand**: Natively compiles and edits `D`-amino acids, backbone `N`-methylation (`meX`), medicinal non-natural amino acids, internal-Cys lariat thioethers (`clac-...@thioether(1,k)`), and `TBMB / TATA / DBMB` 3-arm bicyclic peptides (`BILN ↔ HELM v2`).
-- **Fail-closed 4-stage physics gate**: Every candidate must pass deterministic checks for **stereochemistry & crosslink topology**, **3D bond strain & trans-amide ($\omega$) planarity**, **pocket steric clash & `ProLIF` residue contacts**, and **SHA-256 deduplicated multi-replica MD stability**. Rejected designs return structured physical diagnostics that drive the agent's next redesign turn.
+- **Fail-closed 4-stage physics gate**: Every candidate must pass deterministic checks for **stereochemistry & crosslink topology**, **3D bond strain & trans-amide ($\omega$) planarity**, **pocket steric clash & `ProLIF` residue contacts**, and **independent multi-replica MD stability**. Rejected designs return structured physical diagnostics that drive the agent's next redesign turn.
 - **Bring any LLM, keep proprietary structures private**: Run standalone via `peppilot agent "..."` or mount directly into **OpenAI Codex CLI / Claude Code** over **MCP `2025-11-25`**. Local endpoints (`vLLM` / `Ollama` / `SGLang`) **never** silently fail over to cloud APIs unless `--allow-cloud-fallback` is explicitly enabled.
 
 ### What Can You Do With One Command?
@@ -96,9 +96,9 @@ Unlike thin prompt wrappers, PepPilot enforces **three independent verification 
    - Deterministic bidirectional **`BILN ↔ HELM v2`** compiler across head-to-tail lactams, disulfides, side-chain lactams, `N`-chloroacetyl-to-Cys full/lariat thioethers (`clac-...@thioether(1,k)`), and `TBMB / TATA / DBMB` 3-arm bicycles.
    - **Exact Monomer Coverage**: Bundles `322` `pyPept` monomers (`assets/pypept_monomers.csv`) for catalog lookup & `PepINVENT` CHUCKLES masking, while full RDKit atomistic graph & pH microstate charge compilation natively covers all `20` canonical L/D amino acids, all backbone `N`-methyl variants (`meX` / `medX`), `8` medicinal NNAAs (`Aib, Nle, Orn, Dab, Hyp, Cha, Nal, hSer`), and `4` covalent ring/crosslink chemistries.
 2. **Three-Layer Fail-Closed Job & Validator Architecture (`src/peppilot/validators/` & `src/peppilot/jobs/`)**:
-   - Separates **`execution_status`** (process completion), **`artifact_validation_status`** (SHA-256 & path confinement), and **`scientific_validation_status`** (`graph/1.0`, `conformer_geometry/1.0`, `complex_interface/1.0`, and `md_stability/1.0` with strict replica path & SHA-256 content deduplication).
+   - Separates **`execution_status`** (process completion), **`artifact_validation_status`** (file integrity & workspace confinement), and **`scientific_validation_status`** (`graph/1.0`, `conformer_geometry/1.0`, `complex_interface/1.0`, and `md_stability/1.0` verifying distinct MD replicas).
 3. **Cross-Session Causal Lab Memory & Epistemic Audit (`src/peppilot/infra/core/`)**:
-   - Persists tamper-evident SHA-256 `journal.jsonl`, cross-process `lineage.json` DAGs, 4-layer `causal_memory.json` (preserving unrecorded observational propensities as `None`), and `epistemic_state.json` (idempotent anytime-valid Tobit sequential $e$-values with dependency-directed **ATMS rollback** of contaminated experimental rounds).
+   - Persists auditable experiment logs (`journal.jsonl`), cross-process `lineage.json` provenance graphs, 4-layer `causal_memory.json` (preserving unrecorded observational propensities as `None`), and `epistemic_state.json` (idempotent anytime-valid Tobit sequential $e$-values with dependency-directed **ATMS rollback** of contaminated experimental rounds).
 
 ---
 
@@ -128,7 +128,7 @@ We evaluated **4 swappable LLM backbones** (`DeepSeek-V4-Pro`, `GLM-5.4`, `Kimi-
 
 ## Modular Skills & Atomistic Engines
 
-PepPilot ships **25 unified `SKILL.md` modules** (packaged inside both source checkouts and standalone wheels) alongside **14 hash-pinned atomistic engines** and **25 MCP `2025-11-25` tools**:
+PepPilot ships **25 unified `SKILL.md` modules** (packaged inside both source checkouts and standalone wheels) alongside **14 version-pinned atomistic engines** and **25 MCP `2025-11-25` tools**:
 
 ### 1. Tier 1 — 10 Native Executable Peptide Engines (`skills/native/`)
 
@@ -138,7 +138,7 @@ PepPilot ships **25 unified `SKILL.md` modules** (packaged inside both source ch
 | **`crosslinked-peptide-structure`** | [`engines/crosslinked_peptide_structure.py`](src/peppilot/engines/crosslinked_peptide_structure.py) | Covalent crosslinked RDKit graph + `ETKDGv3` 3D conformer sampling, chirality gates & `Boltz-2 / GFN2-xTB` stages |
 | **`pocket-macrocycle-docking`** | [`design/pocket_docking.py`](src/peppilot/design/pocket_docking.py) | 3D thioether & internal-Cys lariat builder (`L/D`, `N-Me`, pH 7.4) + 128-pose clash clearing & `ProLIF` contact optimization |
 | **`biln-helm-compiler`** | [`chemistry/notation.py`](src/peppilot/chemistry/notation.py) | Bidirectional `BILN ↔ HELM v2` compiler (`L/D`, `N-Me`, NNAAs, lariats, bicycles) → RDKit graph, charge & bRo5 metrics |
-| **`four-stage-physics-validator`** | [`validators/suite.py`](src/peppilot/validators/suite.py) | Deterministic chirality, bond-strain, trans-amide ($\omega$), steric clash, pocket contact & SHA-256 deduplicated MD gates |
+| **`four-stage-physics-validator`** | [`validators/suite.py`](src/peppilot/validators/suite.py) | Deterministic chirality, bond-strain, trans-amide ($\omega$), steric clash, pocket contact & multi-replica MD gates |
 | **`pareto-lead-optimization`** | [`design/generators.py`](src/peppilot/design/generators.py) | Crosslink-anchor-locked SAR enumeration + censoring-aware heteroscedastic GP ranking *(pseudo-target shift & variance inflation for `<`/`>`)* |
 | **`esm2-local-scorer`** | [`esm2-local-scorer/scripts/score_esm2.py`](skills/native/esm2-local-scorer/scripts/score_esm2.py) | Local GPU/CPU Meta `ESM-2` pseudo-log-likelihood ($\Delta\text{LL}$) zero-shot evolutionary mutation scoring |
 | **`peptide-biophysics-gate`** | [`peptide-biophysics-gate/scripts/screen_peptides.py`](skills/native/peptide-biophysics-gate/scripts/screen_peptides.py) | Zero-dependency CPU net charge, Eisenberg hydrophobic moment, protease cleavage & hemolysis risk pre-filter |
@@ -153,7 +153,7 @@ PepPilot ships **25 unified `SKILL.md` modules** (packaged inside both source ch
 <details>
 <summary><b>Click to expand: Full Inventory of 14 Atomistic Engines, 25 MCP Tools & 12 Harmonized Public Peptide DBs</b></summary>
 
-#### A. 14 Hash-Pinned Atomistic Computation Engines (`peppilot catalog`)
+#### A. 14 Version-Pinned Atomistic Computation Engines (`peppilot catalog`)
 - **Topology & Conformers**: `build_crosslinked_peptide_topology` (RDKit), `generate_rdkit_conformer_ensemble` (ETKDGv3), `generate_boltz_conformer_ensemble` (Boltz-2), `predict_cyclic_peptide_structure` (Boltz-2).
 - **QM, Clustering & Permeability**: `optimize_conformer_ensemble_with_xtb` (GFN2-xTB ALPB), `validate_cluster_select_conformers`, `export_structure_ensemble`, `predict_cyclic_peptide_permeability` (CPMP).
 - **Receptor, Docking, RESP & MD**: `prepare_receptor`, `detect_pockets` (P2Rank), `diffdock_screen` (DiffDock), `parameterize_tbmb_scaffold` (AmberTools RESP `MSU/TMB`), `relax_complexes` (OpenMM `ff14SB`), `vina_refine` (AutoDock Vina), plus admission-gated `tbmb_md_production` (3-replica segmented NPT MD).
@@ -173,7 +173,7 @@ PepPilot ships **25 unified `SKILL.md` modules** (packaged inside both source ch
 
 ## Extend PepPilot in 5 Minutes & Join Open Bounties
 
-- **Add a new skill**: Drop `SKILL.md` + `scripts/run.py` (`--describe` + JSON `stdin`) into `skills/native/` or `skills/adapters/`—auto-discovered by `PepPilotAgent` and Codex CLI with `ProcessScope` sandboxing and SHA-256 lineage receipts.
+- **Add a new skill**: Drop `SKILL.md` + `scripts/run.py` (`--describe` + JSON `stdin`) into `skills/native/` or `skills/adapters/`—auto-discovered by `PepPilotAgent` and Codex CLI with `ProcessScope` sandboxing and automatic provenance logging.
 - **Add new non-natural monomers or crosslinkers**: Register SMILES templates in [`src/peppilot/chemistry/notation.py`](src/peppilot/chemistry/notation.py) (`NNAA_MONOMERS` / `CROSSLINK_COMPONENTS`) to unlock instant BILN/HELM compilation and RDKit validation.
 - **Collaborate on Open Research Bounties ([`CONTRIBUTING.md`](CONTRIBUTING.md))**: We actively welcome contributors (including co-authorship on the upcoming technical report) across GPU `Boltz-2 + OpenMM` induced-fit macrocycle refinement, 3D physics-rollout MCTS, stapled-peptide RESP parameters, and budget-matched multi-target benchmarks.
 

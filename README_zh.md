@@ -31,7 +31,7 @@
 **PepPilot** 是一个专为**大环肽、套索肽（Lariat）与三臂交联双环肽**打造的**开源科学智能体（Scientific Agent）与 MCP 运行时**：
 
 - **让 Agent 真正懂复杂非天然多肽化学**：原生编译与改构 `D`-氨基酸、主链 $N$-甲基化（`meX`）、高频药化非天然氨基酸、内部半胱氨酸硫醚套索环（`clac-...@thioether(1,k)`）以及 `TBMB / TATA / DBMB` 三臂交联双环肽（`BILN ↔ HELM v2` 无损双向编译）。
-- **四阶段 Fail-Closed 独立物理门控（拒绝“跑通脚本即算对”）**：每个候选分子必须依次通过 **① 手性与交联拓扑图**、**② 三维键长与反式酰胺（$\omega$）平面**、**③ 靶点口袋范德华碰撞与 `ProLIF` 相互作用**、**④ SHA-256 防伪去重多复本 MD 稳定性** 四道硬核验；未通过时自动生成结构化诊断（碰撞原子对、缺失盐桥等），驱动智能体下一轮定向修正。
+- **四阶段 Fail-Closed 独立物理门控（拒绝“跑通脚本即算对”）**：每个候选分子必须依次通过 **① 手性与交联拓扑图**、**② 三维键长与反式酰胺（$\omega$）平面**、**③ 靶点口袋范德华碰撞与 `ProLIF` 相互作用**、**④ 独立多复本 MD 稳定性** 四道硬核验；未通过时自动生成结构化诊断（碰撞原子对、缺失盐桥等），驱动智能体下一轮定向修正。
 - **100% 大模型自由切换与内网隐私隔离**：既可独立运行 `peppilot agent "..."`，也可通过标准 **MCP `2025-11-25`** 一键挂载到 **OpenAI Codex CLI / Claude Code**。配置本地模型（`vLLM` / `Ollama` / `SGLang`）时**默认严禁跨云回退外传数据**（除非显式开启 `--allow-cloud-fallback`）。
 
 ### 一条命令能完成哪些多肽科研任务？
@@ -95,10 +95,10 @@ codex
 1. **可无损往返的非天然/套索/双环化学层（`src/peppilot/chemistry/notation.py`）**：
    - 支持首尾酰胺环、二硫键环、侧链内酰胺环、$N$-氯乙酰-半胱氨酸全环/内部 Cys 套索硫醚环（`clac-...@thioether(1,k)`）及 `TBMB / TATA / DBMB` 三臂交联双环肽的 **`BILN ↔ HELM v2` 双向确定性编译**。
    - **清晰披露单体覆盖边界**：内置 `322` 条 `pyPept` 单体表（`assets/pypept_monomers.csv`）支持目录检索与 `PepINVENT` CHUCKLES 掩码生成；原生 `BILN/HELM` 编译与 RDKit 全原子图/生理 pH 电荷核验完整覆盖 `20` 种天然 L/D 氨基酸、全套主链 $N$-甲基化变体（`meX` / `medX`）、`8` 种高频药化非天然单体（`Aib, Nle, Orn, Dab, Hyp, Cha, Nal, hSer`）及 `4` 类共价成环/交联拓扑。
-2. **程序执行、产物哈希与物理有效性的三层解耦（`src/peppilot/validators/` & `src/peppilot/jobs/`）**：
-   - 受控作业独立报告 `execution_status`、`artifact_validation_status`（SHA-256 与路径沙箱）与 `scientific_validation_status`（`graph/1.0`、`conformer_geometry/1.0`、`complex_interface/1.0` 与强制去重复本 SHA-256 的 `md_stability/1.0`）。
+2. **程序执行、产物完整性与物理有效性的三层解耦（`src/peppilot/validators/` & `src/peppilot/jobs/`）**：
+   - 受控作业独立报告 `execution_status`、`artifact_validation_status`（文件完整性与工作区沙箱校验）与 `scientific_validation_status`（`graph/1.0`、`conformer_geometry/1.0`、`complex_interface/1.0` 与独立复本去重校验的 `md_stability/1.0`）。
 3. **跨会话持久化的四层因果记忆与认识论回滚（`src/peppilot/infra/core/`）**：
-   - 自动持久化防篡改 SHA-256 `journal.jsonl`、跨进程 `lineage.json` 谱系有向无环图、`causal_memory.json` 四层因果记忆（未记录倾向得分时诚实保持 `None`）以及 `epistemic_state.json`（幂等防重放的序贯 Tobit $e$-值假设检验与 **ATMS 污染实验轮次依赖回滚**）。
+   - 自动持久化可追溯实验日志（`journal.jsonl`）、跨进程 `lineage.json` 谱系图、`causal_memory.json` 四层因果记忆（未记录倾向得分时诚实保持 `None`）以及 `epistemic_state.json`（幂等防重放的序贯 Tobit $e$-值假设检验与 **ATMS 污染实验轮次依赖回滚**）。
 
 ---
 
@@ -128,7 +128,7 @@ codex
 
 ## 模块化多肽技能库与原子级引擎
 
-PepPilot 内置 **25 个统一标准 `SKILL.md` 模块**（源码与 Wheel 安装均完整打包，诚实区分原生重引擎与协议适配器），配合 **14 个哈希锁定原子级引擎**与 **25 个 MCP `2025-11-25` 工具**：
+PepPilot 内置 **25 个统一标准 `SKILL.md` 模块**（源码与 Wheel 安装均完整打包，诚实区分原生重引擎与协议适配器），配合 **14 个版本锁定的原子级引擎**与 **25 个 MCP `2025-11-25` 工具**：
 
 ### 1. Tier 1 — 10 个自研原生可执行多肽引擎（`skills/native/`）
 
@@ -138,7 +138,7 @@ PepPilot 内置 **25 个统一标准 `SKILL.md` 模块**（源码与 Wheel 安�
 | **`crosslinked-peptide-structure`** | [`engines/crosslinked_peptide_structure.py`](src/peppilot/engines/crosslinked_peptide_structure.py) | 共价交联 RDKit 权威拓扑 + `ETKDGv3` 三维构象系综、手性门控与 `Boltz-2 / GFN2-xTB` 精修阶段 |
 | **`pocket-macrocycle-docking`** | [`design/pocket_docking.py`](src/peppilot/design/pocket_docking.py) | 三维硫醚/内部 Cys 套索大环构建（`L/D`、`N-Me`、pH 7.4 电离）+ 128 姿态避碰旋转与 `ProLIF` 接触优化 |
 | **`biln-helm-compiler`** | [`chemistry/notation.py`](src/peppilot/chemistry/notation.py) | `BILN ↔ HELM v2` 双向确定性编译（L/D、N-Me、NNAA、套索环、三臂双环）→ RDKit 拓扑、电荷与 bRo5 |
-| **`four-stage-physics-validator`** | [`validators/suite.py`](src/peppilot/validators/suite.py) | 手性保持、共价键畸变、反式酰胺平面（$\omega$）、空间碰撞、口袋接触与复本哈希去重 MD 四阶段门控 |
+| **`four-stage-physics-validator`** | [`validators/suite.py`](src/peppilot/validators/suite.py) | 手性保持、共价键畸变、反式酰胺平面（$\omega$）、空间碰撞、口袋接触与多复本 MD 稳定性四阶段门控 |
 | **`pareto-lead-optimization`** | [`design/generators.py`](src/peppilot/design/generators.py) | 交联锚点锁死保护的单体改构枚举 + 支持 `<`/`>` 删失标记的异方差 GP 排序 *(伪目标偏移与额外方差膨胀近似)* |
 | **`esm2-local-scorer`** | [`esm2-local-scorer/scripts/score_esm2.py`](skills/native/esm2-local-scorer/scripts/score_esm2.py) | 本地 GPU/CPU Meta `ESM-2` 伪对数似然（$\Delta\text{LL}$）零样本突变演化适应度打分 |
 | **`peptide-biophysics-gate`** | [`peptide-biophysics-gate/scripts/screen_peptides.py`](skills/native/peptide-biophysics-gate/scripts/screen_peptides.py) | 零依赖 CPU 净电荷、Eisenberg 两亲疏水矩、胰/糜蛋白酶切位点与溶血风险快筛 |
@@ -151,12 +151,12 @@ PepPilot 内置 **25 个统一标准 `SKILL.md` 模块**（源码与 Wheel 安�
 - **Tier 3 社区精选设计 SOP（`skills/community/adaptyvbio/`）**：来自 [`adaptyvbio/protein-design-skills`](https://github.com/adaptyvbio/protein-design-skills) (MIT) 的 10 套蛋白质/多肽设计标准规程（`protein-qc`、`binder-design`、`boltzgen`、`bindcraft`、`chai`、`ligandmpnn`、`proteinmpnn`、`rfdiffusion`、`ipsae`、`cell-free-expression`）。
 
 <details>
-<summary><b>点击展开：14 个哈希锁定原子级引擎、25 个 MCP 工具与 12 大公开多肽数据库防混用清单</b></summary>
+<summary><b>点击展开：14 个原子级计算引擎、25 个 MCP 工具与 12 大公开多肽数据库防混用清单</b></summary>
 
-#### A. 14 个源码哈希锁定原子级计算引擎（`peppilot catalog`）
+#### A. 14 个版本锁定的原子级计算引擎（`peppilot catalog`）
 - **拓扑与三维构象**：`build_crosslinked_peptide_topology` (RDKit)、`generate_rdkit_conformer_ensemble` (ETKDGv3)、`generate_boltz_conformer_ensemble` (Boltz-2)、`predict_cyclic_peptide_structure` (Boltz-2)。
 - **半经验量化、聚类与透膜**：`optimize_conformer_ensemble_with_xtb` (GFN2-xTB ALPB)、`validate_cluster_select_conformers`、`export_structure_ensemble`、`predict_cyclic_peptide_permeability` (CPMP)。
-- **受体、盲对接、RESP 力场与分段 MD**：`prepare_receptor`、`detect_pockets` (P2Rank)、`diffdock_screen` (DiffDock)、`parameterize_tbmb_scaffold` (AmberTools RESP `MSU/TMB`)、`relax_complexes` (OpenMM `ff14SB`)、`vina_refine` (AutoDock Vina) 及准入受控的 `tbmb_md_production`（3 复本分段哈希核验 NPT MD）。
+- **受体、盲对接、RESP 力场与分段 MD**：`prepare_receptor`、`detect_pockets` (P2Rank)、`diffdock_screen` (DiffDock)、`parameterize_tbmb_scaffold` (AmberTools RESP `MSU/TMB`)、`relax_complexes` (OpenMM `ff14SB`)、`vina_refine` (AutoDock Vina) 及准入受控的 `tbmb_md_production`（3 复本分段可续跑 NPT MD）。
 
 #### B. 25 个 MCP `2025-11-25` 智能体工具（`peppilot-mcp`）
 - **正向编译与逆向拆解**：`peppilot_compile_notation`, `peppilot_reverse_decompose_smiles`, `peppilot_score_developability`
@@ -173,7 +173,7 @@ PepPilot 内置 **25 个统一标准 `SKILL.md` 模块**（源码与 Wheel 安�
 
 ## 5 分钟扩展新技能与参与开放共建
 
-- **零侵入新增多肽技能**：在 `skills/native/` 或 `skills/adapters/` 下新建 `SKILL.md` + `scripts/run.py`（支持 `--describe` 与 JSON `stdin`），`PepPilotAgent` 与 Codex CLI 自动发现并在 `ProcessScope` 沙箱中生成 SHA-256 谱系回执。
+- **零侵入新增多肽技能**：在 `skills/native/` 或 `skills/adapters/` 下新建 `SKILL.md` + `scripts/run.py`（支持 `--describe` 与 JSON `stdin`），`PepPilotAgent` 与 Codex CLI 自动发现并在 `ProcessScope` 沙箱中自动记录可追溯执行谱系。
 - **扩展新型非天然单体或交联剂**：在 [`src/peppilot/chemistry/notation.py`](src/peppilot/chemistry/notation.py) 的 `NNAA_MONOMERS` 或 `CROSSLINK_COMPONENTS` 中添加 SMILES 模板即可打通编译、MCTS 搜索与 RDKit 拓扑门控。
 - **认领开放研究悬赏（[`CONTRIBUTING.md`](CONTRIBUTING.md)）**：诚邀多肽计算与 AI4Science 研究者参与共建（实质贡献者可共同署名后续技术报告），重点方向包括 GPU `Boltz-2 + OpenMM` 柔性诱导契合、三维物理打分 MCTS、全碳订书肽 RESP 参数包及等预算多靶点评测基准。
 
