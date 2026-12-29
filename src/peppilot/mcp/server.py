@@ -528,6 +528,107 @@ class PepPilotMCPServer:
                     "additionalProperties": False,
                 },
             },
+            {
+                "name": "peppilot_protein_fold_energy",
+                "description": (
+                    "Macromolecule/peptide structure prediction, MSA & energy suite: run `alphafold2` (local ColabFold), "
+                    "`esmfold`, `omegafold`, `mmseqs2`, local OpenMM `amber_relax` / `amber_energy`, or `evoef2`."
+                ),
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "action": {"type": "string", "enum": ["alphafold2", "esmfold", "omegafold", "mmseqs2", "amber_relax", "amber_energy", "evoef2"]},
+                        "sequence": {"type": "string"},
+                        "msa_mode": {"type": "string", "enum": ["mmseqs2_uniref_env", "single_sequence"], "default": "mmseqs2_uniref_env"},
+                        "pdb_content": {"type": "string"},
+                        "structure_pdb_url": {"type": "string"},
+                        "mode": {"type": "string"},
+                        "binding_chain_groups": {"type": "string", "default": ""},
+                        "max_iterations": {"type": "integer", "default": 200},
+                        "output_pdb_path": {"type": "string"},
+                    },
+                    "required": ["action"],
+                    "additionalProperties": False,
+                },
+            },
+            {
+                "name": "peppilot_protein_properties",
+                "description": (
+                    "ESM-2 evolutionary mutation scoring (`esm2_mutations`, `esm2_matrix` with epistasis delta, `esm2_contacts`, `esm2_embeddings`) "
+                    "and protein developability predictors (`netsolp`, `pptstab`, `deeptp`, `ephod`, `saprot`)."
+                ),
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": ["esm2_mutations", "esm2_matrix", "esm2_contacts", "esm2_embeddings", "netsolp", "pptstab", "deeptp", "ephod", "saprot"],
+                        },
+                        "sequence": {"type": "string"},
+                        "sequence_id": {"type": "string", "default": "query"},
+                        "mutations": {"type": ["array", "string"]},
+                        "candidates": {"type": "array", "items": {"type": "object"}},
+                        "model_name": {"type": "string", "default": "esm2_t6_8M_UR50D"},
+                        "top_k": {"type": "integer", "default": 20},
+                        "structure_url": {"type": "string"},
+                        "mode": {"type": "string", "default": "Thermostability"},
+                    },
+                    "required": ["action"],
+                    "additionalProperties": False,
+                },
+            },
+            {
+                "name": "peppilot_pdb_binding_site",
+                "description": (
+                    "Target structure & sequence utilities: `fetch_pdb`, `fetch_uniprot`, `extract_fasta`, `parse_chains`, "
+                    "`identify_binding_sites` (ligand-adjacent pocket residues), and `find_nearby_residues` (around anchor residue)."
+                ),
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "action": {"type": "string", "enum": ["fetch_pdb", "fetch_uniprot", "extract_fasta", "parse_chains", "identify_binding_sites", "find_nearby_residues"]},
+                        "pdb_id": {"type": "string"},
+                        "uniprot_id": {"type": "string"},
+                        "fasta_content": {"type": "string"},
+                        "pdb_content": {"type": "string"},
+                        "chain_id": {"type": "string"},
+                        "center_residue_id": {"type": "integer"},
+                        "ligand_resname": {"type": "string"},
+                        "radius_angstrom": {"type": "number", "default": 5.0},
+                        "include_content": {"type": "boolean", "default": False},
+                    },
+                    "required": ["action"],
+                    "additionalProperties": False,
+                },
+            },
+            {
+                "name": "peppilot_small_molecule_chem",
+                "description": (
+                    "Small-molecule, linker, warhead & peptidomimetic cheminformatics: RDKit `properties` (Ro5/Veber/bRo5/QED), "
+                    "`similarity` (Morgan/MACCS Tanimoto), `substructure` (SMARTS), `conformer_3d` (ETKDGv3+MMFF94s), `admet_screen` (PAINS/bRo5), "
+                    "and `interactions` (protein-ligand contacts)."
+                ),
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "action": {"type": "string", "enum": ["properties", "similarity", "substructure", "conformer_3d", "admet_screen", "interactions"]},
+                        "smiles": {"type": "string"},
+                        "query_smiles": {"type": "string"},
+                        "candidate_smiles": {"type": ["string", "array"]},
+                        "smiles_list": {"type": ["string", "array"]},
+                        "smarts_pattern": {"type": "string"},
+                        "fingerprint": {"type": "string", "enum": ["morgan", "maccs"], "default": "morgan"},
+                        "threshold": {"type": "number", "default": 0.0},
+                        "filters": {"type": ["string", "array"], "default": "bro5,pains"},
+                        "output_format": {"type": "string", "enum": ["sdf", "pdb"], "default": "sdf"},
+                        "pdb_content": {"type": "string"},
+                        "ligand_resname": {"type": "string"},
+                        "cutoff_angstrom": {"type": "number", "default": 4.0},
+                    },
+                    "required": ["action"],
+                    "additionalProperties": False,
+                },
+            },
         ]
 
     def call_tool(self, name: str, args: dict[str, Any]) -> dict[str, Any]:
@@ -900,6 +1001,118 @@ class PepPilotMCPServer:
                 optimize_pose=bool(args.get("optimize_pose", True)),
                 seed=int(args.get("seed", 42)),
             )
+
+        if name == "peppilot_protein_fold_energy":
+            from ..protein import (
+                compute_structure_energy,
+                evoef2_calculate_energy,
+                mmseqs2_generate_msa,
+                omegafold_predict_structure,
+                predict_structure_esmfold,
+                relax_structure_amber,
+                run_local_alphafold2,
+            )
+
+            act = str(args["action"]).lower()
+            if act == "alphafold2":
+                return run_local_alphafold2(args["sequence"], msa_mode=args.get("msa_mode", "mmseqs2_uniref_env"))
+            if act == "esmfold":
+                return predict_structure_esmfold(args["sequence"], output_pdb_path=args.get("output_pdb_path"))
+            if act == "omegafold":
+                return omegafold_predict_structure(args["sequence"])
+            if act == "mmseqs2":
+                return mmseqs2_generate_msa(args["sequence"], mode=args.get("mode") or "unpaired")
+            if act == "amber_relax":
+                return relax_structure_amber(args["pdb_content"], max_iterations=int(args.get("max_iterations", 200)), output_pdb_path=args.get("output_pdb_path"))
+            if act == "amber_energy":
+                return compute_structure_energy(args["pdb_content"])
+            if act == "evoef2":
+                return evoef2_calculate_energy(args["structure_pdb_url"], mode=args.get("mode") or "Stability", binding_chain_groups=args.get("binding_chain_groups", ""))
+            raise ValueError(f"Unsupported peppilot_protein_fold_energy action: {act}")
+
+        if name == "peppilot_protein_properties":
+            from ..protein import (
+                deeptp_predict_protein_properties,
+                ephod_predict_optimal_ph,
+                evaluate_mutation_matrix_with_esm2,
+                evaluate_mutations_with_esm2,
+                extract_protein_embeddings_with_esm2,
+                netsolp_predict_solubility,
+                pptstab_predict_tm,
+                predict_protein_contacts_with_esm2,
+                saprot_predict_function,
+            )
+
+            act = str(args["action"]).lower()
+            if act == "esm2_mutations":
+                return evaluate_mutations_with_esm2(args["sequence"], args["mutations"], model_name=args.get("model_name", "esm2_t6_8M_UR50D"))
+            if act == "esm2_matrix":
+                return evaluate_mutation_matrix_with_esm2(args["candidates"], model_name=args.get("model_name", "esm2_t6_8M_UR50D"))
+            if act == "esm2_contacts":
+                return predict_protein_contacts_with_esm2(args["sequence"], top_k=int(args.get("top_k", 20)), model_name=args.get("model_name", "esm2_t6_8M_UR50D"))
+            if act == "esm2_embeddings":
+                return extract_protein_embeddings_with_esm2(args["sequence"], model_name=args.get("model_name", "esm2_t6_8M_UR50D"))
+            if act == "netsolp":
+                return netsolp_predict_solubility(args.get("sequence_id", "query"), args["sequence"])
+            if act == "pptstab":
+                return pptstab_predict_tm(args.get("sequence_id", "query"), args["sequence"])
+            if act == "deeptp":
+                return deeptp_predict_protein_properties(args.get("sequence_id", "query"), args["sequence"])
+            if act == "ephod":
+                return ephod_predict_optimal_ph(args.get("sequence_id", "query"), args["sequence"])
+            if act == "saprot":
+                return saprot_predict_function(args["structure_url"], mode=args.get("mode", "Thermostability"), sequence=args.get("sequence", ""))
+            raise ValueError(f"Unsupported peppilot_protein_properties action: {act}")
+
+        if name == "peppilot_pdb_binding_site":
+            from ..protein import (
+                extract_sequence_from_fasta,
+                fetch_pdb_structure,
+                fetch_sequence_by_uniprot_id,
+                find_binding_site_residues,
+                identify_binding_sites,
+                parse_pdb_chains,
+            )
+
+            act = str(args["action"]).lower()
+            if act == "fetch_pdb":
+                return fetch_pdb_structure(args["pdb_id"], include_content=bool(args.get("include_content", False)))
+            if act == "fetch_uniprot":
+                return fetch_sequence_by_uniprot_id(args["uniprot_id"])
+            if act == "extract_fasta":
+                return extract_sequence_from_fasta(args["fasta_content"])
+            if act == "parse_chains":
+                return parse_pdb_chains(args["pdb_content"], chain_id=args.get("chain_id"))
+            if act == "identify_binding_sites":
+                return identify_binding_sites(args["pdb_content"], radius_angstrom=float(args.get("radius_angstrom", 5.0)), ligand_resname=args.get("ligand_resname"))
+            if act == "find_nearby_residues":
+                return find_binding_site_residues(args["pdb_content"], chain_id=args["chain_id"], center_residue_id=int(args["center_residue_id"]), radius_angstrom=float(args.get("radius_angstrom", 5.0)))
+            raise ValueError(f"Unsupported peppilot_pdb_binding_site action: {act}")
+
+        if name == "peppilot_small_molecule_chem":
+            from ..chemistry.small_molecule import (
+                analyze_protein_ligand_interactions,
+                compute_molecular_properties,
+                compute_molecular_similarity,
+                generate_3d_conformation,
+                predict_admet_properties,
+                search_substructure,
+            )
+
+            act = str(args["action"]).lower()
+            if act == "properties":
+                return compute_molecular_properties(args["smiles"])
+            if act == "similarity":
+                return compute_molecular_similarity(args["query_smiles"], args["candidate_smiles"], fingerprint=args.get("fingerprint", "morgan"), threshold=float(args.get("threshold", 0.0)))
+            if act == "substructure":
+                return search_substructure(args["smiles_list"], args["smarts_pattern"])
+            if act == "conformer_3d":
+                return generate_3d_conformation(args["smiles"], output_format=args.get("output_format", "sdf"))
+            if act == "admet_screen":
+                return predict_admet_properties(list(args["smiles_list"]) if isinstance(args["smiles_list"], list) else [args["smiles_list"]], filters=args.get("filters", "bro5,pains"))
+            if act == "interactions":
+                return analyze_protein_ligand_interactions(args["pdb_content"], ligand_resname=args.get("ligand_resname"), cutoff_angstrom=float(args.get("cutoff_angstrom", 4.0)))
+            raise ValueError(f"Unsupported peppilot_small_molecule_chem action: {act}")
 
         raise KeyError(f"Unknown MCP tool: {name}")
 

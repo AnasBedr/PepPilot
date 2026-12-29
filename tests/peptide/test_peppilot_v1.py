@@ -300,7 +300,7 @@ def test_mcp_server_jsonrpc_surface():
     init = srv.handle_rpc({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-11-25"}})
     assert init["result"]["protocolVersion"] == "2025-11-25"
     tlist = srv.handle_rpc({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
-    assert len(tlist["result"]["tools"]) == 25
+    assert len(tlist["result"]["tools"]) == 29
     cat_call = srv.handle_rpc({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "peppilot_catalog_domain_tools", "arguments": {}}})
     assert cat_call["result"]["isError"] is False
     assert cat_call["result"]["structuredContent"]["tool_count"] == 14
@@ -374,7 +374,7 @@ def test_open_source_ecosystem_integrations_and_all_heavy_cli_skills():
     # 6. Verify all 12 executable Heavy-CLI skills support `--describe` cleanly
     srv = PepPilotMCPServer(repo_root=REPO_ROOT)
     heavy_skills = [s for s in srv.skills.list_skills() if s.get("entrypoint")]
-    assert len(heavy_skills) == 15
+    assert len(heavy_skills) == 19
     for sk in heavy_skills:
         res = srv.handle_rpc(
             {

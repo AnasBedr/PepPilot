@@ -43,7 +43,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - name: "1. Minimal Base Wheel Install (Zero Optional 3D/RDKit + Full 25/15 Skill Assertions)"
+      - name: "1. Minimal Base Wheel Install (Zero Optional 3D/RDKit + Full 29/19 Skill Assertions)"
         run: |
           python -m venv /tmp/min_venv
           /tmp/min_venv/bin/pip install --upgrade pip
@@ -56,8 +56,8 @@ jobs:
           assert doc["install_mode"] == "wheel_package", doc
           assert doc["agents_md_present"] is True, doc
           assert doc["registered_domain_tools"] == 14, doc
-          assert doc["mounted_skills_total"] == 25, f"Expected 25 wheel skills, got {doc['mounted_skills_total']}"
-          assert doc["executable_heavy_cli_skills"] == 15, f"Expected 15 executable wheel skills, got {doc['executable_heavy_cli_skills']}"
+          assert doc["mounted_skills_total"] == 29, f"Expected 25 wheel skills, got {doc['mounted_skills_total']}"
+          assert doc["executable_heavy_cli_skills"] == 19, f"Expected 15 executable wheel skills, got {doc['executable_heavy_cli_skills']}"
           PY
           /tmp/min_venv/bin/peppilot dbs
           /tmp/min_venv/bin/peppilot synthesis "ac-G-M-A-R-M-K-V-M-nh2@TBMB(2,5,8)"
@@ -74,7 +74,7 @@ jobs:
           ws = Path("/tmp/wheel_mcp_test")
           srv = PepPilotMCPServer(repo_root=Path("/tmp"), workspace_dir=ws)
           skills_res = srv.call_tool("peppilot_search_skills", {"limit": 30})
-          assert skills_res["total_mounted"] == 25, skills_res
+          assert skills_res["total_mounted"] == 29, skills_res
           run_res = srv.call_tool("peppilot_run_skill", {"skill_id": "biln-helm-compiler", "stdin_json": {"notation": "ac-G-M-A-R-M-K-V-M-nh2@TBMB(2,5,8)"}})
           assert run_res["ok"] is True and run_res["result"]["rdkit_verified"] is True, run_res
 

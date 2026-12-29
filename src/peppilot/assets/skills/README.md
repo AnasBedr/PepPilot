@@ -30,3 +30,10 @@ PepPilot enforces **one single, transparent skill standard** with **honest three
 
 ## How to Contribute a New Skill (5 Minutes)
 Create `skills/native/<your-skill>/` (or `skills/adapters/<your-skill>/`) with `SKILL.md` and `scripts/run.py` supporting `--describe` and JSON `stdin`. `SkillRegistry` auto-discovers it immediately—no static JSON registry edits required.
+
+
+### Newly Restored Upstream/Downstream Peptide-Bridge Native Skills (`+4`)
+- `protein-folding-and-energy`: Local AlphaFold2 (ColabFold), ESMFold, OmegaFold, MMseqs2 MSA, OpenMM AMBER14 relaxation & EvoEF2.
+- `protein-developability-predictors`: ESM-2 mutation/epistasis matrix, contacts, embeddings, NetSolP, PPTStab, DeepTP, EpHod, SaProt.
+- `pdb-binding-site-analyzer`: RCSB PDB / UniProt retrieval, chain sequence extraction, ligand-pocket & anchor-residue binding sites.
+- `peptidomimetic-cheminformatics`: RDKit Ro5/Veber/bRo5/QED, Morgan/MACCS Tanimoto, SMARTS warhead search, 3D conformers, PAINS/ADMET & protein-ligand interactions.

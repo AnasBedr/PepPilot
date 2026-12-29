@@ -15,7 +15,7 @@ def test_mcp_initialize_and_all_25_tool_schemas(tmp_path: Path):
 
     list_res = srv.handle_rpc({"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}})
     tools = list_res["result"]["tools"]
-    assert len(tools) == 25
+    assert len(tools) == 29
     names = {t["name"] for t in tools}
     assert "peppilot_build_pocket_macrocycle" in names
     assert "peppilot_compile_notation" in names

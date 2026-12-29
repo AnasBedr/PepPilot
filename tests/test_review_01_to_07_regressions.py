@@ -284,7 +284,7 @@ assert rep['packages']['rdkit'] is None
 assert rep['registered_domain_tools'] == 14
 srv = PepPilotMCPServer(repo_root=Path.cwd())
 tools = srv.handle_rpc({'jsonrpc': '2.0', 'id': 1, 'method': 'tools/list'})['result']['tools']
-assert len(tools) == 25
+assert len(tools) == 29
 comp_no_rd = peppilot.parse_notation('cyclo(G-dA-meL-V-P-F)', verify_rdkit=False)
 assert comp_no_rd.rdkit_verified is False and comp_no_rd.length == 6
 print('MINIMAL_NO_RDKIT_BOOT_OK')
