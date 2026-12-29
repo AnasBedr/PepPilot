@@ -31,6 +31,41 @@ from .jobs.broker import Broker
 from .jobs.catalog import catalog as domain_catalog
 
 
+def _resolve_default_skill_roots(repo_root: Path) -> list[Path]:
+    """Locate the 3-tier skill directories from source checkout first, falling back to packaged wheel assets."""
+    tiers = [
+        ("skills", "native"),
+        ("skills", "adapters"),
+        ("skills", "community", "adaptyvbio"),
+    ]
+    repo_dirs = [repo_root.joinpath(*parts) for parts in tiers]
+    try:
+        if all(p.is_dir() for p in repo_dirs):
+            return repo_dirs
+    except OSError:
+        pass
+    pkg_assets = Path(__file__).resolve().parent
+    if pkg_assets.name in {"mcp", "agent", "bus"}:
+        pkg_root = Path(__file__).resolve().parents[1] if pkg_assets.name in {"mcp", "agent"} else Path(__file__).resolve().parents[2]
+    else:
+        pkg_root = pkg_assets
+    wheel_dirs = [pkg_root.joinpath("assets", *parts) for parts in tiers]
+    out: list[Path] = []
+    for r_dir, w_dir in zip(repo_dirs, wheel_dirs):
+        try:
+            if r_dir.is_dir():
+                out.append(r_dir)
+                continue
+        except OSError:
+            pass
+        try:
+            if w_dir.is_dir():
+                out.append(w_dir)
+        except OSError:
+            pass
+    return out
+
+
 def _doctor_report(repo_root: Path) -> dict[str, Any]:
     pkgs = {}
     for pkg, mod_name in [
@@ -70,23 +105,21 @@ def _doctor_report(repo_root: Path) -> dict[str, Any]:
         binaries[b] = found
 
     tools = domain_catalog(repo_root)
-    skills = SkillRegistry(
-        [
-            repo_root / "skills" / "native",
-            repo_root / "skills" / "adapters",
-            repo_root / "skills" / "community" / "adaptyvbio",
-        ]
-    )
+    skills = SkillRegistry(_resolve_default_skill_roots(repo_root))
     all_skills = skills.list_skills()
     exec_skills = [s for s in all_skills if s.get("entrypoint")]
     dbs = list_public_databases()
+    try:
+        is_src = (repo_root / "skills" / "native").is_dir()
+    except OSError:
+        is_src = False
     return {
-        "peppilot_version": "0.3.1",
+        "peppilot_version": "0.3.2",
         "agent_runtimes": ["openai-codex-cli (MCP 2025-11-25)", "peppilot-native-python-agent (any OpenAI-compatible LLM)"],
         "python_executable": sys.executable,
         "python_version": sys.version.split()[0],
         "repo_root": str(repo_root),
-        "install_mode": "source_checkout" if (repo_root / "skills" / "native").is_dir() else "wheel_package",
+        "install_mode": "source_checkout" if is_src else "wheel_package",
         "agents_md_present": (repo_root / "AGENTS.md").is_file() or (Path(__file__).resolve().parent / "assets" / "AGENTS.md").is_file(),
         "registered_domain_tools": len(tools),
         "mounted_skills_total": len(all_skills),

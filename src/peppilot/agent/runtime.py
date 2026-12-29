@@ -32,19 +32,40 @@ def build_flexible_llm_client(
     if env_file:
         load_env_file(env_file, override=False)
 
+    env_api_key_name = os.environ.get("PEPPILOT_LLM_API_KEY_ENV")
     explicit_target = bool(
         base_url
         or model
         or api_key_env
+        or env_api_key_name
         or os.environ.get("PEPPILOT_LLM_BASE_URL")
         or os.environ.get("PEPPILOT_LLM_MODEL")
     )
     if explicit_target:
-        is_local_url = bool(base_url and ("localhost" in base_url or "127.0.0.1" in base_url))
-        if api_key_env:
-            resolved_env = api_key_env
+        from urllib.parse import urlparse
+
+        # 1. Resolve candidate base URL first so CLI `base_url` and `PEPPILOT_LLM_BASE_URL` behave identically!
+        candidate_url = (base_url or os.environ.get("PEPPILOT_LLM_BASE_URL") or "").strip()
+        host = (urlparse(candidate_url).hostname or "").lower() if candidate_url else ""
+        is_local_url = bool(
+            host in {"localhost", "127.0.0.1", "0.0.0.0", "::1"}
+            or host.endswith(".local")
+            or any(tok in candidate_url.lower() for tok in ("localhost", "127.0.0.1", "[::1]", "0.0.0.0"))
+        )
+
+        # 2. Select credential variable strictly AFTER resolving the endpoint address
+        eff_key_env = (api_key_env or env_api_key_name or "").strip()
+        if eff_key_env:
+            resolved_env = eff_key_env
         elif is_local_url:
             resolved_env = "PEPPILOT_LOCAL_LLM_KEY"
+        elif "volces.com" in host:
+            resolved_env = "HUOSHYAN_API_KEY"
+        elif "deepseek.com" in host:
+            resolved_env = "DEEPSEEK_API_KEY"
+        elif candidate_url:
+            # Explicit custom non-local URL without provider match defaults cleanly to PEPPILOT_LLM_API_KEY or OPENAI_API_KEY
+            resolved_env = "PEPPILOT_LLM_API_KEY" if os.environ.get("PEPPILOT_LLM_API_KEY") else "OPENAI_API_KEY"
         elif os.environ.get("HUOSHYAN_API_KEY") and not os.environ.get("OPENAI_API_KEY"):
             resolved_env = "HUOSHYAN_API_KEY"
         elif os.environ.get("DEEPSEEK_API_KEY") and not os.environ.get("OPENAI_API_KEY"):
@@ -53,22 +74,21 @@ def build_flexible_llm_client(
             resolved_env = "OPENAI_API_KEY"
 
         resolved_url = (
-            base_url
-            or os.environ.get("PEPPILOT_LLM_BASE_URL")
+            candidate_url
             or ("https://ark.cn-beijing.volces.com/api/v3" if resolved_env == "HUOSHYAN_API_KEY" else None)
             or ("https://api.deepseek.com/v1" if resolved_env == "DEEPSEEK_API_KEY" else None)
             or "https://api.openai.com/v1"
         )
         resolved_model = model or os.environ.get("PEPPILOT_LLM_MODEL") or "deepseek-chat"
         eff_temp = 1.0 if any(t in resolved_model.lower() for t in ("kimi-k3", "kimi-k2.5", "reasoner")) else temperature
-        if ("localhost" in resolved_url or "127.0.0.1" in resolved_url) and not os.environ.get(resolved_env):
+        if is_local_url and not os.environ.get(resolved_env):
             os.environ.setdefault(resolved_env, "EMPTY_LOCAL_KEY")
 
         cfg = LLMConfig(
             base_url=resolved_url,
             model=resolved_model,
             api_key_env=resolved_env,
-            provider_name="local_openai_compatible" if ("localhost" in resolved_url or "127.0.0.1" in resolved_url) else "custom_openai_compatible",
+            provider_name="local_openai_compatible" if is_local_url else "custom_openai_compatible",
             temperature=eff_temp,
             timeout_s=360.0,
             max_retries=3,

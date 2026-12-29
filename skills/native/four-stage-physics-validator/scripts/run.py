@@ -2,7 +2,7 @@
 import argparse, json, sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[4] / "src"
-if str(ROOT) not in sys.path: sys.path.insert(0, str(ROOT))
+if ROOT.is_dir() and str(ROOT) not in sys.path: sys.path.insert(0, str(ROOT))
 from peppilot.jobs.contracts import artifact_reference
 from peppilot.validators.suite import VALIDATOR_REGISTRY, resolve_validator
 

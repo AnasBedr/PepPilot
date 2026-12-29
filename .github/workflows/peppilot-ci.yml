@@ -22,8 +22,16 @@ jobs:
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -e ".[peptide,dev]"
       - run: pytest tests/ -v
-      - run: python examples/quickstart_pipeline.py
-      - run: python examples/recompute_ablation_table.py
+      - name: "Verify Quickstart 3D Conformer Gate & Table Recomputation"
+        run: |
+          python - <<'PY'
+          import json, subprocess, sys
+          out = json.loads(subprocess.check_output([sys.executable, "examples/quickstart_pipeline.py"], text=True))
+          print(json.dumps(out, indent=2))
+          assert out["step3_3d_lariat_macrocycle"]["conformer_geometry_passed"] is True
+          assert out["step3_3d_lariat_macrocycle"]["negative_control_2d_rejected_as"] == "missing_3d_coordinates"
+          PY
+          python examples/recompute_ablation_table.py
 
   isolated-wheel-and-minimal-no-rdkit:
     name: "Cold-Start Wheel & No-RDKit Minimal Install"
@@ -35,18 +43,42 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - name: "1. Minimal Base Install (Zero Optional 3D/RDKit Dependencies)"
+      - name: "1. Minimal Base Wheel Install (Zero Optional 3D/RDKit + Full 25/15 Skill Assertions)"
         run: |
           python -m venv /tmp/min_venv
           /tmp/min_venv/bin/pip install --upgrade pip
           /tmp/min_venv/bin/pip install .
           cd /tmp
-          /tmp/min_venv/bin/peppilot doctor
+          /tmp/min_venv/bin/python - <<'PY'
+          import json, subprocess
+          doc = json.loads(subprocess.check_output(["/tmp/min_venv/bin/peppilot", "doctor"], text=True))
+          print(json.dumps(doc, indent=2))
+          assert doc["install_mode"] == "wheel_package", doc
+          assert doc["agents_md_present"] is True, doc
+          assert doc["registered_domain_tools"] == 14, doc
+          assert doc["mounted_skills_total"] == 25, f"Expected 25 wheel skills, got {doc['mounted_skills_total']}"
+          assert doc["executable_heavy_cli_skills"] == 15, f"Expected 15 executable wheel skills, got {doc['executable_heavy_cli_skills']}"
+          PY
           /tmp/min_venv/bin/peppilot dbs
           /tmp/min_venv/bin/peppilot synthesis "ac-G-M-A-R-M-K-V-M-nh2@TBMB(2,5,8)"
-      - name: "2. Non-Editable Wheel Install + Full Chemistry Verification Outside Repo"
+      - name: "2. Non-Editable Wheel Install + 3D Chemistry & Skill Subprocess Execution Outside Repo"
         run: |
           /tmp/min_venv/bin/pip install ".[peptide]"
           cd /tmp
           /tmp/min_venv/bin/peppilot compile "clac-W-dF-E-Q-Y-D-C-T-W-D-S@thioether(1,7)" --developability
-          /tmp/min_venv/bin/python "$GITHUB_WORKSPACE/examples/quickstart_pipeline.py"
+          /tmp/min_venv/bin/python - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          from peppilot.mcp.server import PepPilotMCPServer
+
+          ws = Path("/tmp/wheel_mcp_test")
+          srv = PepPilotMCPServer(repo_root=Path("/tmp"), workspace_dir=ws)
+          skills_res = srv.call_tool("peppilot_search_skills", {"limit": 30})
+          assert skills_res["total_mounted"] == 25, skills_res
+          run_res = srv.call_tool("peppilot_run_skill", {"skill_id": "biln-helm-compiler", "stdin_json": {"notation": "ac-G-M-A-R-M-K-V-M-nh2@TBMB(2,5,8)"}})
+          assert run_res["ok"] is True and run_res["result"]["rdkit_verified"] is True, run_res
+
+          qs = json.loads(subprocess.check_output(["/tmp/min_venv/bin/python", os.path.join(os.environ["GITHUB_WORKSPACE"], "examples/quickstart_pipeline.py")], text=True))
+          assert qs["step3_3d_lariat_macrocycle"]["conformer_geometry_passed"] is True, qs
+          print("ISOLATED_WHEEL_25_SKILLS_AND_3D_QUICKSTART_VERIFIED")
+          PY

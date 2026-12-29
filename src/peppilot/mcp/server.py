@@ -100,18 +100,31 @@ class PepPilotMCPServer:
         job_root: str | Path | None = None,
         workspace_dir: str | Path | None = None,
     ) -> None:
+        from ..cli import _resolve_default_skill_roots
+
         self.repo_root = Path(repo_root or Path(__file__).resolve().parents[3]).resolve()
-        default_skills = [
-            self.repo_root / "skills" / "native",
-            self.repo_root / "skills" / "adapters",
-            self.repo_root / "skills" / "community" / "adaptyvbio",
-        ]
-        self.skills = SkillRegistry([str(p) for p in (skill_roots or default_skills) if Path(p).exists()])
-        self.workspace_dir = Path(workspace_dir or os.environ.get("PEPPILOT_WORKSPACE") or (self.repo_root / ".peppilot_workspace")).resolve()
+        resolved_roots = [Path(p) for p in skill_roots] if skill_roots else _resolve_default_skill_roots(self.repo_root)
+        valid_roots: list[str] = []
+        for p in resolved_roots:
+            try:
+                if p.is_dir():
+                    valid_roots.append(str(p))
+            except OSError:
+                pass
+        self.skills = SkillRegistry(valid_roots)
+        default_ws = (self.repo_root / ".peppilot_workspace") if (self.repo_root / "pyproject.toml").is_file() else (Path.cwd() / ".peppilot_workspace")
+        self.workspace_dir = Path(workspace_dir or os.environ.get("PEPPILOT_WORKSPACE") or default_ws).resolve()
         self.workspace_dir.mkdir(parents=True, exist_ok=True)
         self.journal = ScientificJournal(self.workspace_dir / "mcp_journal.jsonl", run_id="peppilot-mcp")
-        self.lineage = LineageGraph(experiment_id="peppilot-mcp")
+        self.lineage_path = self.workspace_dir / "mcp_lineage.json"
+        self.lineage = LineageGraph.load(self.lineage_path) if self.lineage_path.is_file() else LineageGraph(experiment_id="peppilot-mcp")
+        self.epistemic_path = self.workspace_dir / "epistemic_state.json"
         self.epistemic = EpistemicEngine(journal=self.journal, lineage=self.lineage)
+        if self.epistemic_path.is_file():
+            try:
+                self.epistemic.load(self.epistemic_path)
+            except Exception:
+                pass
         self.memory_path = self.workspace_dir / "causal_memory.json"
         self.memory = CausalFourLayerMemory(journal=self.journal, lineage=self.lineage, epistemic=self.epistemic)
         if self.memory_path.is_file():
@@ -181,6 +194,9 @@ class PepPilotMCPServer:
                         "min_log_pe": {"type": "number", "default": -6.0},
                         "require_n_methyl": {"type": "boolean", "default": False},
                         "require_d_aa": {"type": "boolean", "default": False},
+                        "require_cyclic": {"type": "boolean", "default": False},
+                        "include_bioactivities": {"type": "boolean", "default": True},
+                        "include_bundled_examples": {"type": "boolean", "default": False},
                         "limit": {"type": "integer", "default": 10},
                     },
                     "required": ["database"],
@@ -347,18 +363,27 @@ class PepPilotMCPServer:
             },
             {
                 "name": "peppilot_epistemic_claim",
-                "description": "Manage falsifiable scientific claims (`register`, `ingest_evidence`, `rollback`, `summary`) with Anytime-Valid Tobit sequential e-values, Shiryaev-Roberts falsification, and dependency-directed ATMS rollback.",
+                "description": "Manage falsifiable scientific claims (`register`, `register_claim`, `ingest_evidence`, `rollback`, `summary`) with Anytime-Valid Tobit sequential e-values, Shiryaev-Roberts falsification, and persistent cross-session ATMS rollback.",
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "action": {"type": "string", "enum": ["register", "ingest_evidence", "rollback", "summary"]},
+                        "action": {"type": "string", "enum": ["register", "register_claim", "ingest_evidence", "rollback", "summary"]},
                         "claim_id": {"type": "string"},
                         "statement": {"type": "string"},
                         "metric": {"type": "string", "default": "effect"},
+                        "direction": {"type": "string", "enum": ["greater_than", "less_than"], "default": "greater_than"},
+                        "null_threshold": {"type": "number", "default": 0.0},
+                        "alt_effect_size": {"type": "number", "default": 0.5},
+                        "alpha": {"type": "number", "default": 0.05},
                         "domain_scope": {"type": "object"},
                         "round_id": {"type": "string"},
+                        "candidate_id": {"type": "string"},
+                        "replicate_id": {"type": "string", "description": "Biological or computational replicate identifier (e.g. 'rep_1', 'rep_2') to distinguish independent replicates from network retry replays."},
+                        "evidence_id": {"type": "string"},
+                        "source_receipt_sha256": {"type": "string"},
                         "effect_value": {"type": "number"},
-                        "censor_flag": {"type": "string", "enum": ["left", "right"]},
+                        "obs_std": {"type": "number"},
+                        "censor_flag": {"type": ["string", "null"], "enum": ["left", "right", None]},
                     },
                     "required": ["action"],
                     "additionalProperties": False,
@@ -375,6 +400,7 @@ class PepPilotMCPServer:
                             "enum": ["summary", "record_note", "flush_working", "record_episode", "evaluate_experience", "query_reusable"],
                         },
                         "note": {"type": "string"},
+                        "tuple_id": {"type": "string"},
                         "experience_id": {"type": "string"},
                         "round_index": {"type": "integer"},
                         "logged_propensity": {"type": "number"},
@@ -669,17 +695,22 @@ class PepPilotMCPServer:
             act = args["action"]
             if act in {"register", "register_claim"}:
                 cid = args["claim_id"]
+                if cid in self.epistemic.claims:
+                    return {"status": "already_registered", "claim": self.epistemic.claims[cid].to_dict()}
                 stmt = args.get("statement", cid)
                 contract = ClaimContract(
                     claim_id=cid,
                     statement=stmt,
                     metric=str(args.get("metric", "effect")),
-                    direction="greater_than",
-                    null_threshold=0.0,
-                    alt_effect_size=0.5,
+                    direction=str(args.get("direction", "greater_than")),
+                    null_threshold=float(args.get("null_threshold", 0.0)),
+                    alt_effect_size=float(args.get("alt_effect_size", 0.5)),
+                    alpha=float(args.get("alpha", 0.05)),
                     scope=dict(args.get("domain_scope") or {}),
                 )
                 node = self.epistemic.register_claim(contract)
+                self.epistemic.save(self.epistemic_path)
+                self.lineage.save(self.lineage_path)
                 return {"status": "registered", "claim": node.to_dict()}
             if act == "ingest_evidence":
                 import hashlib as _hl
@@ -721,18 +752,23 @@ class PepPilotMCPServer:
                             candidate_id=cand_id,
                             metric=metric_name,
                             value=val,
+                            obs_std=float(args["obs_std"]) if args.get("obs_std") is not None else None,
                             censor_flag=c_flag,
                         )
                     ],
                     assumptions={rid},
                 )
                 res = self.epistemic.ingest_evidence(pkt, claim_ids=[args["claim_id"]] if args.get("claim_id") else None)
+                self.epistemic.save(self.epistemic_path)
+                self.lineage.save(self.lineage_path)
                 return {k: v.to_dict() for k, v in res.items()}
             if act == "rollback":
                 rid = str(args.get("round_id", "r1"))
                 out_rb = self.epistemic.invalidate_assumption(rid, reason="contaminated_or_invalidated_round")
+                self.epistemic.save(self.epistemic_path)
                 self.memory.rollback_contaminated_assumption(rid, reason="contaminated_or_invalidated_round")
                 self.memory.save(self.memory_path)
+                self.lineage.save(self.lineage_path)
                 return out_rb
             if act == "summary":
                 return self.epistemic.summary()
@@ -887,7 +923,7 @@ class PepPilotMCPServer:
                 "result": {
                     "protocolVersion": negotiated,
                     "capabilities": {"tools": {"listChanged": False}, "resources": {"listChanged": False}},
-                    "serverInfo": {"name": "peppilot-mcp", "version": "0.3.1"},
+                    "serverInfo": {"name": "peppilot-mcp", "version": "0.3.2"},
                 },
             }
         if method == "tools/list":

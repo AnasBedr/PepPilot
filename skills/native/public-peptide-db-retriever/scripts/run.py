@@ -2,7 +2,7 @@
 import argparse, json, sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[4] / "src"
-if str(ROOT) not in sys.path: sys.path.insert(0, str(ROOT))
+if ROOT.is_dir() and str(ROOT) not in sys.path: sys.path.insert(0, str(ROOT))
 from peppilot.datasets.hub import list_public_databases, query_chembl_peptides, query_cycpeptmpdb, query_dbaasp
 
 def main():

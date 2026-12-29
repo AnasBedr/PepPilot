@@ -660,7 +660,9 @@ class EpistemicEngine:
 
         p = Path(path)
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(json.dumps(self.to_state_dict(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        tmp = p.with_suffix(p.suffix + ".tmp")
+        tmp.write_text(json.dumps(self.to_state_dict(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        tmp.replace(p)
 
     def load(self, path: str | Any) -> None:
         from pathlib import Path

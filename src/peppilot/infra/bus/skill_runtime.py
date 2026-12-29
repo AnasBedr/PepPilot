@@ -205,11 +205,14 @@ class SkillRuntime:
         cmd = [self.python_executable, str(script_path), *args_list]
         env = dict(os.environ)
         env.update(self.env_overrides)
-        # Ensure `peppilot` package is importable inside skill scripts
-        repo_src = str(Path(__file__).resolve().parents[2])
-        repo_root = str(Path(__file__).resolve().parents[3])
+        # Ensure `peppilot` package is importable inside skill scripts (both source checkout & wheel)
+        pkg_parent = Path(__file__).resolve().parents[2]
+        cand_paths = [str(pkg_parent)]
+        maybe_repo = pkg_parent.parent
+        if (maybe_repo / "pyproject.toml").is_file():
+            cand_paths.append(str(maybe_repo))
         prev_pp = env.get("PYTHONPATH", "")
-        env["PYTHONPATH"] = os.pathsep.join([p for p in [repo_src, repo_root, prev_pp] if p])
+        env["PYTHONPATH"] = os.pathsep.join([p for p in [*cand_paths, prev_pp] if p])
 
         eff_timeout = float(timeout_s if timeout_s is not None else self.default_timeout_s)
         work_cwd = str(Path(cwd).resolve()) if cwd is not None else str(manifest.root_dir)

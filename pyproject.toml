@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "peppilot"
-version = "0.3.1"
+version = "0.3.2"
 description = "PepPilot: Physics-gated chemistry, atomistic engines, and swappable-LLM agent toolkit for linear, macrocyclic, and crosslinked bicyclic peptides"
 readme = "README.md"
 license = {file = "LICENSE"}
@@ -44,7 +44,13 @@ where = ["src"]
 include = ["peppilot*"]
 
 [tool.setuptools.package-data]
-"peppilot" = ["assets/*.csv", "assets/*.md"]
+"peppilot" = [
+  "assets/*.csv",
+  "assets/*.md",
+  "assets/skills/**/*",
+  "assets/skills/**/**/*",
+  "assets/skills/**/**/**/*",
+]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
