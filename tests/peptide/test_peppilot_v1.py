@@ -374,7 +374,7 @@ def test_open_source_ecosystem_integrations_and_all_heavy_cli_skills():
     # 6. Verify all 12 executable Heavy-CLI skills support `--describe` cleanly
     srv = PepPilotMCPServer(repo_root=REPO_ROOT)
     heavy_skills = [s for s in srv.skills.list_skills() if s.get("entrypoint")]
-    assert len(heavy_skills) == 13
+    assert len(heavy_skills) == 15
     for sk in heavy_skills:
         res = srv.handle_rpc(
             {

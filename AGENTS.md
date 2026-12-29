@@ -23,7 +23,7 @@ You are operating inside **PepPilot** (`peppilot`), an open-source, evidence-gro
 
 ## Core Workflow Playbook for Codex
 
-1. **Target & Receptor Audit**: Call `peppilot_assess_target_pdb` to inspect experimental PDB chains, missing loops, and cofactors; read `skills/peppilot/de-novo-macrocycle-design/SKILL.md` if generating de novo binders via `peppilot_prepare_boltzgen_spec`.
+1. **Target & Receptor Audit**: Call `peppilot_assess_target_pdb` to inspect experimental PDB chains, missing loops, and cofactors; read `boltzgen-macrocycle-adapter` (`skills/adapters/boltzgen-macrocycle-adapter/SKILL.md`) if generating de novo binders via `peppilot_prepare_boltzgen_spec`.
 2. **Candidate Compilation & Pre-Gate**: Compile candidates with `peppilot_compile_notation` and run `peppilot_score_developability` to audit TPSA, HBD, trypsin/chymotrypsin cleavage sites, and macrocycle permeability window.
-3. **3D Ensemble & Docking / Relaxation**: Read `crosslinked-peptide-structure` and `tbmb-bicyclic-peptide-docking` skills via `peppilot_read_skill`; dispatch controlled jobs via `peppilot_job_submit` and verify outputs with `peppilot_validate_stage`.
+3. **3D Ensemble & Docking / Relaxation**: Run or read `pocket-macrocycle-docking`, `crosslinked-peptide-structure`, and `tbmb-bicyclic-docking` (`skills/native/`) via `peppilot_read_skill` / `peppilot_run_skill`; dispatch controlled jobs via `peppilot_job_submit` and verify outputs with `peppilot_validate_stage`.
 4. **Iterative Multi-Objective Lead Optimization**: Feed multi-round scores/assays (including censored readouts) into `peppilot_propose_pareto_batch` (`CensoredMultiObjectiveGP`) and audit hypothesis martingales / ATMS rollbacks via `peppilot_epistemic_claim` and `peppilot_backtrack_lineage`.

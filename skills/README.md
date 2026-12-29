@@ -4,8 +4,10 @@ PepPilot enforces **one single, transparent skill standard** with **honest three
 
 ## Directory & Maturity Tiers
 
-1. **`skills/native/` — Tier 1: Native Executable Peptide Engines (`8` skills)**
+1. **`skills/native/` — Tier 1: Native Executable Peptide Engines (`10` skills)**
    Self-contained *"Light-Prompt, Heavy-CLI"* skills (`SKILL.md` + `scripts/*.py` supporting `--describe` and JSON `stdin`) backed by substantial local chemistry, physics, or deep-learning computation in `src/peppilot/`:
+   - `tbmb-bicyclic-docking`: 3-arm `TBMB/TATA/DBMB` bicyclic scaffold RESP parameterization & `P2Rank/DiffDock/OpenMM/Vina` docking contract (`src/peppilot/engines/tbmb_*.py`, 515 KB).
+   - `crosslinked-peptide-structure`: Atomistic covalent topology & 3D conformer ensemble builder (`RDKit ETKDGv3` + `Boltz-2` + `GFN2-xTB`, `src/peppilot/engines/_crosslinked_impl/`, 173 KB).
    - `pocket-macrocycle-docking`: 3D thioether/lariat macrocycle construction (`L/D`, `N-Me`, pH 7.4 ionization) + cavity clash-clearing & `ProLIF` pose refinement (`src/peppilot/design/pocket_docking.py`, 35.6 KB).
    - `biln-helm-compiler`: Bidirectional `BILN <-> HELM v2` compiler across 322 `pyPept` monomers & `TBMB/TATA` 3-arm bicycles (`src/peppilot/chemistry/notation.py`, 44.5 KB).
    - `four-stage-physics-validator`: Deterministic `RDKit` chirality, bond-length, trans-amide, clash, and MD stability gates (`src/peppilot/validators/suite.py`, 27.4 KB).

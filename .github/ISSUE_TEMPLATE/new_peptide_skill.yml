@@ -1,0 +1,28 @@
+name: "🧩 Contribute a Peptide Skill (Tier 1 Native or Tier 2 Adapter)"
+description: "Propose or claim a plug-and-play skill under skills/native/ or skills/adapters/"
+title: "[Skill]: "
+labels: ["skill", "good first issue"]
+body:
+  - type: dropdown
+    id: tier
+    attributes:
+      label: Skill Maturity Tier
+      options:
+        - "Tier 1: Native Executable Engine (skills/native/<id>/ — local chemistry/physics/ML calculation)"
+        - "Tier 2: Ecosystem Protocol Adapter (skills/adapters/<id>/ — config/XML/query generator)"
+    validations:
+      required: true
+  - type: input
+    id: skill_id
+    attributes:
+      label: Proposed Skill ID (kebab-case)
+      placeholder: "e.g., dbaasp-hemolysis-classifier or stapled-peptide-compiler"
+    validations:
+      required: true
+  - type: textarea
+    id: spec
+    attributes:
+      label: Inputs, Computation & Validation Plan
+      description: "Describe JSON stdin schema, `--describe` output, dependencies, and deterministic unit tests."
+    validations:
+      required: true

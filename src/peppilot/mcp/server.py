@@ -708,7 +708,7 @@ class PepPilotMCPServer:
                     round_index=1,
                     covariates=[float(x) for x in (args.get("covariates") or [1.0])],
                     treatment=1 if args.get("treated", True) else 0,
-                    propensity=0.5,
+                    logged_propensity=0.5,
                     outcome=float(args.get("outcome", 0.0)),
                     context=dict(args.get("context") or {}),
                     assumptions={rid},
@@ -821,7 +821,7 @@ class PepPilotMCPServer:
                 "result": {
                     "protocolVersion": negotiated,
                     "capabilities": {"tools": {"listChanged": False}, "resources": {"listChanged": False}},
-                    "serverInfo": {"name": "peppilot-mcp", "version": "0.2.0"},
+                    "serverInfo": {"name": "peppilot-mcp", "version": "0.3.0"},
                 },
             }
         if method == "tools/list":

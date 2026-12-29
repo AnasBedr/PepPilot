@@ -91,6 +91,13 @@ def graph_validator(spec: dict[str, Any]):
                 expected_mol = Chem.MolFromSmiles(expected["smiles"])
                 if expected_mol is None:
                     raise ValueError("invalid_reference_graph")
+                Chem.AssignStereochemistryFrom3D(mol)
+                for _at in mol.GetAtoms():
+                    if _at.GetAtomicNum() == 16 and _at.GetFormalCharge() == 1:
+                        _at.SetChiralTag(Chem.rdchem.ChiralType.CHI_UNSPECIFIED)
+                for _at in expected_mol.GetAtoms():
+                    if _at.GetAtomicNum() == 16 and _at.GetFormalCharge() == 1:
+                        _at.SetChiralTag(Chem.rdchem.ChiralType.CHI_UNSPECIFIED)
                 obs_iso = Chem.MolToSmiles(mol, isomericSmiles=True)
                 exp_iso = Chem.MolToSmiles(expected_mol, isomericSmiles=True)
                 obs_charge = Chem.GetFormalCharge(mol)

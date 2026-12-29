@@ -1,0 +1,24 @@
+name: "🏆 Claim an Open Co-Building Bounty (Tech Report Track)"
+description: "Claim one of the 5 Open Co-Building Bounties listed in CONTRIBUTING.md"
+title: "[Bounty]: "
+labels: ["bounty", "co-building"]
+body:
+  - type: dropdown
+    id: bounty
+    attributes:
+      label: Which Bounty are you claiming?
+      options:
+        - "Bounty #1: GPU Boltz-2 + OpenMM Induced-Fit Loop (AnewDesignBench 10-Task Track)"
+        - "Bounty #2: 3D Physics-Rollout MCTS Macrocycle Optimizer"
+        - "Bounty #3: Stapled Peptides, Thioacetals & Peptoid RESP Bundles"
+        - "Bounty #4: New Tier-1 Native ADMET / Protease / MS-MS Skill"
+        - "Bounty #5: PepPilot-Reasoner Trajectory Distillation (SFT / GRPO)"
+    validations:
+      required: true
+  - type: textarea
+    id: plan
+    attributes:
+      label: Implementation & Evaluation Plan
+      placeholder: "Briefly outline your approach, compute/environment setup, and expected timeline."
+    validations:
+      required: true

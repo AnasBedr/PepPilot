@@ -1,0 +1,26 @@
+PepPilot Third-Party Open-Source Data & Skill Notices
+=====================================================
+
+PepPilot is released under the MIT License (`LICENSE`). It incorporates or adapts
+permissively licensed open-source assets from the following projects:
+
+1. `src/peppilot/assets/pypept_monomers.csv`
+   - Source: Derived from Boehringer-Ingelheim `pyPept` monomer library
+     (https://github.com/Boehringer-Ingelheim/pyPept)
+   - License: MIT License (Copyright (c) 2023 Boehringer Ingelheim)
+
+2. `src/peppilot/assets/peptide_synthesis_corpus.csv`
+   - Source: Curated from MIT `ndharms/peptide-agent` open experimental peptide
+     synthesis & self-assembly literature table (https://github.com/ndharms/peptide-agent)
+   - License: MIT License
+
+3. `skills/community/adaptyvbio/`
+   - Source: Adaptyv Bio `protein-design-skills`
+     (https://github.com/adaptyvbio/protein-design-skills)
+   - License: MIT License (see `skills/community/adaptyvbio/LICENSE`)
+
+4. Official Benchmark Evaluation (`examples/evaluate_anewdesignbench_peptides.py`)
+   - Benchmark Reference: `AnewLabs/AnewDesignBench` (https://huggingface.co/datasets/AnewLabs/AnewDesignBench)
+   - Note: `AnewDesignBench` dataset files are licensed under CC BY-NC-ND 4.0 and are
+     NOT redistributed in this repository. `examples/results/anewdesignbench_peptide_ablation.json`
+     records strictly PepPilot's standalone generated sequences and numeric evaluation metrics.

@@ -23,7 +23,7 @@ PepPilot/
 │   ├── mcp/               # Zero-dependency MCP 2025-11-25 stdio server (25 structured `peppilot_*` tools)
 │   └── agent/             # Standalone pure-Python `PepPilotAgent` (100% swappable OpenAI-compatible LLMs)
 ├── skills/                # ONE unified skill specification with honest 3-tier maturity labeling:
-│   ├── native/            #   Tier 1 (8 skills): Native executable chemistry/physics/ML engines
+│   ├── native/            #   Tier 1 (10 skills): Native executable chemistry/physics/ML engines
 │   ├── adapters/          #   Tier 2 (5 skills): Validated protocol generators & corpus RAG adapters
 │   └── community/         #   Tier 3 (10 skills): Upstream AdaptyvBio reference SOPs (MIT)
 ├── examples/              # Official AnewDesignBench 4-model x 4-arm zero-leakage evaluation & results
@@ -38,7 +38,7 @@ Rather than disguising lightweight protocol adapters as finished heavy engines, 
 
 ### Bounty #1 — GPU Induced-Fit Co-Folding & 10 ns OpenMM Stability Loop (`AnewDesignBench` Full 10-Task SOTA)
 - **Current Baseline**: `peppilot_build_pocket_macrocycle` (`src/peppilot/design/pocket_docking.py`) runs fast CPU-only rigid-body `RDKit ETKDGv3` + cavity pose search (`18.00 / 40.0` mean static score, `45.0%` contact recall on `DeepSeek-V4-Pro`).
-- **Target Contribution**: Couple `src/peppilot/engines/boltz_structure.py` (`Boltz-2` / `Chai-1` flexible co-folding) + `src/peppilot/engines/tbmb_bicyclic_docking.py` (`OpenMM AMBER ff14SB` pocket-restrained induced-fit relaxation) + 10 ns explicit-solvent MD persistence scoring to push static contact recall above `34+/40` and benchmark across all 10 cyclic peptide tasks.
+- **Target Contribution**: Couple `src/peppilot/engines/_crosslinked_impl/boltz_structure.py` (`Boltz-2` / `Chai-1` flexible co-folding) + `src/peppilot/engines/tbmb_bicyclic_docking.py` (`OpenMM AMBER ff14SB` pocket-restrained induced-fit relaxation) + 10 ns explicit-solvent MD persistence scoring to push static contact recall above `34+/40` and benchmark across all 10 cyclic peptide tasks.
 
 ### Bounty #2 — Physics-Rollout MCTS Macrocycle Optimizer (Upgrading `skills/adapters/mcts-heuristic-explorer`)
 - **Current Baseline**: `run_mcts_macrocycle_optimization` in `src/peppilot/ecosystem.py` uses a fast bRo5/N-Me/chiral heuristic proxy for UCT rollouts.

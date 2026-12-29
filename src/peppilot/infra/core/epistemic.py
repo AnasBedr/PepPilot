@@ -28,7 +28,7 @@ from dataclasses import asdict, dataclass, field
 import math
 from typing import Any
 
-from ..world_model.physical_deconv import tobit_log_likelihood_derivatives
+from ..world_model.tobit_math import tobit_log_likelihood_derivatives
 from .journal import ScientificJournal, digest as canonical_digest
 from .lineage import LineageGraph
 

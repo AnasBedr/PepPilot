@@ -42,7 +42,16 @@ from pathlib import Path
 import statistics
 from typing import Any, Callable
 
-from ..world_model.physical_deconv import _mills_ratio
+def _mills_ratio(z: float) -> float:
+    """Inverse Mills ratio r(z) = phi(z) / Phi(z) > 0, numerically stable across all real z."""
+    if z >= -6.0:
+        cdf = 0.5 * math.erfc(-z / math.sqrt(2.0))
+        pdf = math.exp(-0.5 * z * z) / math.sqrt(2.0 * math.pi)
+        return pdf / max(cdf, 1e-300)
+    neg_z = -z
+    inv = 1.0 / neg_z
+    inv2 = inv * inv
+    return neg_z / (1.0 - inv2 / (1.0 + 2.0 * inv2 / (1.0 + 3.0 * inv2)))
 from .artifact_store import ArtifactStore, ScientificArtifact, UtilityGateEvaluation, VerificationReceipt
 from .epistemic import EpistemicEngine
 from .journal import ScientificJournal, digest as canonical_digest

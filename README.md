@@ -6,14 +6,14 @@
 
 **The Open-Source, Evidence-Grounded Scientific Agent OS for Linear Peptides, Macrocycles & Crosslinked Bicyclic Peptides**
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)](#quickstart)
 [![MCP 2025-11-25](https://img.shields.io/badge/MCP-2025--11--25_25_Tools-00A67E.svg)](#complete-underlying-tools-inventory-14-atomistic-engines--25-mcp-tools)
 [![Agent Base](https://img.shields.io/badge/Agent_Base-OpenAI_Codex_CLI_%7C_Native_Python-FF6B35.svg)](#dual-engine-agent-architecture--100-llm-freedom)
 [![LLM Agnostic](https://img.shields.io/badge/LLM-DeepSeek_%7C_Qwen_vLLM_%7C_Claude_%7C_GPT-purple.svg)](#switching-underlying-llms-zero-vendor-lock-in)
-[![Skills](https://img.shields.io/badge/Peptide_Skills-23_Unified_(8_Native_+_5_Adapters)-9B59B6.svg)](#unified-3-tier-skills-catalog-honest-maturity-classification)
+[![Skills](https://img.shields.io/badge/Peptide_Skills-25_Unified_(10_Native_+_5_Adapters)-9B59B6.svg)](#unified-3-tier-skills-catalog-honest-maturity-classification)
 
-[**中文文档 (`README_zh.md`)**](README_zh.md) · [**Contributing & Open Bounties (`CONTRIBUTING.md`)**](CONTRIBUTING.md) · [**Codex Charter (`AGENTS.md`)**](AGENTS.md) · [**Engine Contracts**](docs/peptide/README.md) · [**Container Spec**](containers/peppilot/Dockerfile)
+[**中文文档 (`README_zh.md`)**](README_zh.md) · [**Contributing & Open Bounties (`CONTRIBUTING.md`)**](CONTRIBUTING.md) · [**Codex Charter (`AGENTS.md`)**](AGENTS.md) · [**30s Quickstart Script**](examples/quickstart_pipeline.py) · [**Engine Contracts**](docs/peptide/README.md) · [**Container Spec**](containers/peppilot/Dockerfile)
 
 </div>
 
@@ -68,11 +68,13 @@ codex
 
 PepPilot enforces **one unified `skills/` architecture** (zero opaque hash folders or static JSON registries) and **honestly separates heavy native engines from lightweight protocol adapters and open co-building bounties** (see [`skills/README.md`](skills/README.md) & [`CONTRIBUTING.md`](CONTRIBUTING.md)):
 
-### Tier 1 — Native Executable Peptide Engines (`skills/native/` · `8` Heavy-CLI Skills)
+### Tier 1 — Native Executable Peptide Engines (`skills/native/` · `10` Heavy-CLI Skills)
 *Backed by substantial local chemistry, physics, or ML engines in `src/peppilot/` (`--describe` + JSON `stdin` + SHA-256 receipts):*
 
 | Skill ID (`skills/native/`) | Core Engine Module & Provenance | Real Local Computation Performed |
 | :--- | :--- | :--- |
+| **`tbmb-bicyclic-docking`** | [`src/peppilot/engines/tbmb_bicyclic_docking.py`](src/peppilot/engines/tbmb_bicyclic_docking.py) & [`tbmb_parameter_source.py`](src/peppilot/engines/tbmb_parameter_source.py) *(515 KB)* | 3-arm `TBMB/TATA/DBMB` bicyclic scaffold AMBER RESP force-field sealing (`MSU/TMB`), receptor/pocket QC, `DiffDock/Vina` & `OpenMM` MD contracts |
+| **`crosslinked-peptide-structure`** | [`src/peppilot/engines/crosslinked_peptide_structure.py`](src/peppilot/engines/crosslinked_peptide_structure.py) & [`_crosslinked_impl/`](src/peppilot/engines/_crosslinked_impl) *(173 KB)* | Atomistic covalent crosslinked topology + 3D `RDKit ETKDGv3` conformer ensemble embedding, geometry/chirality gates & `Boltz-2 / GFN2-xTB` stages |
 | **`pocket-macrocycle-docking`** | [`src/peppilot/design/pocket_docking.py`](src/peppilot/design/pocket_docking.py) *(35.6 KB, PepPilot Native)* | 3D thioether & internal-Cys lariat macrocycle builder (`L/D`, `N-Me`, pH 7.4 ionization) + 128-pose cavity clash-clearing & `ProLIF` optimization |
 | **`biln-helm-compiler`** | [`src/peppilot/chemistry/notation.py`](src/peppilot/chemistry/notation.py) *(44.5 KB, × Boehringer-Ingelheim [`pyPept`](https://github.com/Boehringer-Ingelheim/pyPept) 322 monomers)* | Deterministic bidirectional `BILN ↔ HELM v2` compiler for L/D, N-Me, NNAAs, macrocycles & `TBMB/TATA/DBMB` 3-arm bicycles → RDKit graph & bRo5 |
 | **`four-stage-physics-validator`** | [`src/peppilot/validators/suite.py`](src/peppilot/validators/suite.py) *(27.4 KB, PepPilot Native)* | Deterministic `RDKit` chirality, bond-length, trans-amide ($\omega$), heavy-atom clash, interface, and MD stability gates |
@@ -185,11 +187,12 @@ Leveraging PepPilot's **100% swappable LLM runtime**, we ran a **strictly zero-l
 ## 🚀 Quickstart
 
 ```bash
-# 1. Install & audit environment (14 atomistic engines in src/peppilot/engines/, 23 unified skills, 12 public DBs)
+# 1. Install (works both as standard wheel `pip install .` and editable `pip install -e .`) & run 30s offline quickstart
 git clone https://github.com/YuyangSunshine/PepPilot.git
 cd PepPilot
-pip install -e ".[peptide,dev]"
+pip install ".[peptide,dev]"
 peppilot doctor
+python examples/quickstart_pipeline.py
 
 # 2. Forward compile a TBMB bicyclic peptide & reverse-decompose a macrocycle SMILES
 peppilot compile "ac-G-M-N-S-Q-W-R-S-M-K-V-Q-L-V-A-M-nh2@TBMB(2,9,16)" --pH 7.4 --developability

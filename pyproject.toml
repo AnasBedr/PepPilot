@@ -7,7 +7,7 @@ name = "peppilot"
 version = "0.3.0"
 description = "PepPilot: Physics-gated chemistry, atomistic engines, and swappable-LLM agent toolkit for linear, macrocyclic, and crosslinked bicyclic peptides"
 readme = "README.md"
-license = {text = "MIT"}
+license = {file = "LICENSE"}
 requires-python = ">=3.11"
 dependencies = [
   "openai>=1.0",
@@ -36,12 +36,15 @@ dev = [
   "ruff>=0.6",
 ]
 
+[tool.setuptools]
+include-package-data = true
+
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["peppilot*"]
 
 [tool.setuptools.package-data]
-"peppilot" = ["assets/*.csv"]
+"peppilot" = ["assets/*.csv", "assets/*.md"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

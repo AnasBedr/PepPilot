@@ -6,14 +6,14 @@
 
 **面向多肽、大环肽与交联双环肽发现的开源证据驱动科学智能体操作系统（双开源底座 × 全模型自由切换 × 11 大开源生态融合）**
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)](#快速上手)
 [![MCP 2025-11-25](https://img.shields.io/badge/MCP-2025--11--25_25_Tools-00A67E.svg)](#完整底层工具矩阵14-大原子级计算引擎--25-个-mcp-工具)
 [![Agent Base](https://img.shields.io/badge/Agent底座-开源_Codex_CLI_%7C_原生_Python_Agent-FF6B35.svg)](#双引擎开源-agent-底座与-100-底层-llm-自由切换)
 [![LLM Agnostic](https://img.shields.io/badge/底层模型-DeepSeek_%7C_Qwen本地vLLM_%7C_Claude_%7C_GPT-purple.svg)](#如何自由切换底层-llm零厂商锁定)
-[![Skills](https://img.shields.io/badge/多肽技能库-23_个统一标准模块_(8_原生引擎_+_5_协议适配)-9B59B6.svg)](#统一标准三级分层技能库诚实分级与源码溯源)
+[![Skills](https://img.shields.io/badge/多肽技能库-25_个统一标准模块_(10_原生引擎_+_5_协议适配)-9B59B6.svg)](#统一标准三级分层技能库诚实分级与源码溯源)
 
-[**English (`README.md`)**](README.md) · [**协同共建与悬赏课题 (`CONTRIBUTING.md`)**](CONTRIBUTING.md) · [**智能体宪章 (`AGENTS.md`)**](AGENTS.md) · [**原子级计算契约**](docs/peptide/README.md) · [**可复现容器规范**](containers/peppilot/Dockerfile)
+[**English (`README.md`)**](README.md) · [**协同共建与悬赏课题 (`CONTRIBUTING.md`)**](CONTRIBUTING.md) · [**智能体宪章 (`AGENTS.md`)**](AGENTS.md) · [**30 秒零门槛示例**](examples/quickstart_pipeline.py) · [**原子级计算契约**](docs/peptide/README.md) · [**可复现容器规范**](containers/peppilot/Dockerfile)
 
 </div>
 
@@ -68,11 +68,13 @@ codex
 
 PepPilot 采用**唯一一套干净透明的 `skills/` 目录标准**（彻底清零乱码哈希目录与兆级静态 JSON 注册表），并**诚实区分“自研重型可执行引擎”、“第三方工具协议适配器”与“开放共建悬赏课题”**（详见 [`skills/README.md`](skills/README.md) 与 [`CONTRIBUTING.md`](CONTRIBUTING.md)）：
 
-### Tier 1 — 自研原生可执行多肽计算引擎（`skills/native/` · `8` 个 Heavy-CLI 核心技能）
+### Tier 1 — 自研原生可执行多肽计算引擎（`skills/native/` · `10` 个 Heavy-CLI 核心技能）
 *全部由 `src/peppilot/` 下扎实本地化学、物理几何或深度学习模块支撑（支持 `--describe` 契约自省、JSON `stdin` 与 SHA-256 回执）：*
 
 | 技能 ID (`skills/native/`) | 底层实现源码模块与开源溯源 | 本地实质执行的物理/化学/模型计算 |
 | :--- | :--- | :--- |
+| **`tbmb-bicyclic-docking`** | [`src/peppilot/engines/tbmb_bicyclic_docking.py`](src/peppilot/engines/tbmb_bicyclic_docking.py) & [`tbmb_parameter_source.py`](src/peppilot/engines/tbmb_parameter_source.py) *(515 KB)* | 三臂 `TBMB/TATA/DBMB` 双环骨架多构象 AMBER RESP 力场参数封装（`MSU/TMB`）、受体与口袋审计、`DiffDock/Vina` 及分段 `OpenMM` MD 契约 |
+| **`crosslinked-peptide-structure`** | [`src/peppilot/engines/crosslinked_peptide_structure.py`](src/peppilot/engines/crosslinked_peptide_structure.py) & [`_crosslinked_impl/`](src/peppilot/engines/_crosslinked_impl) *(173 KB)* | 交联多肽权威原子拓扑图 + 三维 `RDKit ETKDGv3` 构象系综采样、手性/几何独立校验与 `Boltz-2 / GFN2-xTB` 精修流水线 |
 | **`pocket-macrocycle-docking`** | [`src/peppilot/design/pocket_docking.py`](src/peppilot/design/pocket_docking.py) *(35.6 KB，PepPilot 自研)* | 三维硫醚大环与内部 Cys 套索环构建（支持 `L/D`、`N-Me`、pH 7.4 电离）+ 128 空腔网格避碰旋转与 `ProLIF` 相互作用精修 |
 | **`biln-helm-compiler`** | [`src/peppilot/chemistry/notation.py`](src/peppilot/chemistry/notation.py) *(44.5 KB，融合勃林格殷格翰 [`pyPept`](https://github.com/Boehringer-Ingelheim/pyPept) 322 单体)* | `BILN ↔ HELM v2` 双向确定性编译，支持 L/D、N-甲基化、NNAA、大环与 `TBMB/TATA/DBMB` 双环肽 → RDKit 权威拓扑与 bRo5 |
 | **`four-stage-physics-validator`** | [`src/peppilot/validators/suite.py`](src/peppilot/validators/suite.py) *(27.4 KB，PepPilot 自研)* | `RDKit` 确定性手性保持、共价键长、反式酰胺平面（$\omega$）、重原子碰撞、界面接触与 MD 稳定性四阶段门控 |
@@ -175,11 +177,12 @@ PepPilot 不制造脱离实际的玩具榜单，其无损测量契约与防家�
 ## 🚀 快速上手
 
 ```bash
-# 1. 安装并全面自检（src/peppilot/engines/ 下 14 大原子级引擎、23 个统一标准技能、12 大公开库）
+# 1. 标准安装（同时支持非 editable `pip install .` 与开发模式 `pip install -e .`）并运行 30 秒离线快速入门流水线
 git clone https://github.com/YuyangSunshine/PepPilot.git
 cd PepPilot
-pip install -e ".[peptide,dev]"
+pip install ".[peptide,dev]"
 peppilot doctor
+python examples/quickstart_pipeline.py
 
 # 2. 正向编译 TBMB 双环肽 & 逆向拆解未知大环肽 SMILES
 peppilot compile "ac-G-M-N-S-Q-W-R-S-M-K-V-Q-L-V-A-M-nh2@TBMB(2,9,16)" --pH 7.4 --developability
