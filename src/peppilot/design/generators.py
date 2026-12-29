@@ -34,11 +34,14 @@ import subprocess
 from typing import Any
 
 from ..chemistry.notation import (
+    BETA_AA_MONOMERS,
     CANONICAL_AA,
     CompiledPeptide,
     MonomerToken,
+    PEPTOID_MONOMERS,
     parse_notation,
 )
+from ..chemistry.parameter_bundles import infer_parameter_bundles_for_peptide
 from ..infra.sandbox.process_scope import ProcessScope
 from ..infra.world_model.base import ObjectiveSpec, ParameterSpec
 from ..infra.world_model.gaussian_process import _ScalarGP, _encode_candidate, _expected_improvement
@@ -75,6 +78,8 @@ def score_macrocycle_developability(compiled: CompiledPeptide) -> dict[str, Any]
     n_methyl_count = sum(1 for m in compiled.monomers if m.n_methyl)
     d_aa_count = sum(1 for m in compiled.monomers if m.stereo == "D")
     nnaa_count = sum(1 for m in compiled.monomers if m.nnaa_code is not None)
+    peptoid_count = sum(1 for m in compiled.monomers if m.nnaa_code in PEPTOID_MONOMERS)
+    beta_aa_count = sum(1 for m in compiled.monomers if m.nnaa_code in BETA_AA_MONOMERS)
     anchors = set(detect_crosslink_anchors(compiled))
 
     # Protease susceptibility scan: Trypsin (L-K, L-R not followed by P and not N-methylated at P1')
@@ -144,6 +149,9 @@ def score_macrocycle_developability(compiled: CompiledPeptide) -> dict[str, Any]
         "n_methyl_count": n_methyl_count,
         "d_aa_count": d_aa_count,
         "nnaa_count": nnaa_count,
+        "peptoid_count": peptoid_count,
+        "beta_aa_count": beta_aa_count,
+        "recommended_parameter_bundles": infer_parameter_bundles_for_peptide(compiled),
         "mean_hydropathy": round(mean_hydro, 4),
         "protease_liabilities": protease_liabilities,
         "unprotected_oxidation_sites": oxidation_sites,
