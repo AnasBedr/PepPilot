@@ -1,158 +1,263 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 540" width="100%" height="auto">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1396 578" width="100%" height="auto">
   <defs>
-    <filter id="softCard" x="-4%" y="-4%" width="108%" height="112%">
-      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#0F172A" flood-opacity="0.045"/>
+    <filter id="warmShadow" x="-3%" y="-3%" width="106%" height="109%">
+      <feDropShadow dx="0" dy="2.5" stdDeviation="2.5" flood-color="#5C4B3B" flood-opacity="0.08"/>
     </filter>
-    <marker id="arrDark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
-      <path d="M 1.5 1.8 L 8.5 5 L 1.5 8.2" fill="none" stroke="#334155" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <marker id="inkArrow" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 2 2.2 Q 6 4.5 10 6 Q 6 7.5 2 9.8" fill="none" stroke="#5A4D41" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
-    <marker id="arrRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
-      <path d="M 1.5 1.8 L 8.5 5 L 1.5 8.2" fill="none" stroke="#C84B31" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <marker id="greenArrow" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 2 2.2 Q 6 4.5 10 6 Q 6 7.5 2 9.8" fill="none" stroke="#3A7D5C" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="coralArrow" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="7.5" markerHeight="7.5" orient="auto">
+      <path d="M 2 2.2 Q 6 4.5 10 6 Q 6 7.5 2 9.8" fill="none" stroke="#C85A3E" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
   </defs>
 
-  <!-- Pure White Academic Canvas -->
-  <rect width="1280" height="540" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
+  <!-- Warm Paper Outer Canvas (#FDFBF7) -->
+  <rect x="2" y="2" width="1392" height="574" rx="18" fill="#FDFBF7" stroke="#E4DACD" stroke-width="1.5"/>
 
-  <!-- Centered Clean Title -->
-  <text x="640" y="42" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="21" font-weight="750" fill="#0F172A">PepPilot：物理门控的大环与交联双环肽闭环设计智能体</text>
-  <text x="640" y="66" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="13" fill="#64748B">自然语言设计目标  →  复杂环肽化学编译与三维对接  →  Fail-Closed 物理核验与闭环诊断改构</text>
+  <!-- Editorial Header -->
+  <text x="698" y="39" text-anchor="middle" font-family="'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="20.5" font-weight="800" fill="#2C2520">PepPilot：物理门控的大环肽与交联双环肽闭环设计智能体</text>
+  <text x="698" y="63" text-anchor="middle" font-family="'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="12.6" font-weight="500" fill="#75675C">输入靶点口袋与实验构效数据，自由切换任意本地/云端大模型  ·  每个候选环肽必须通过四道硬物理化学门控</text>
 
-  <!-- ================================================================== -->
-  <!-- SECTION 1: INPUT & ANY LLM (x=34, y=94, w=238, h=338)              -->
-  <!-- ================================================================== -->
-  <rect x="34" y="94" width="238" height="338" rx="14" fill="#EEF2F6" stroke="#CBD5E1" stroke-width="1.2"/>
-  <text x="153" y="122" text-anchor="middle" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="0.6" fill="#3B6EA8">1 · 任务输入与任意大模型</text>
-
-  <!-- Card 1A: Target & Pocket Icon -->
-  <rect x="50" y="138" width="206" height="134" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1" filter="url(#softCard)"/>
-  <!-- Clean 2D Line-Art Icon: Pocket + Cyclic Ring -->
-  <g transform="translate(153, 173)" fill="none" stroke="#334155" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M -24 6 L -24 14 C -24 18 -20 21 -15 21 L 15 21 C 20 21 24 18 24 14 L 24 6 C 17 6 15 14 0 14 C -15 14 -17 6 -24 6 Z" stroke="#475569"/>
-    <circle cx="0" cy="-4" r="11" stroke="#3B6EA8" stroke-width="2"/>
-    <circle cx="0" cy="-15" r="2.3" fill="#FFFFFF" stroke="#3B6EA8"/>
-    <circle cx="10" cy="-1" r="2.3" fill="#FFFFFF" stroke="#3B6EA8"/>
-    <circle cx="-10" cy="-1" r="2.3" fill="#FFFFFF" stroke="#3B6EA8"/>
-    <circle cx="6" cy="6" r="2.3" fill="#FFFFFF" stroke="#3B6EA8"/>
-    <circle cx="-6" cy="6" r="2.3" fill="#FFFFFF" stroke="#3B6EA8"/>
+  <!-- ==================================================================== -->
+  <!-- PANEL 1: LAB CLIPBOARD — INPUT & SWAPPABLE LLM (x=26, y=94, w=256)   -->
+  <!-- ==================================================================== -->
+  <g filter="url(#warmShadow)">
+    <path d="M 41.0 94.0 Q 154.0 95.7, 267.0 94.0 Q 282.0 94.0, 282.0 109.0 Q 280.9 277.0, 282.0 445.0 Q 282.0 460.0, 267.0 460.0 Q 154.0 460.1, 41.0 460.0 Q 26.0 460.0, 26.0 445.0 Q 26.5 277.0, 26.0 109.0 Q 26.0 94.0, 41.0 94.0 Z" fill="#F9F4EC" stroke="#8A7666" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
-  <text x="153" y="214" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="700" fill="#0F172A">靶点与多肽设计目标</text>
-  <text x="153" y="236" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.8" fill="#475569">靶点 PDB / 口袋关键残基</text>
-  <text x="153" y="255" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.8" fill="#475569">带删失实验数据 (&lt; / &gt; Kd)</text>
+  <!-- Clipboard Top Clip -->
+  <path d="M 108 84 L 200 84 Q 208 84 210 95 L 98 95 Q 100 84 108 84 Z" fill="#D9C5B2" stroke="#7D6858" stroke-width="1.6"/>
+  <rect x="128" y="78" width="52" height="9" rx="4.5" fill="#EFE5DA" stroke="#7D6858" stroke-width="1.4"/>
+  <!-- Left Notebook Binder Rings -->
+  <path d="M 28 152 C 19 152, 19 168, 28 168" fill="none" stroke="#9C8B7E" stroke-width="2.4" stroke-linecap="round"/>  <circle cx="33" cy="160" r="3.2" fill="#EFE8DF" stroke="#9C8B7E" stroke-width="1.3"/>
+  <path d="M 28 212 C 19 212, 19 228, 28 228" fill="none" stroke="#9C8B7E" stroke-width="2.4" stroke-linecap="round"/>  <circle cx="33" cy="220" r="3.2" fill="#EFE8DF" stroke="#9C8B7E" stroke-width="1.3"/>
+  <path d="M 28 272 C 19 272, 19 288, 28 288" fill="none" stroke="#9C8B7E" stroke-width="2.4" stroke-linecap="round"/>  <circle cx="33" cy="280" r="3.2" fill="#EFE8DF" stroke="#9C8B7E" stroke-width="1.3"/>
+  <path d="M 28 332 C 19 332, 19 348, 28 348" fill="none" stroke="#9C8B7E" stroke-width="2.4" stroke-linecap="round"/>  <circle cx="33" cy="340" r="3.2" fill="#EFE8DF" stroke="#9C8B7E" stroke-width="1.3"/>
+  <path d="M 28 392 C 19 392, 19 408, 28 408" fill="none" stroke="#9C8B7E" stroke-width="2.4" stroke-linecap="round"/>  <circle cx="33" cy="400" r="3.2" fill="#EFE8DF" stroke="#9C8B7E" stroke-width="1.3"/>
 
-  <!-- Card 1B: Swappable LLM -->
-  <rect x="50" y="286" width="206" height="130" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1" filter="url(#softCard)"/>
-  <text x="153" y="322" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="14" font-weight="700" fill="#0F172A">可自由切换的 LLM 大脑</text>
-  <text x="153" y="350" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.8" font-weight="600" fill="#0F766E">内网 vLLM / Ollama (数据零外传)</text>
-  <text x="153" y="374" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.8" fill="#475569">DeepSeek · GLM · Kimi · Codex CLI</text>
+  <!-- Panel 1 Title + Target Bullseye Badge -->
+  <circle cx="58" cy="123" r="12" fill="#FADCD2" stroke="#C86446" stroke-width="1.5"/>
+  <circle cx="58" cy="123" r="5" fill="none" stroke="#C86446" stroke-width="1.4"/>
+  <circle cx="58" cy="123" r="1.6" fill="#C86446"/>
+  <text x="77" y="128" font-family="'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="14.6" font-weight="800" fill="#2C2520">1. 任务简报与大模型</text>
 
-  <!-- ================================================================== -->
-  <!-- SECTION 2: PEPPILOT AGENT & MCP BUS (x=306, y=94, w=536, h=338)    -->
-  <!-- ================================================================== -->
-  <rect x="306" y="94" width="536" height="338" rx="14" fill="#EDF2F7" stroke="#CBD5E1" stroke-width="1.2"/>
-  <text x="574" y="122" text-anchor="middle" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="0.6" fill="#2B5B84">2 · PEPPILOT 智能体内核与 MCP 协议总线</text>
+  <!-- Subheader: Target & Constraints -->
+  <text x="50" y="156" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, monospace" font-size="10.0" font-weight="700" letter-spacing="0.5" fill="#8C6D58">靶点口袋与构效约束</text>
+  <line x1="50" y1="161" x2="215" y2="161" stroke="#DECFC0" stroke-width="1.2"/>
 
-  <!-- Clean White MCP Pill Bar -->
-  <rect x="324" y="138" width="500" height="44" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2" filter="url(#softCard)"/>
-  <text x="574" y="165" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="13" font-weight="650" fill="#0F172A">标准 MCP 2025-11-25 总线   ·   25 个多肽工具   ·   25 个模块化技能   ·   跨会话因果科研记忆</text>
+  <g transform="translate(252.0, 194.0)" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M -20 4 C -20 14, -12 19, 0 19 C 12 19, 20 14, 20 4 L 14 4 C 11 10, 6.5 12, 0 12 C -6.5 12, -11 10, -14 4 Z"
+            fill="#DCE8F5" stroke="#476A92" stroke-width="1.6"/>
+      <circle cx="0" cy="-2" r="9" fill="#FFF6EC" stroke="#C86D51" stroke-width="1.75"/>
+      <circle cx="0" cy="-11" r="2.2" fill="#FFFFFF" stroke="#C86D51" stroke-width="1.45"/>
+      <circle cx="8.5" cy="1" r="2.2" fill="#FFFFFF" stroke="#476A92" stroke-width="1.45"/>
+      <circle cx="-8.5" cy="1" r="2.2" fill="#FFFFFF" stroke="#476A92" stroke-width="1.45"/>
+      <circle cx="5.2" cy="5.8" r="2.2" fill="#DFF0E5" stroke="#3A7D5C" stroke-width="1.45"/>
+      <circle cx="-5.2" cy="5.8" r="2.2" fill="#DFF0E5" stroke="#3A7D5C" stroke-width="1.45"/>
+    </g>
+  <path d="M 59.0 170.0 Q 136.0 169.7, 213.0 170.0 Q 224.0 170.0, 224.0 181.0 Q 223.9 187.0, 224.0 193.0 Q 224.0 204.0, 213.0 204.0 Q 136.0 203.9, 59.0 204.0 Q 48.0 204.0, 48.0 193.0 Q 47.1 187.0, 48.0 181.0 Q 48.0 170.0, 59.0 170.0 Z" fill="#EAF2FA" stroke="#5B7FA6" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="58" y="191" font-family="'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.2" font-weight="700" fill="#283E56">靶点结构与口袋热点 (.mae)</text>
 
-  <!-- Bus Stem Connectors (3 neat orthogonal branches with dots) -->
-  <circle cx="544" cy="182" r="3" fill="#475569"/>
-  <path d="M 544 182 L 544 205 L 404 205 L 404 226" fill="none" stroke="#475569" stroke-width="1.6"/>
-  <circle cx="404" cy="226" r="3" fill="#475569"/>
+  <path d="M 59.0 212.0 Q 136.0 211.1, 213.0 212.0 Q 224.0 212.0, 224.0 223.0 Q 224.8 229.0, 224.0 235.0 Q 224.0 246.0, 213.0 246.0 Q 136.0 246.1, 59.0 246.0 Q 48.0 246.0, 48.0 235.0 Q 47.3 229.0, 48.0 223.0 Q 48.0 212.0, 59.0 212.0 Z" fill="#FAEEEE" stroke="#B86B6B" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="58" y="233" font-family="'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.2" font-weight="700" fill="#5C2B2B">带删失活性数据 (&lt; / &gt; Kd)</text>
 
-  <circle cx="574" cy="182" r="3" fill="#475569"/>
-  <line x1="574" y1="182" x2="574" y2="226" stroke="#475569" stroke-width="1.6"/>
-  <circle cx="574" cy="226" r="3" fill="#475569"/>
+  <!-- Subheader: Swappable LLM -->
+  <text x="50" y="272" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, monospace" font-size="10.0" font-weight="700" letter-spacing="0.5" fill="#8C6D58">100% 可自由切换的 LLM</text>
+  <line x1="50" y1="277" x2="232" y2="277" stroke="#DECFC0" stroke-width="1.2"/>
 
-  <circle cx="604" cy="182" r="3" fill="#475569"/>
-  <path d="M 604 182 L 604 205 L 744 205 L 744 226" fill="none" stroke="#475569" stroke-width="1.6"/>
-  <circle cx="744" cy="226" r="3" fill="#475569"/>
+  <!-- LLM Pill 1: Local -->
+  <path d="M 60.0 288.0 Q 158.0 288.5, 256.0 288.0 Q 268.0 288.0, 268.0 300.0 Q 267.0 309.0, 268.0 318.0 Q 268.0 330.0, 256.0 330.0 Q 158.0 329.8, 60.0 330.0 Q 48.0 330.0, 48.0 318.0 Q 48.5 309.0, 48.0 300.0 Q 48.0 288.0, 60.0 288.0 Z" fill="#E8F4EC" stroke="#4C8A68" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="55" y="298" width="46" height="22" rx="8" fill="#CBE7D5" stroke="#4C8A68" stroke-width="1.1"/>
+  <text x="78" y="313" text-anchor="middle" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, monospace" font-size="9.6" font-weight="700" fill="#23533A">本地</text>
+  <text x="108" y="314" font-family="'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.3" font-weight="700" fill="#234834">vLLM / Ollama (零外传)</text>
 
-  <!-- Card 2A: Chemistry Compiler -->
-  <rect x="324" y="226" width="160" height="190" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1" filter="url(#softCard)"/>
-  <text x="404" y="264" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="13.8" font-weight="700" fill="#0F172A">双向多肽化学编译</text>
-  <line x1="344" y1="280" x2="464" y2="280" stroke="#F1F5F9" stroke-width="1.5"/>
-  <text x="404" y="310" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.6" fill="#334155">BILN ↔ HELM v2 无损往返</text>
-  <text x="404" y="340" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.6" fill="#334155">D-氨基酸 · N-Me · 套索硫醚环</text>
-  <text x="404" y="370" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.6" fill="#334155">TBMB / TATA 三臂交联双环</text>
+  <!-- LLM Pill 2: Cloud -->
+  <path d="M 60.0 340.0 Q 158.0 340.8, 256.0 340.0 Q 268.0 340.0, 268.0 352.0 Q 268.5 361.0, 268.0 370.0 Q 268.0 382.0, 256.0 382.0 Q 158.0 382.2, 60.0 382.0 Q 48.0 382.0, 48.0 370.0 Q 49.0 361.0, 48.0 352.0 Q 48.0 340.0, 60.0 340.0 Z" fill="#EAF2FA" stroke="#5B7FA6" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="55" y="350" width="46" height="22" rx="8" fill="#D2E3F5" stroke="#5B7FA6" stroke-width="1.1"/>
+  <text x="78" y="365" text-anchor="middle" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, monospace" font-size="9.6" font-weight="700" fill="#284666">云端</text>
+  <text x="108" y="366" font-family="'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.3" font-weight="700" fill="#283E56">DeepSeek / GLM / Kimi</text>
 
-  <!-- Card 2B: 3D Structure & Docking -->
-  <rect x="494" y="226" width="160" height="190" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1" filter="url(#softCard)"/>
-  <text x="574" y="264" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="13.8" font-weight="700" fill="#0F172A">三维构象与口袋对接</text>
-  <line x1="514" y1="280" x2="634" y2="280" stroke="#F1F5F9" stroke-width="1.5"/>
-  <text x="574" y="310" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.6" fill="#334155">ETKDGv3 大环构象 + 力场弛豫</text>
-  <text x="574" y="340" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.6" fill="#334155">口袋避碰摆姿 + ProLIF 接触</text>
-  <text x="574" y="370" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.6" fill="#334155">BoltzGen · xTB · OpenMM 动力学</text>
+  <!-- LLM Pill 3: Terminal CLI -->
+  <path d="M 60.0 392.0 Q 158.0 391.3, 256.0 392.0 Q 268.0 392.0, 268.0 404.0 Q 268.3 413.0, 268.0 422.0 Q 268.0 434.0, 256.0 434.0 Q 158.0 433.8, 60.0 434.0 Q 48.0 434.0, 48.0 422.0 Q 48.1 413.0, 48.0 404.0 Q 48.0 392.0, 60.0 392.0 Z" fill="#F8EFE4" stroke="#B68454" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="55" y="402" width="46" height="22" rx="8" fill="#F2DEC6" stroke="#B68454" stroke-width="1.1"/>
+  <text x="78" y="417" text-anchor="middle" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, monospace" font-size="9.6" font-weight="700" fill="#6B441E">终端</text>
+  <text x="108" y="418" font-family="'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.3" font-weight="700" fill="#52361A">Codex CLI / Claude Code</text>
 
-  <!-- Card 2C: SAR & Synthesis -->
-  <rect x="664" y="226" width="160" height="190" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1" filter="url(#softCard)"/>
-  <text x="744" y="264" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="13.8" font-weight="700" fill="#0F172A">多目标寻优与合成规划</text>
-  <line x1="684" y1="280" x2="804" y2="280" stroke="#F1F5F9" stroke-width="1.5"/>
-  <text x="744" y="310" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.6" fill="#334155">锚点锁死 + 删失感知 GP</text>
-  <text x="744" y="340" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.6" fill="#334155">MCTS 多步组合修饰树搜索</text>
-  <text x="744" y="370" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.6" fill="#334155">12 大公开专库 &amp; 固相合成路线</text>
-
-  <!-- ================================================================== -->
-  <!-- SECTION 3: FAIL-CLOSED PHYSICS GATE (x=876, y=94, w=232, h=338)    -->
-  <!-- ================================================================== -->
-  <rect x="876" y="94" width="232" height="338" rx="14" fill="#EAF4EE" stroke="#B7DBC8" stroke-width="1.2"/>
-  <text x="992" y="122" text-anchor="middle" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, monospace" font-size="11.2" font-weight="700" letter-spacing="0.5" fill="#1F7A54">3 · FAIL-CLOSED 独立物理门控</text>
-
-  <rect x="892" y="138" width="200" height="278" rx="10" fill="#FFFFFF" stroke="#D1FAE5" stroke-width="1" filter="url(#softCard)"/>
-  <!-- Clean Shield Check Line-Art Icon -->
-  <g transform="translate(992, 172)" fill="none" stroke="#1F7A54" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M 0 -17 L 15 -11 L 15 2 C 15 12 7 19 0 23 C -7 19 -15 12 -15 2 L -15 -11 Z"/>
-    <path d="M -5 2 L -1 6 L 7 -3"/>
+  <!-- ==================================================================== -->
+  <!-- PANEL 2: PEPPILOT AGENT & MCP PROTOCOL BUS (x=316, y=94, w=612)      -->
+  <!-- ==================================================================== -->
+  <g filter="url(#warmShadow)">
+    <path d="M 332.0 94.0 Q 622.0 92.9, 912.0 94.0 Q 928.0 94.0, 928.0 110.0 Q 926.3 277.0, 928.0 444.0 Q 928.0 460.0, 912.0 460.0 Q 622.0 460.5, 332.0 460.0 Q 316.0 460.0, 316.0 444.0 Q 314.3 277.0, 316.0 110.0 Q 316.0 94.0, 332.0 94.0 Z" fill="#FCF9F4" stroke="#8A7666" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
-  <text x="992" y="216" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="14.5" font-weight="750" fill="#0F172A">四阶段硬物理拦截器</text>
 
-  <!-- Numbered 1..4 Checklist -->
-  <circle cx="914" cy="252" r="9" fill="#EAF4EE" stroke="#1F7A54" stroke-width="1.2"/>
-  <text x="914" y="256" text-anchor="middle" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, monospace" font-size="10.5" font-weight="700" fill="#1F7A54">1</text>
-  <text x="930" y="256" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.7" font-weight="550" fill="#1E293B">手性保持与交联拓扑图核验</text>
+  <!-- Top Turn/Bus Apricot Header Banner (w=524) + Chemist Bot -->
+  <path d="M 347.0 112.0 Q 596.0 112.9, 845.0 112.0 Q 858.0 112.0, 858.0 125.0 Q 859.0 140.0, 858.0 155.0 Q 858.0 168.0, 845.0 168.0 Q 596.0 167.6, 347.0 168.0 Q 334.0 168.0, 334.0 155.0 Q 333.4 140.0, 334.0 125.0 Q 334.0 112.0, 347.0 112.0 Z" fill="#FFF6EC" stroke="#C69C72" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="344" y="121" width="302" height="20" rx="9" fill="#F5D9BC"/>
+  <text x="495" y="135" text-anchor="middle" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, monospace" font-size="10.3" font-weight="800" fill="#6E4219">2. PEPPILOT 智能体内核与 MCP 2025-11-25 总线</text>
+  <text x="348" y="157" font-family="'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.6" font-weight="700" fill="#4A3F37">25 个多肽专用工具  ·  25 个模块化技能  ·  跨会话持久化科研记忆</text>
+  <g transform="translate(892.0, 141.0) scale(0.98)" stroke="#3D352E" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="0" y1="-24" x2="0" y2="-18"/>
+      <circle cx="0" cy="-26.5" r="2.8" fill="#F2B880"/>
+      <rect x="-18.5" y="-11" width="3.5" height="8" rx="1.5" fill="#DCE8F5"/>
+      <rect x="15" y="-11" width="3.5" height="8" rx="1.5" fill="#DCE8F5"/>
+      <rect x="-15" y="-18" width="30" height="21" rx="7" fill="#FFFFFF"/>
+      <rect x="-11" y="-13" width="22" height="9.5" rx="4" fill="#EAF2FA" stroke="#4A78A8" stroke-width="1.4"/>
+      <circle cx="-5" cy="-8.2" r="1.8" fill="#3D352E" stroke="none"/>
+      <circle cx="5" cy="-8.2" r="1.8" fill="#3D352E" stroke="none"/>
+      <path d="M -3 -1.2 Q 0 1.2 3 -1.2" fill="none" stroke="#3D352E" stroke-width="1.4"/>
+      <path d="M -12 4 L -14 19 L 14 19 L 12 4 Z" fill="#FFFFFF"/>
+      <path d="M -5 4 L 0 11 L 5 4" fill="#DCE8F5"/>
+      <line x1="0" y1="11" x2="0" y2="19"/>
+      <circle cx="6.5" cy="13.5" r="3" fill="#FADCD2" stroke="#C86446" stroke-width="1.2"/>
+    </g>
 
-  <circle cx="914" cy="292" r="9" fill="#EAF4EE" stroke="#1F7A54" stroke-width="1.2"/>
-  <text x="914" y="296" text-anchor="middle" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, monospace" font-size="10.5" font-weight="700" fill="#1F7A54">2</text>
-  <text x="930" y="296" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.7" font-weight="550" fill="#1E293B">三维共价键长与反式酰胺平面</text>
+  <!-- Soft hand-drawn stems from MCP Bus down to the 3 capability cards (centers: 426, 622, 818) -->
+  <path d="M 438 168 C 438 182, 426 184, 426 196" fill="none" stroke="#7A6B5E" stroke-width="1.6" stroke-linecap="round"/>
+  <circle cx="426" cy="196" r="2.8" fill="#7A6B5E"/>
+  <line x1="622" y1="168" x2="622" y2="196" stroke="#7A6B5E" stroke-width="1.6" stroke-linecap="round"/>
+  <circle cx="622" cy="196" r="2.8" fill="#7A6B5E"/>
+  <path d="M 806 168 C 806 182, 818 184, 818 196" fill="none" stroke="#7A6B5E" stroke-width="1.6" stroke-linecap="round"/>
+  <circle cx="818" cy="196" r="2.8" fill="#7A6B5E"/>
 
-  <circle cx="914" cy="332" r="9" fill="#EAF4EE" stroke="#1F7A54" stroke-width="1.2"/>
-  <text x="914" y="336" text-anchor="middle" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, monospace" font-size="10.5" font-weight="700" fill="#1F7A54">3</text>
-  <text x="930" y="336" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.7" font-weight="550" fill="#1E293B">受体碰撞检查与关键接触恢复</text>
+  <!-- Card 2A: Chemistry Compiler (x=334, w=184) -->
+  <path d="M 346.0 196.0 Q 426.0 196.5, 506.0 196.0 Q 518.0 196.0, 518.0 208.0 Q 517.7 285.0, 518.0 362.0 Q 518.0 374.0, 506.0 374.0 Q 426.0 374.4, 346.0 374.0 Q 334.0 374.0, 334.0 362.0 Q 334.8 285.0, 334.0 208.0 Q 334.0 196.0, 346.0 196.0 Z" fill="#FFFFFF" stroke="#6889AD" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="345" y="206" width="84" height="19" rx="8" fill="#DCE8F5"/>
+  <text x="387" y="219" text-anchor="middle" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, monospace" font-size="9.5" font-weight="700" fill="#2E5075">化学编译</text>
+  <g transform="translate(492.0, 219.0)" stroke="#476A92" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="0,-10.5 9,-5.2 9,5.2 0,10.5 -9,5.2 -9,-5.2" fill="#EAF2FA"/>
+      <circle cx="0" cy="-10.5" r="2.0" fill="#FFFFFF"/>
+      <circle cx="9" cy="5.2" r="2.0" fill="#FFFFFF"/>
+      <circle cx="-9" cy="5.2" r="2.0" fill="#FFFFFF"/>
+      <line x1="0" y1="-8" x2="0" y2="0"/>
+      <line x1="0" y1="0" x2="7.2" y2="4.1"/>
+      <line x1="0" y1="0" x2="-7.2" y2="4.1"/>
+    </g>
+  <text x="345" y="248" font-family="'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13.0" font-weight="800" fill="#233242">双向多肽化学编译</text>
+  <line x1="345" y1="258" x2="506" y2="258" stroke="#E6EEF6" stroke-width="1.4"/>
+  <text x="345" y="284" font-family="'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.0" font-weight="600" fill="#3D4B59">• BILN ↔ HELM v2 无损互转</text>
+  <text x="345" y="314" font-family="'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.0" font-weight="600" fill="#3D4B59">• D-氨基酸 · N-Me · 套索硫醚环</text>
+  <text x="345" y="344" font-family="'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.0" font-weight="600" fill="#3D4B59">• TBMB / TATA 三臂交联双环</text>
 
-  <circle cx="914" cy="372" r="9" fill="#EAF4EE" stroke="#1F7A54" stroke-width="1.2"/>
-  <text x="914" y="376" text-anchor="middle" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, monospace" font-size="10.5" font-weight="700" fill="#1F7A54">4</text>
-  <text x="930" y="376" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.7" font-weight="550" fill="#1E293B">复本哈希防伪与 MD 稳定性</text>
+  <!-- Card 2B: 3D Structure & Pose (x=530, w=184) -->
+  <path d="M 542.0 196.0 Q 622.0 194.8, 702.0 196.0 Q 714.0 196.0, 714.0 208.0 Q 713.4 285.0, 714.0 362.0 Q 714.0 374.0, 702.0 374.0 Q 622.0 373.5, 542.0 374.0 Q 530.0 374.0, 530.0 362.0 Q 531.1 285.0, 530.0 208.0 Q 530.0 196.0, 542.0 196.0 Z" fill="#FFFFFF" stroke="#529482" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="541" y="206" width="84" height="19" rx="8" fill="#D9EFE9"/>
+  <text x="583" y="219" text-anchor="middle" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, monospace" font-size="9.5" font-weight="700" fill="#215B4C">三维构象</text>
+  <g transform="translate(688.0, 219.0)" stroke="#2F7A6A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <ellipse cx="0" cy="1" rx="11.5" ry="6.2" fill="#E3F3EE"/>
+      <ellipse cx="0" cy="-2" rx="7.2" ry="9" fill="none" stroke-dasharray="2.4,2"/>
+      <circle cx="-6.8" cy="2" r="2.1" fill="#F6DFC9" stroke="#B86B35"/>
+      <circle cx="6.8" cy="-3" r="2.1" fill="#FFFFFF"/>
+      <circle cx="1" cy="6.6" r="2.1" fill="#FFFFFF"/>
+    </g>
+  <text x="541" y="248" font-family="'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13.0" font-weight="800" fill="#1F3A33">三维构象与口袋对接</text>
+  <line x1="541" y1="258" x2="702" y2="258" stroke="#E3F2EE" stroke-width="1.4"/>
+  <text x="541" y="284" font-family="'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.0" font-weight="600" fill="#364F49">• ETKDGv3 大环构象与弛豫</text>
+  <text x="541" y="314" font-family="'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.0" font-weight="600" fill="#364F49">• 128 姿态避碰与 ProLIF 接触</text>
+  <text x="541" y="344" font-family="'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.0" font-weight="600" fill="#364F49">• BoltzGen · xTB · OpenMM</text>
 
-  <!-- ================================================================== -->
-  <!-- SECTION 4: VERIFIED LEAD OUTPUT BADGE (x=1138, y=198, w=114, h=130) -->
-  <!-- ================================================================== -->
-  <rect x="1138" y="196" width="116" height="134" rx="12" fill="#EAF4EE" stroke="#84C5A8" stroke-width="1.3" filter="url(#softCard)"/>
-  <g transform="translate(1196, 230)" fill="none" stroke="#1F7A54" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="0" cy="0" r="12"/>
-    <path d="M -4.5 0.5 L -1 4 L 5.5 -3.5"/>
+  <!-- Card 2C: SAR & Synthesis (x=726, w=184) -->
+  <path d="M 738.0 196.0 Q 818.0 195.8, 898.0 196.0 Q 910.0 196.0, 910.0 208.0 Q 911.2 285.0, 910.0 362.0 Q 910.0 374.0, 898.0 374.0 Q 818.0 374.5, 738.0 374.0 Q 726.0 374.0, 726.0 362.0 Q 725.8 285.0, 726.0 208.0 Q 726.0 196.0, 738.0 196.0 Z" fill="#FFFFFF" stroke="#B88456" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="737" y="206" width="90" height="19" rx="8" fill="#F6E2CC"/>
+  <text x="782" y="219" text-anchor="middle" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, monospace" font-size="9.5" font-weight="700" fill="#6E431C">寻优与合成</text>
+  <g transform="translate(884.0, 219.0)" stroke="#9A6334" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="-10.5" y="1" width="4.3" height="7.5" rx="1" fill="#F6DFC9"/>
+      <rect x="-2.8" y="-3.8" width="4.3" height="12.3" rx="1" fill="#FADCD2"/>
+      <rect x="4.9" y="-8.5" width="4.3" height="17" rx="1" fill="#D7ECDF" stroke="#3A7D5C"/>
+      <line x1="-12.5" y1="8.5" x2="11.5" y2="8.5" stroke="#6E5D52"/>
+    </g>
+  <text x="737" y="248" font-family="'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13.0" font-weight="800" fill="#3E2A19">多目标寻优与合成</text>
+  <line x1="737" y1="258" x2="898" y2="258" stroke="#F6ECE0" stroke-width="1.4"/>
+  <text x="737" y="284" font-family="'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.0" font-weight="600" fill="#524133">• 交联锚点锁死 + 删失感知 GP</text>
+  <text x="737" y="314" font-family="'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.0" font-weight="600" fill="#524133">• MCTS 多步组合修饰树搜索</text>
+  <text x="737" y="344" font-family="'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.0" font-weight="600" fill="#524133">• 12 大公开库 &amp; 固相合成路线</text>
+
+  <!-- Bottom Persistent Lab Memory Bar inside Panel 2 (x=334, w=576 -> huge breathing room!) -->
+  <path d="M 345.0 388.0 Q 622.0 389.0, 899.0 388.0 Q 910.0 388.0, 910.0 399.0 Q 909.2 415.0, 910.0 431.0 Q 910.0 442.0, 899.0 442.0 Q 622.0 441.5, 345.0 442.0 Q 334.0 442.0, 334.0 431.0 Q 333.0 415.0, 334.0 399.0 Q 334.0 388.0, 345.0 388.0 Z" fill="#F3EFFA" stroke="#8E7BAE" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="344" y="404" width="84" height="22" rx="8" fill="#E1D8F2" stroke="#8E7BAE" stroke-width="1.1"/>
+  <text x="386" y="419" text-anchor="middle" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, monospace" font-size="9.5" font-weight="800" fill="#463366">科研记忆</text>
+  <text x="438" y="419" font-family="'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.8" font-weight="700" fill="#3B2E52">四层因果记忆 (causal_memory)  +  幂等序贯 Tobit e-值检验  +  ATMS 污染轮次依赖回滚</text>
+
+  <!-- ==================================================================== -->
+  <!-- PANEL 3: FAIL-CLOSED 4-STAGE PHYSICS GATE (x=962, y=94, w=254)       -->
+  <!-- ==================================================================== -->
+  <g filter="url(#warmShadow)">
+    <path d="M 978.0 94.0 Q 1089.0 93.8, 1200.0 94.0 Q 1216.0 94.0, 1216.0 110.0 Q 1216.1 277.0, 1216.0 444.0 Q 1216.0 460.0, 1200.0 460.0 Q 1089.0 460.9, 978.0 460.0 Q 962.0 460.0, 962.0 444.0 Q 961.4 277.0, 962.0 110.0 Q 962.0 94.0, 978.0 94.0 Z" fill="#EFF7F1" stroke="#4C8A68" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
-  <text x="1196" y="264" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="13" font-weight="750" fill="#0F172A">可复核先导多肽</text>
-  <text x="1196" y="286" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11" fill="#334155">.mae / .sdf 三维结构</text>
-  <text x="1196" y="306" text-anchor="middle" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, monospace" font-size="10.5" font-weight="600" fill="#1F7A54">+ SHA-256 证据谱系</text>
+  <g transform="translate(988, 126)" fill="#D5EDE0" stroke="#357553" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 0 -13 L 11 -8.5 L 11 1.5 C 11 8.5 5.5 14 0 17 C -5.5 14 -11 8.5 -11 1.5 L -11 -8.5 Z"/>
+    <path d="M -4 1.5 L -1 4.5 L 5 -2.5" fill="none" stroke-width="1.9"/>
+  </g>
+  <text x="1007" y="123" font-family="'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="14.0" font-weight="800" fill="#1E4631">3. Fail-Closed 物理门控</text>
+  <text x="1007" y="141" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, monospace" font-size="10.0" font-weight="600" fill="#4C8A68">脚本跑通 ≠ 物理化学有效</text>
 
-  <!-- ================================================================== -->
-  <!-- HORIZONTAL PIPELINE ARROWS & BOTTOM CLOSED-LOOP FEEDBACK           -->
-  <!-- ================================================================== -->
-  <!-- 1 -> 2 -->
-  <circle cx="272" cy="263" r="3.2" fill="#334155"/>
-  <line x1="275" y1="263" x2="302" y2="263" stroke="#334155" stroke-width="1.8" marker-end="url(#arrDark)"/>
+  <!-- Numbered Gate Cards 1..4 (w=226) -->
+  <path d="M 986.0 156.0 Q 1089.0 155.1, 1192.0 156.0 Q 1202.0 156.0, 1202.0 166.0 Q 1202.6 188.0, 1202.0 210.0 Q 1202.0 220.0, 1192.0 220.0 Q 1089.0 219.5, 986.0 220.0 Q 976.0 220.0, 976.0 210.0 Q 976.7 188.0, 976.0 166.0 Q 976.0 156.0, 986.0 156.0 Z" fill="#FFFFFF" stroke="#7DB093" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="995" cy="177" r="10.5" fill="#DCE8F5" stroke="#476A92" stroke-width="1.3"/>
+  <text x="995" y="181" text-anchor="middle" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="800" fill="#284666">1</text>
+  <text x="1012" y="181" font-family="'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.8" font-weight="800" fill="#223127">手性保持与交联拓扑核验</text>
+  <text x="986" y="205" font-family="'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.6" font-weight="500" fill="#5A6B60">严查 Cα 手性翻转、电荷与锚点</text>
 
-  <!-- 2 -> 3 -->
-  <circle cx="842" cy="263" r="3.2" fill="#334155"/>
-  <line x1="845" y1="263" x2="872" y2="263" stroke="#334155" stroke-width="1.8" marker-end="url(#arrDark)"/>
+  <path d="M 986.0 229.0 Q 1089.0 229.3, 1192.0 229.0 Q 1202.0 229.0, 1202.0 239.0 Q 1201.1 261.0, 1202.0 283.0 Q 1202.0 293.0, 1192.0 293.0 Q 1089.0 293.5, 986.0 293.0 Q 976.0 293.0, 976.0 283.0 Q 976.7 261.0, 976.0 239.0 Q 976.0 229.0, 986.0 229.0 Z" fill="#FFFFFF" stroke="#7DB093" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="995" cy="250" r="10.5" fill="#DCE8F5" stroke="#476A92" stroke-width="1.3"/>
+  <text x="995" y="254" text-anchor="middle" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="800" fill="#284666">2</text>
+  <text x="1012" y="254" font-family="'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.8" font-weight="800" fill="#223127">三维键长与反式酰胺平面</text>
+  <text x="986" y="278" font-family="'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.6" font-weight="500" fill="#5A6B60">共价键畸变、内碰撞与 ω 平面角</text>
 
-  <!-- 3 -> Verified Output -->
-  <circle cx="1108" cy="263" r="3.2" fill="#334155"/>
-  <line x1="1111" y1="263" x2="1134" y2="263" stroke="#334155" stroke-width="1.8" marker-end="url(#arrDark)"/>
+  <path d="M 986.0 302.0 Q 1089.0 302.8, 1192.0 302.0 Q 1202.0 302.0, 1202.0 312.0 Q 1202.6 334.0, 1202.0 356.0 Q 1202.0 366.0, 1192.0 366.0 Q 1089.0 365.4, 986.0 366.0 Q 976.0 366.0, 976.0 356.0 Q 975.7 334.0, 976.0 312.0 Q 976.0 302.0, 986.0 302.0 Z" fill="#FFFFFF" stroke="#7DB093" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="995" cy="323" r="10.5" fill="#DCE8F5" stroke="#476A92" stroke-width="1.3"/>
+  <text x="995" y="327" text-anchor="middle" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="800" fill="#284666">3</text>
+  <text x="1012" y="327" font-family="'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.8" font-weight="800" fill="#223127">受体碰撞与关键接触恢复</text>
+  <text x="986" y="351" font-family="'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.6" font-weight="500" fill="#5A6B60">受体范德华避碰与氢键/盐桥恢复</text>
 
-  <!-- Bottom Dashed Coral Feedback Loop (3 -> 2) -->
-  <path d="M 992 432 L 992 496 Q 992 508 980 508 L 470 508 Q 458 508 458 496 L 458 438" fill="none" stroke="#C84B31" stroke-width="2.0" stroke-dasharray="6,4" marker-end="url(#arrRed)"/>
-  <rect x="492" y="489" width="466" height="36" rx="10" fill="#FFF8F6" stroke="#F5C2B8" stroke-width="1.1"/>
-  <text x="725" y="511" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="11.4" font-weight="650" fill="#B43B22">明确拒绝原因与缺失口袋接触诊断   →   写入跨会话因果记忆并驱动下一轮定向改构</text>
+  <path d="M 986.0 375.0 Q 1089.0 374.5, 1192.0 375.0 Q 1202.0 375.0, 1202.0 385.0 Q 1202.2 408.5, 1202.0 432.0 Q 1202.0 442.0, 1192.0 442.0 Q 1089.0 442.6, 986.0 442.0 Q 976.0 442.0, 976.0 432.0 Q 975.1 408.5, 976.0 385.0 Q 976.0 375.0, 986.0 375.0 Z" fill="#FFFFFF" stroke="#7DB093" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="995" cy="396" r="10.5" fill="#DCE8F5" stroke="#476A92" stroke-width="1.3"/>
+  <text x="995" y="400" text-anchor="middle" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, monospace" font-size="11" font-weight="800" fill="#284666">4</text>
+  <text x="1012" y="400" font-family="'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="11.8" font-weight="800" fill="#223127">复本哈希去重与 MD 稳定性</text>
+  <text x="986" y="424" font-family="'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.6" font-weight="500" fill="#5A6B60">防重复文件刷分与轨迹构象保持</text>
+
+  <!-- ==================================================================== -->
+  <!-- PANEL 4: VERIFIED LEAD OUTPUT CARD (x=1244, y=188, w=128, h=174)     -->
+  <!-- ==================================================================== -->
+  <g filter="url(#warmShadow)">
+    <path d="M 1258.0 188.0 Q 1308.0 187.1, 1358.0 188.0 Q 1372.0 188.0, 1372.0 202.0 Q 1371.0 275.0, 1372.0 348.0 Q 1372.0 362.0, 1358.0 362.0 Q 1308.0 361.2, 1258.0 362.0 Q 1244.0 362.0, 1244.0 348.0 Q 1243.8 275.0, 1244.0 202.0 Q 1244.0 188.0, 1258.0 188.0 Z" fill="#E6F4EC" stroke="#3A7D5C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <circle cx="1308" cy="222" r="14" fill="#FFFFFF" stroke="#3A7D5C" stroke-width="1.7"/>
+  <path d="M 1302 222.5 L 1306.5 227 L 1315 217.5" fill="none" stroke="#3A7D5C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="1308" y="254" text-anchor="middle" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, monospace" font-size="9.4" font-weight="800" fill="#2A6648">核验通过交付</text>
+  <text x="1308" y="276" text-anchor="middle" font-family="'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="13.0" font-weight="800" fill="#183A29">可复核先导多肽</text>
+  <line x1="1260" y1="288" x2="1356" y2="288" stroke="#B7DCC7" stroke-width="1.3"/>
+  <text x="1308" y="308" text-anchor="middle" font-family="'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.6" font-weight="600" fill="#2B543E">3D .mae / .sdf 结构</text>
+  <text x="1308" y="327" text-anchor="middle" font-family="'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.6" font-weight="600" fill="#2B543E">标准 HELM / BILN</text>
+  <text x="1308" y="346" text-anchor="middle" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, monospace" font-size="9.6" font-weight="700" fill="#2A6648">SHA-256 谱系账本</text>
+
+  <!-- ==================================================================== -->
+  <!-- ORGANIC CURVED CONNECTORS & CLOSED-LOOP FEEDBACK                     -->
+  <!-- ==================================================================== -->
+  <!-- Panel 1 -> Panel 2 -->
+  <circle cx="282" cy="274" r="3.4" fill="#5A4D41"/>
+  <path d="M 285 274 C 296 268, 303 280, 312 274" fill="none" stroke="#5A4D41" stroke-width="2.0" stroke-linecap="round" marker-end="url(#inkArrow)"/>
+
+  <!-- Panel 2 -> Panel 3 -->
+  <circle cx="928" cy="274" r="3.4" fill="#5A4D41"/>
+  <path d="M 931 274 C 942 268, 949 280, 958 274" fill="none" stroke="#5A4D41" stroke-width="2.0" stroke-linecap="round" marker-end="url(#inkArrow)"/>
+
+  <!-- Panel 3 -> Panel 4 (Pass) -->
+  <circle cx="1216" cy="274" r="3.4" fill="#3A7D5C"/>
+  <path d="M 1219 274 L 1240 274" fill="none" stroke="#3A7D5C" stroke-width="2.1" stroke-linecap="round" marker-end="url(#greenArrow)"/>
+
+  <!-- Bottom Closed-Loop Feedback Curve (Panel 3 -> Panel 2 Causal Memory, explicitly segmented dashes so every renderer displays clean dashes!) -->
+  <path d="M 1089 462 L 1089 472 M 1089 480 L 1089 490 M 1088 498 C 1087 504, 1085 509, 1081 513 M 1075 519 C 1071 521, 1067 522, 1062 522"
+        fill="none" stroke="#C85A3E" stroke-width="2.3" stroke-linecap="round"/>
+  <path d="M 444 522 C 439 522, 434 521, 430 518 M 424 512 C 421 507, 420 501, 420 495 M 420 486 L 420 477 M 420 470 L 420 465"
+        fill="none" stroke="#C85A3E" stroke-width="2.3" stroke-linecap="round" marker-end="url(#coralArrow)"/>
+
+  <!-- Feedback Speech/Diagnostic Pill on the Bottom Loop (x=444, w=618 -> wide & zero overflow!) -->
+  <g filter="url(#warmShadow)">
+    <path d="M 458.0 496.0 Q 753.0 496.9, 1048.0 496.0 Q 1062.0 496.0, 1062.0 510.0 Q 1063.1 520.5, 1062.0 531.0 Q 1062.0 545.0, 1048.0 545.0 Q 753.0 545.8, 458.0 545.0 Q 444.0 545.0, 444.0 531.0 Q 445.0 520.5, 444.0 510.0 Q 444.0 496.0, 458.0 496.0 Z" fill="#FFF4F0" stroke="#D47A63" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <rect x="458" y="505" width="166" height="16" rx="7" fill="#FAD7CC"/>
+  <text x="541" y="517" text-anchor="middle" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, monospace" font-size="9.3" font-weight="800" fill="#8E2F1B">物理拦截 / 缺失关键接触</text>
+  <text x="458" y="536" font-family="'Nunito', 'Quicksand', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif" font-size="10.8" font-weight="700" fill="#7C2D1C">返回结构化物理诊断（碰撞原子对、缺失盐桥、顺式酰胺） →  写入因果记忆并驱动下一轮定向改构</text>
 </svg>
