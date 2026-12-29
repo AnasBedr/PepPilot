@@ -210,116 +210,63 @@ def run_mcts_macrocycle_optimization(
     pH: float = 7.4,
     fixed_positions: list[int] | None = None,
     seed: int = 42,
+    rollout_mode: str = "heuristic",
+    selection_policy: str = "ucb1",
+    exploration_c: float = 1.2,
+    branch_factor: int = 5,
+    batch_size: int = 1,
+    max_workers: int = 1,
+    virtual_loss: float = 0.25,
+    num_conformers: int = 4,
+    receptor_path: str | Path | None = None,
+    target_interactions_json: str | Path | None = None,
+    pocket_docking_optimize_pose: bool = True,
+    pocket_docking_output_dir: str | Path | None = None,
+    pocket_docking_evaluator: Any = None,
+    cpmp_root: str = "",
+    cpmp_evaluator: Any = None,
+    history_records: list[dict[str, Any]] | None = None,
+    objectives: list[dict[str, Any]] | None = None,
+    gp_uncertainty_weight: float = 0.15,
+    max_mw: float | None = None,
+    max_abs_charge: int | None = None,
 ) -> dict[str, Any]:
-    """Multi-step Monte Carlo Tree Search (UCT) over combinatorial N-Me + D-AA + NNAA modifications."""
-    rng = random.Random(seed)
-    root_comp = parse_notation(parent_notation, pH=pH, verify_rdkit=True)
-    locked = set(detect_crosslink_anchors(root_comp)) | set(fixed_positions or [])
-    mutable_pos = [m.index for m in root_comp.monomers if m.index not in locked]
-    if not mutable_pos:
-        raise ValueError("No mutable non-anchor positions available for MCTS search.")
+    """Multi-step Monte Carlo Tree Search (PUCT/UCB1) over combinatorial macrocycle & bicycle edits.
 
-    def _reward(comp: CompiledPeptide) -> tuple[float, dict[str, Any]]:
-        dev = score_macrocycle_developability(comp)
-        # Balanced multi-parameter reward: passive permeability + proteolytic stability + mild charge neutrality bonus
-        r = (
-            0.55 * dev["macrocycle_permeability_index"]
-            + 0.40 * dev["proteolytic_stability_index"]
-            + 0.05 * max(0.0, 1.0 - abs(comp.total_charge) * 0.15)
-        )
-        return float(r), dev
+    Supports pluggable rollout modes (`heuristic`, `rdkit_3d`, `pocket_docking`, `cpmp`,
+    `gp_surrogate`, `hybrid`) and batched parallel child evaluation with virtual loss.
+    """
+    from .design.mcts_physics import run_physics_mcts_macrocycle_optimization
 
-    root_r, root_dev = _reward(root_comp)
-    root = _MCTSNode(biln=root_comp.canonical_biln, depth=0)
-    best_archive: dict[str, dict[str, Any]] = {}
-
-    def _propose_single_step_neighbors(biln_str: str, k_branch: int = 6) -> list[tuple[str, str]]:
-        comp = parse_notation(biln_str, pH=pH, verify_rdkit=False)
-        candidates: list[tuple[str, str]] = []
-        positions = list(mutable_pos)
-        rng.shuffle(positions)
-        for pos in positions[:k_branch]:
-            m = comp.monomers[pos - 1]
-            choices: list[str] = []
-            if not m.n_methyl and m.base_aa != "P" and m.nnaa_code != "Hyp":
-                choices.append("me" + m.raw)
-            if m.stereo == "L" and m.base_aa != "G" and m.nnaa_code is None:
-                choices.append(("me" if m.n_methyl else "") + "d" + m.base_aa)
-            if m.base_aa in {"A", "G", "S"} and m.nnaa_code is None:
-                choices.append("Aib")
-            elif m.base_aa == "F" and m.nnaa_code is None:
-                choices.append("Cha")
-            elif m.base_aa == "W" and m.nnaa_code is None:
-                choices.append("Nal")
-            elif m.base_aa == "K" and m.nnaa_code is None:
-                choices.append("Orn")
-            elif m.base_aa == "M" and m.nnaa_code is None:
-                choices.append("Nle")
-            else:
-                choices.append(rng.choice(["L", "V", "F", "A", "Y"]))
-            chosen_tok = rng.choice(choices)
-            new_b = _rebuild_biln_with_replacement(comp, {pos: chosen_tok})
-            candidates.append((new_b, f"{m.raw}{pos}->{chosen_tok}"))
-        return candidates
-
-    for _ in range(max(5, int(iterations))):
-        # 1. Selection via UCT
-        node = root
-        while node.children and node.depth < max_depth:
-            node = max(node.children, key=lambda c: c.uct())
-
-        # 2. Expansion
-        if node.depth < max_depth and not node.children:
-            for nb_biln, edit_tag in _propose_single_step_neighbors(node.biln, k_branch=5):
-                try:
-                    c_try = parse_notation(nb_biln, pH=pH, verify_rdkit=True)
-                    child = _MCTSNode(
-                        biln=c_try.canonical_biln,
-                        depth=node.depth + 1,
-                        edits=node.edits + (edit_tag,),
-                        parent=node,
-                    )
-                    node.children.append(child)
-                except ValueError:
-                    continue
-            if node.children:
-                node = rng.choice(node.children)
-
-        # 3. Evaluation / Rollout
-        comp_eval = parse_notation(node.biln, pH=pH, verify_rdkit=True)
-        rew, dev = _reward(comp_eval)
-        if comp_eval.chemical_hash != root_comp.chemical_hash:
-            best_archive[comp_eval.chemical_hash] = {
-                "canonical_biln": comp_eval.canonical_biln,
-                "canonical_helm": comp_eval.canonical_helm,
-                "chemical_hash": comp_eval.chemical_hash,
-                "combinatorial_depth": node.depth,
-                "edits": list(node.edits),
-                "mcts_reward": round(rew, 5),
-                "delta_reward_vs_parent": round(rew - root_r, 5),
-                "macrocycle_permeability_index": dev["macrocycle_permeability_index"],
-                "proteolytic_stability_index": dev["proteolytic_stability_index"],
-                "rdkit_descriptors": dev["rdkit_descriptors"],
-            }
-
-        # 4. Backpropagation
-        cur: _MCTSNode | None = node
-        while cur is not None:
-            cur.visits += 1
-            cur.total_reward += rew
-            cur = cur.parent
-
-    ranked = sorted(best_archive.values(), key=lambda x: x["mcts_reward"], reverse=True)[: max(1, int(top_k))]
-    return {
-        "source": "MacromNex/highplay_mcp MCTS Architecture + PepPilot RDKit Engine",
-        "parent_biln": root_comp.canonical_biln,
-        "parent_reward": round(root_r, 5),
-        "locked_anchors": sorted(locked),
-        "mcts_iterations": iterations,
-        "max_combinatorial_depth": max_depth,
-        "unique_valid_states_explored": len(best_archive),
-        "top_combinatorial_candidates": ranked,
-    }
+    return run_physics_mcts_macrocycle_optimization(
+        parent_notation,
+        max_depth=max_depth,
+        iterations=iterations,
+        top_k=top_k,
+        pH=pH,
+        fixed_positions=fixed_positions,
+        seed=seed,
+        rollout_mode=rollout_mode,
+        selection_policy=selection_policy,
+        exploration_c=exploration_c,
+        branch_factor=branch_factor,
+        batch_size=batch_size,
+        max_workers=max_workers,
+        virtual_loss=virtual_loss,
+        num_conformers=num_conformers,
+        receptor_path=receptor_path,
+        target_interactions_json=target_interactions_json,
+        pocket_docking_optimize_pose=pocket_docking_optimize_pose,
+        pocket_docking_output_dir=pocket_docking_output_dir,
+        pocket_docking_evaluator=pocket_docking_evaluator,
+        cpmp_root=cpmp_root,
+        cpmp_evaluator=cpmp_evaluator,
+        history_records=history_records,
+        objectives=objectives,
+        gp_uncertainty_weight=gp_uncertainty_weight,
+        max_mw=max_mw,
+        max_abs_charge=max_abs_charge,
+    )
 
 
 # ---------------------------------------------------------------------------
