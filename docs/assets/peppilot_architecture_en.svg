@@ -1,154 +1,158 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 1236" width="1040" height="1236">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 540" width="100%" height="auto">
   <defs>
-    <style>
-      .font { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif; }
-      .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; }
-    </style>
-    <linearGradient id="topBanner" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#0F172A"/>
-      <stop offset="55%" stop-color="#1E3A8A"/>
-      <stop offset="100%" stop-color="#0D9488"/>
-    </linearGradient>
-    <linearGradient id="mcpGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#0F172A"/>
-      <stop offset="50%" stop-color="#1E3A8A"/>
-      <stop offset="100%" stop-color="#0F766E"/>
-    </linearGradient>
+    <filter id="softCard" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#0F172A" flood-opacity="0.045"/>
+    </filter>
+    <marker id="arrDark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1.5 1.8 L 8.5 5 L 1.5 8.2" fill="none" stroke="#334155" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arrRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1.5 1.8 L 8.5 5 L 1.5 8.2" fill="none" stroke="#C84B31" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
   </defs>
 
-  <!-- Outer Canvas -->
-  <rect x="2" y="2" width="1036" height="1232" rx="20" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2.2"/>
+  <!-- Pure White Academic Canvas -->
+  <rect width="1280" height="540" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.2"/>
 
-  <!-- Top Header Banner -->
-  <rect x="18" y="16" width="1004" height="82" rx="14" fill="url(#topBanner)"/>
-  <circle cx="58" cy="57" r="22" fill="#0F172A" stroke="#2DD4BF" stroke-width="3"/>
-  <circle cx="58" cy="35" r="4.5" fill="#F59E0B"/>
-  <circle cx="39" cy="68" r="4.5" fill="#F59E0B"/>
-  <circle cx="77" cy="68" r="4.5" fill="#F59E0B"/>
-  <polygon points="58,43 64,57 58,53 52,57" fill="#38BDF8"/>
-  <polygon points="58,71 63,57 58,61 53,57" fill="#2DD4BF"/>
+  <!-- Centered Clean Title -->
+  <text x="640" y="42" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="21" font-weight="750" fill="#0F172A">PepPilot: Physics-Gated Autonomous Agent for Macrocyclic &amp; Bicyclic Peptide Design</text>
+  <text x="640" y="66" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="#64748B">Natural-language design goals  →  Atomistic chemistry &amp; 3D docking  →  Fail-closed physics verification &amp; closed-loop feedback</text>
 
-  <text x="96" y="50" class="font" font-size="23" font-weight="800" fill="#FFFFFF">PepPilot Architecture: Dual Agent Runtimes × 11 OSS Ecosystems</text>
-  <text x="96" y="78" class="font" font-size="15" font-weight="600" fill="#CCFBF1">100% Swappable LLMs · 25 MCP Tools · 25 Tiered Skills · 14 Atomistic Engines · 12 Public DBs</text>
+  <!-- ================================================================== -->
+  <!-- SECTION 1: INPUT & ANY LLM (x=34, y=94, w=238, h=338)              -->
+  <!-- ================================================================== -->
+  <rect x="34" y="94" width="238" height="338" rx="14" fill="#EEF2F6" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="153" y="122" text-anchor="middle" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="0.6" fill="#3B6EA8">1 · INPUT &amp; ANY LLM</text>
 
-  <rect x="18" y="114" width="1004" height="120" rx="14" fill="#FFFFFF" stroke="#C7D2FE" stroke-width="2"/>
-  <path d="M 18 128 Q 18 114 32 114 L 1008 114 Q 1022 114 1022 128 L 1022 148 L 18 148 Z" fill="#EEF2FF"/>
-  <text x="36" y="137" class="font" font-size="16" font-weight="800" fill="#3730A3">L0 · 100% Swappable Foundation LLMs (Zero Vendor Lock-In)</text>
+  <!-- Card 1A: Target & Pocket Icon -->
+  <rect x="50" y="138" width="206" height="134" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1" filter="url(#softCard)"/>
+  <!-- Clean 2D Line-Art Icon: Pocket + Cyclic Ring -->
+  <g transform="translate(153, 173)" fill="none" stroke="#334155" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M -24 6 L -24 14 C -24 18 -20 21 -15 21 L 15 21 C 20 21 24 18 24 14 L 24 6 C 17 6 15 14 0 14 C -15 14 -17 6 -24 6 Z" stroke="#475569"/>
+    <circle cx="0" cy="-4" r="11" stroke="#3B6EA8" stroke-width="2"/>
+    <circle cx="0" cy="-15" r="2.3" fill="#FFFFFF" stroke="#3B6EA8"/>
+    <circle cx="10" cy="-1" r="2.3" fill="#FFFFFF" stroke="#3B6EA8"/>
+    <circle cx="-10" cy="-1" r="2.3" fill="#FFFFFF" stroke="#3B6EA8"/>
+    <circle cx="6" cy="6" r="2.3" fill="#FFFFFF" stroke="#3B6EA8"/>
+    <circle cx="-6" cy="6" r="2.3" fill="#FFFFFF" stroke="#3B6EA8"/>
+  </g>
+  <text x="153" y="214" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#0F172A">Target &amp; Design Goal</text>
+  <text x="153" y="236" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.8" fill="#475569">Target PDB / Pocket Hotspots</text>
+  <text x="153" y="255" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.8" fill="#475569">Censored Assay SAR (&lt; / &gt; Kd)</text>
 
-  <rect x="34" y="158" width="312" height="64" rx="10" fill="#EEF2FF" stroke="#4F46E5" stroke-opacity="0.55" stroke-width="1.6"/>
-  <circle cx="52" cy="180" r="5.5" fill="#4F46E5"/>
-  <text x="65" y="185" class="font" font-size="15.5" font-weight="800" fill="#0F172A">Cloud Frontier APIs</text>
-  <text x="50" y="209" class="mono" font-size="12.8" font-weight="600" fill="#334155">DeepSeek-V3/R1 · Ark · Claude · GPT</text>
+  <!-- Card 1B: Swappable LLM -->
+  <rect x="50" y="286" width="206" height="130" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1" filter="url(#softCard)"/>
+  <text x="153" y="322" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#0F172A">Swappable LLM Brain</text>
+  <text x="153" y="350" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.8" font-weight="600" fill="#0F766E">Local vLLM / Ollama (0 Cloud Leak)</text>
+  <text x="153" y="374" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.8" fill="#475569">DeepSeek · GLM · Kimi · Codex CLI</text>
 
-  <rect x="364" y="158" width="312" height="64" rx="10" fill="#F5F3FF" stroke="#7C3AED" stroke-opacity="0.55" stroke-width="1.6"/>
-  <circle cx="382" cy="180" r="5.5" fill="#7C3AED"/>
-  <text x="395" y="185" class="font" font-size="15.5" font-weight="800" fill="#0F172A">Local Air-Gapped Serving</text>
-  <text x="380" y="209" class="mono" font-size="12.8" font-weight="600" fill="#334155">vLLM · SGLang · Ollama ($0 Cost)</text>
+  <!-- ================================================================== -->
+  <!-- SECTION 2: PEPPILOT AGENT & MCP BUS (x=306, y=94, w=536, h=338)    -->
+  <!-- ================================================================== -->
+  <rect x="306" y="94" width="536" height="338" rx="14" fill="#EDF2F7" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="574" y="122" text-anchor="middle" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="0.6" fill="#2B5B84">2 · PEPPILOT AGENT &amp; MCP PROTOCOL BUS</text>
 
-  <rect x="694" y="158" width="312" height="64" rx="10" fill="#EFF6FF" stroke="#2563EB" stroke-opacity="0.55" stroke-width="1.6"/>
-  <circle cx="712" cy="180" r="5.5" fill="#2563EB"/>
-  <text x="725" y="185" class="font" font-size="15.5" font-weight="800" fill="#0F172A">Open-Weight &amp; CoT Models</text>
-  <text x="710" y="209" class="mono" font-size="12.8" font-weight="600" fill="#334155">Qwen3 · Llama-3.3 · PepThink-R1</text>
-<line x1="190.0" y1="234.0" x2="190.0" y2="247.0" stroke="#4F46E5" stroke-width="2.8" stroke-linecap="round"/><polygon points="183.8,247.0 196.2,247.0 190.0,256.0" fill="#4F46E5"/><line x1="520.0" y1="234.0" x2="520.0" y2="247.0" stroke="#4F46E5" stroke-width="2.8" stroke-linecap="round"/><polygon points="513.8,247.0 526.2,247.0 520.0,256.0" fill="#4F46E5"/><line x1="850.0" y1="234.0" x2="850.0" y2="247.0" stroke="#4F46E5" stroke-width="2.8" stroke-linecap="round"/><polygon points="843.8,247.0 856.2,247.0 850.0,256.0" fill="#4F46E5"/>
-  <rect x="18" y="256" width="1004" height="194" rx="14" fill="#FFFFFF" stroke="#FED7AA" stroke-width="2"/>
-  <path d="M 18 270 Q 18 256 32 256 L 1008 256 Q 1022 256 1022 270 L 1022 290 L 18 290 Z" fill="#FFF7ED"/>
-  <text x="36" y="279" class="font" font-size="16" font-weight="800" fill="#C2410C">L1 · Dual Open-Source Agent Runtimes (AGENTS.md Charter &amp; MCP 2025-11-25)</text>
+  <!-- Clean White MCP Pill Bar -->
+  <rect x="324" y="138" width="500" height="44" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2" filter="url(#softCard)"/>
+  <text x="574" y="165" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="650" fill="#0F172A">MCP 2025-11-25 Bus   ·   25 Peptide Tools   ·   25 Modular Skills   ·   Persistent Causal Memory</text>
 
-  <!-- Runtime A -->
-  <rect x="34" y="300" width="476" height="92" rx="10" fill="#FFFBEB" stroke="#F59E0B" stroke-width="1.8"/>
-  <text x="50" y="326" class="font" font-size="16" font-weight="800" fill="#9A3412">Runtime A: OpenAI Codex CLI / Claude Code</text>
-  <text x="50" y="352" class="font" font-size="13.8" font-weight="600" fill="#1E293B">• Apache-2.0 terminal harness + stdio peppilot-mcp</text>
-  <text x="50" y="377" class="font" font-size="13.8" font-weight="600" fill="#475569">• Custom model routing in ~/.codex/config.toml</text>
+  <!-- Bus Stem Connectors (3 neat orthogonal branches with dots) -->
+  <circle cx="544" cy="182" r="3" fill="#475569"/>
+  <path d="M 544 182 L 544 205 L 404 205 L 404 226" fill="none" stroke="#475569" stroke-width="1.6"/>
+  <circle cx="404" cy="226" r="3" fill="#475569"/>
 
-  <!-- Runtime B -->
-  <rect x="530" y="300" width="476" height="92" rx="10" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.8"/>
-  <text x="546" y="326" class="font" font-size="16" font-weight="800" fill="#9A3412">Runtime B: Pure-Python PepPilotAgent</text>
-  <text x="546" y="352" class="font" font-size="13.8" font-weight="600" fill="#1E293B">• Zero external binary: peppilot agent '...'</text>
-  <text x="546" y="377" class="font" font-size="13.8" font-weight="600" fill="#475569">• ResilientLLMClient retry, failover &amp; Python SDK</text>
+  <circle cx="574" cy="182" r="3" fill="#475569"/>
+  <line x1="574" y1="182" x2="574" y2="226" stroke="#475569" stroke-width="1.6"/>
+  <circle cx="574" cy="226" r="3" fill="#475569"/>
 
-  <!-- Unified MCP Bus Bar -->
-  <rect x="34" y="402" width="972" height="38" rx="9" fill="url(#mcpGrad)"/>
-  <text x="520" y="426" text-anchor="middle" class="font" font-size="14.5" font-weight="700" fill="#FFFFFF">Zero-Dependency MCP 2025-11-25 Bus (25 Structured peppilot_* Tools · SkillRuntime · SHA-256 Receipts)</text>
-<line x1="272.0" y1="450.0" x2="272.0" y2="463.0" stroke="#0D9488" stroke-width="2.8" stroke-linecap="round"/><polygon points="265.8,463.0 278.2,463.0 272.0,472.0" fill="#0D9488"/><line x1="768.0" y1="450.0" x2="768.0" y2="463.0" stroke="#0D9488" stroke-width="2.8" stroke-linecap="round"/><polygon points="761.8,463.0 774.2,463.0 768.0,472.0" fill="#0D9488"/>
-  <rect x="18" y="472" width="1004" height="312" rx="14" fill="#FFFFFF" stroke="#99F6E4" stroke-width="2"/>
-  <path d="M 18 486 Q 18 472 32 472 L 1008 472 Q 1022 472 1022 486 L 1022 506 L 18 506 Z" fill="#CCFBF1"/>
-  <text x="36" y="495" class="font" font-size="16" font-weight="800" fill="#115E59">L2 · PepPilot Scientific OS Kernel (Integrating 11 Open-Source Peptide Ecosystems)</text>
+  <circle cx="604" cy="182" r="3" fill="#475569"/>
+  <path d="M 604 182 L 604 205 L 744 205 L 744 226" fill="none" stroke="#475569" stroke-width="1.6"/>
+  <circle cx="744" cy="226" r="3" fill="#475569"/>
 
-  <rect x="34" y="516" width="476" height="124" rx="11" fill="#F0FDFA" stroke="#0D9488" stroke-opacity="0.65" stroke-width="1.8"/>
-  <path d="M 34 527 Q 34 516 45 516 L 499 516 Q 510 516 510 527 L 510 550 L 34 550 Z" fill="#0D9488"/>
-  <text x="50" y="539" class="font" font-size="15.5" font-weight="800" fill="#FFFFFF">1. Forward &amp; Reverse Peptide Chemistry</text>
+  <!-- Card 2A: Chemistry Compiler -->
+  <rect x="324" y="226" width="160" height="190" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1" filter="url(#softCard)"/>
+  <text x="404" y="264" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.8" font-weight="700" fill="#0F172A">Chemistry Compiler</text>
+  <line x1="344" y1="280" x2="464" y2="280" stroke="#F1F5F9" stroke-width="1.5"/>
+  <text x="404" y="310" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.6" fill="#334155">BILN ↔ HELM v2 Lossless</text>
+  <text x="404" y="340" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.6" fill="#334155">D-AA · N-Me · Lariat @thioether</text>
+  <text x="404" y="370" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.6" fill="#334155">3-Arm TBMB / TATA Bicycles</text>
 
-  <circle cx="52" cy="568" r="3.8" fill="#0D9488"/>
-  <text x="64" y="573" class="font" font-size="13.8" font-weight="600" fill="#0F172A">BILN &lt;-&gt; HELM v2 Compiler + pyPept (322 Monomers)</text>
+  <!-- Card 2B: 3D Structure & Docking -->
+  <rect x="494" y="226" width="160" height="190" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1" filter="url(#softCard)"/>
+  <text x="574" y="264" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.8" font-weight="700" fill="#0F172A">3D Structure &amp; Docking</text>
+  <line x1="514" y1="280" x2="634" y2="280" stroke="#F1F5F9" stroke-width="1.5"/>
+  <text x="574" y="310" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.6" fill="#334155">RDKit ETKDGv3 + MMFF94s</text>
+  <text x="574" y="340" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.6" fill="#334155">Pocket Pose &amp; ProLIF Contacts</text>
+  <text x="574" y="370" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.6" fill="#334155">BoltzGen · xTB · OpenMM MD</text>
 
-  <circle cx="52" cy="594" r="3.8" fill="#0D9488"/>
-  <text x="64" y="599" class="font" font-size="13.8" font-weight="600" fill="#0F172A">L/D · N-Me · Macrocycles &amp; TBMB/TATA 3-Arm Bicycles</text>
+  <!-- Card 2C: SAR & Synthesis -->
+  <rect x="664" y="226" width="160" height="190" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1" filter="url(#softCard)"/>
+  <text x="744" y="264" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13.8" font-weight="700" fill="#0F172A">SAR &amp; Synthesis</text>
+  <line x1="684" y1="280" x2="804" y2="280" stroke="#F1F5F9" stroke-width="1.5"/>
+  <text x="744" y="310" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.6" fill="#334155">Censored GP &amp; Anchor-Lock</text>
+  <text x="744" y="340" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.6" fill="#334155">MCTS Combinatorial Search</text>
+  <text x="744" y="370" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.6" fill="#334155">12 Public DBs &amp; Fmoc-SPPS</text>
 
-  <circle cx="52" cy="620" r="3.8" fill="#0D9488"/>
-  <text x="64" y="625" class="font" font-size="13.8" font-weight="600" fill="#0F172A">cyclicpeptide Reverse SMILES Graph + bRo5 Profiling</text>
+  <!-- ================================================================== -->
+  <!-- SECTION 3: FAIL-CLOSED PHYSICS GATE (x=876, y=94, w=232, h=338)    -->
+  <!-- ================================================================== -->
+  <rect x="876" y="94" width="232" height="338" rx="14" fill="#EAF4EE" stroke="#B7DBC8" stroke-width="1.2"/>
+  <text x="992" y="122" text-anchor="middle" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, monospace" font-size="11.2" font-weight="700" letter-spacing="0.5" fill="#1F7A54">3 · FAIL-CLOSED PHYSICS GATE</text>
 
-  <rect x="530" y="516" width="476" height="124" rx="11" fill="#F0F9FF" stroke="#0284C7" stroke-opacity="0.65" stroke-width="1.8"/>
-  <path d="M 530 527 Q 530 516 541 516 L 995 516 Q 1006 516 1006 527 L 1006 550 L 530 550 Z" fill="#0284C7"/>
-  <text x="546" y="539" class="font" font-size="15.5" font-weight="800" fill="#FFFFFF">2. Target-Conditioned De Novo Design</text>
+  <rect x="892" y="138" width="200" height="278" rx="10" fill="#FFFFFF" stroke="#D1FAE5" stroke-width="1" filter="url(#softCard)"/>
+  <!-- Clean Shield Check Line-Art Icon -->
+  <g transform="translate(992, 172)" fill="none" stroke="#1F7A54" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 0 -17 L 15 -11 L 15 2 C 15 12 7 19 0 23 C -7 19 -15 12 -15 2 L -15 -11 Z"/>
+    <path d="M -5 2 L -1 6 L 7 -3"/>
+  </g>
+  <text x="992" y="216" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14.5" font-weight="750" fill="#0F172A">4-Stage Validators</text>
 
-  <circle cx="548" cy="568" r="3.8" fill="#0284C7"/>
-  <text x="560" y="573" class="font" font-size="13.8" font-weight="600" fill="#0F172A">Target PDB Chain/Cofactor QC + MIT BoltzGen Specs</text>
+  <!-- Numbered 1..4 Checklist -->
+  <circle cx="914" cy="252" r="9" fill="#EAF4EE" stroke="#1F7A54" stroke-width="1.2"/>
+  <text x="914" y="256" text-anchor="middle" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, monospace" font-size="10.5" font-weight="700" fill="#1F7A54">1</text>
+  <text x="930" y="256" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.7" font-weight="550" fill="#1E293B">Chirality &amp; Crosslink Graph</text>
 
-  <circle cx="548" cy="594" r="3.8" fill="#0284C7"/>
-  <text x="560" y="599" class="font" font-size="13.8" font-weight="600" fill="#0F172A">Rosetta GenKIC Cyclize XML + BindCraft Peptide Config</text>
+  <circle cx="914" cy="292" r="9" fill="#EAF4EE" stroke="#1F7A54" stroke-width="1.2"/>
+  <text x="914" y="296" text-anchor="middle" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, monospace" font-size="10.5" font-weight="700" fill="#1F7A54">2</text>
+  <text x="930" y="296" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.7" font-weight="550" fill="#1E293B">3D Bond &amp; Trans-Amide (ω)</text>
 
-  <circle cx="548" cy="620" r="3.8" fill="#0284C7"/>
-  <text x="560" y="625" class="font" font-size="13.8" font-weight="600" fill="#0F172A">AdaptyvBio Suite: RFdiffusion · LigandMPNN · Chai · QC</text>
+  <circle cx="914" cy="332" r="9" fill="#EAF4EE" stroke="#1F7A54" stroke-width="1.2"/>
+  <text x="914" y="336" text-anchor="middle" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, monospace" font-size="10.5" font-weight="700" fill="#1F7A54">3</text>
+  <text x="930" y="336" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.7" font-weight="550" fill="#1E293B">Pocket Clash &amp; Contact Recall</text>
 
-  <rect x="34" y="654" width="476" height="124" rx="11" fill="#FFFBEB" stroke="#D97706" stroke-opacity="0.65" stroke-width="1.8"/>
-  <path d="M 34 665 Q 34 654 45 654 L 499 654 Q 510 654 510 665 L 510 688 L 34 688 Z" fill="#D97706"/>
-  <text x="50" y="677" class="font" font-size="15.5" font-weight="800" fill="#FFFFFF">3. Multi-Step Lead Opt &amp; SPPS Synthesis</text>
+  <circle cx="914" cy="372" r="9" fill="#EAF4EE" stroke="#1F7A54" stroke-width="1.2"/>
+  <text x="914" y="376" text-anchor="middle" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, monospace" font-size="10.5" font-weight="700" fill="#1F7A54">4</text>
+  <text x="930" y="376" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.7" font-weight="550" fill="#1E293B">SHA-256 Deduplicated MD</text>
 
-  <circle cx="52" cy="706" r="3.8" fill="#D97706"/>
-  <text x="64" y="711" class="font" font-size="13.8" font-weight="600" fill="#0F172A">Anchor-Locked Scans + Censoring-Aware Tobit-EI GP</text>
+  <!-- ================================================================== -->
+  <!-- SECTION 4: VERIFIED LEAD OUTPUT BADGE (x=1138, y=198, w=114, h=130) -->
+  <!-- ================================================================== -->
+  <rect x="1138" y="196" width="116" height="134" rx="12" fill="#EAF4EE" stroke="#84C5A8" stroke-width="1.3" filter="url(#softCard)"/>
+  <g transform="translate(1196, 230)" fill="none" stroke="#1F7A54" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="0" cy="0" r="12"/>
+    <path d="M -4.5 0.5 L -1 4 L 5.5 -3.5"/>
+  </g>
+  <text x="1196" y="264" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="750" fill="#0F172A">Verified Lead</text>
+  <text x="1196" y="286" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" fill="#334155">.mae / .sdf Structure</text>
+  <text x="1196" y="306" text-anchor="middle" font-family="'JetBrains Mono', 'SFMono-Regular', Consolas, monospace" font-size="10.5" font-weight="600" fill="#1F7A54">+ SHA-256 Lineage</text>
 
-  <circle cx="52" cy="732" r="3.8" fill="#D97706"/>
-  <text x="64" y="737" class="font" font-size="13.8" font-weight="600" fill="#0F172A">MCTS-UCT Multi-Step Tree Search + PepINVENT CHUCKLES</text>
+  <!-- ================================================================== -->
+  <!-- HORIZONTAL PIPELINE ARROWS & BOTTOM CLOSED-LOOP FEEDBACK           -->
+  <!-- ================================================================== -->
+  <!-- 1 -> 2 -->
+  <circle cx="272" cy="263" r="3.2" fill="#334155"/>
+  <line x1="275" y1="263" x2="302" y2="263" stroke="#334155" stroke-width="1.8" marker-end="url(#arrDark)"/>
 
-  <circle cx="52" cy="758" r="3.8" fill="#D97706"/>
-  <text x="64" y="763" class="font" font-size="13.8" font-weight="600" fill="#0F172A">Fmoc-SPPS Coupling/Cyclization Route + 980-Paper RAG</text>
+  <!-- 2 -> 3 -->
+  <circle cx="842" cy="263" r="3.2" fill="#334155"/>
+  <line x1="845" y1="263" x2="872" y2="263" stroke="#334155" stroke-width="1.8" marker-end="url(#arrDark)"/>
 
-  <rect x="530" y="654" width="476" height="124" rx="11" fill="#FAF5FF" stroke="#7C3AED" stroke-opacity="0.65" stroke-width="1.8"/>
-  <path d="M 530 665 Q 530 654 541 654 L 995 654 Q 1006 654 1006 665 L 1006 688 L 530 688 Z" fill="#7C3AED"/>
-  <text x="546" y="677" class="font" font-size="15.5" font-weight="800" fill="#FFFFFF">4. Causal 4-Layer Memory &amp; Epistemics</text>
+  <!-- 3 -> Verified Output -->
+  <circle cx="1108" cy="263" r="3.2" fill="#334155"/>
+  <line x1="1111" y1="263" x2="1134" y2="263" stroke="#334155" stroke-width="1.8" marker-end="url(#arrDark)"/>
 
-  <circle cx="548" cy="706" r="3.8" fill="#7C3AED"/>
-  <text x="560" y="711" class="font" font-size="13.8" font-weight="600" fill="#0F172A">Working -&gt; Episodic -&gt; Semantic -&gt; Procedural Memory</text>
-
-  <circle cx="548" cy="732" r="3.8" fill="#7C3AED"/>
-  <text x="560" y="737" class="font" font-size="13.8" font-weight="600" fill="#0F172A">Catoni-AIPW Causal Gate + Anytime-Valid Tobit e-Values</text>
-
-  <circle cx="548" cy="758" r="3.8" fill="#7C3AED"/>
-  <text x="560" y="763" class="font" font-size="13.8" font-weight="600" fill="#0F172A">ATMS Poisoned-Round Rollback + SHA-256 Lineage DAG</text>
-<line x1="272.0" y1="784.0" x2="272.0" y2="797.0" stroke="#0284C7" stroke-width="2.8" stroke-linecap="round"/><polygon points="265.8,797.0 278.2,797.0 272.0,806.0" fill="#0284C7"/><line x1="768.0" y1="784.0" x2="768.0" y2="797.0" stroke="#0284C7" stroke-width="2.8" stroke-linecap="round"/><polygon points="761.8,797.0 774.2,797.0 768.0,806.0" fill="#0284C7"/>
-  <rect x="18" y="806" width="1004" height="220" rx="14" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="2"/>
-  <path d="M 18 820 Q 18 806 32 806 L 1008 806 Q 1022 806 1022 820 L 1022 840 L 18 840 Z" fill="#E0F2FE"/>
-  <text x="36" y="829" class="font" font-size="16" font-weight="800" fill="#0369A1">L3 · Honest 3-Tier Unified Skill Bus (25 Modules) &amp; 12 Harmonized Public Peptide DBs</text>
-
-  <!-- Left Card: 33 Skills (2x6 Pill Grid) -->
-  <rect x="34" y="848" width="476" height="166" rx="11" fill="#F8FAFC" stroke="#0284C7" stroke-width="1.6"/>
-  <text x="50" y="871" class="font" font-size="15" font-weight="800" fill="#0369A1">25 Unified Skills (10 Native + 5 Protocol Adapters)</text>
-<rect x="48" y="880" width="218" height="16.5" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.9"/><text x="56" y="892.5" class="mono" font-size="11.8" font-weight="700" fill="#0369A1">tbmb-bicyclic-docking</text><rect x="276" y="880" width="220" height="16.5" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.9"/><text x="284" y="892.5" class="mono" font-size="11.8" font-weight="700" fill="#0369A1">crosslinked-peptide-structure</text><rect x="48" y="899" width="218" height="16.5" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.9"/><text x="56" y="911.5" class="mono" font-size="11.8" font-weight="700" fill="#0369A1">pocket-macrocycle-docking</text><rect x="276" y="899" width="220" height="16.5" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.9"/><text x="284" y="911.5" class="mono" font-size="11.8" font-weight="700" fill="#0369A1">biln-helm-compiler</text><rect x="48" y="918" width="218" height="16.5" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.9"/><text x="56" y="930.5" class="mono" font-size="11.8" font-weight="700" fill="#0369A1">four-stage-physics-validator</text><rect x="276" y="918" width="220" height="16.5" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.9"/><text x="284" y="930.5" class="mono" font-size="11.8" font-weight="700" fill="#0369A1">pareto-lead-optimization</text><rect x="48" y="937" width="218" height="16.5" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.9"/><text x="56" y="949.5" class="mono" font-size="11.8" font-weight="700" fill="#0369A1">esm2-local-scorer</text><rect x="276" y="937" width="220" height="16.5" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.9"/><text x="284" y="949.5" class="mono" font-size="11.8" font-weight="700" fill="#0369A1">peptide-biophysics-gate</text><rect x="48" y="956" width="218" height="16.5" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.9"/><text x="56" y="968.5" class="mono" font-size="11.8" font-weight="700" fill="#0369A1">cyclicpeptide-graph-analyzer</text><rect x="276" y="956" width="220" height="16.5" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.9"/><text x="284" y="968.5" class="mono" font-size="11.8" font-weight="700" fill="#0369A1">public-peptide-db-retriever</text><rect x="48" y="975" width="218" height="16.5" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.9"/><text x="56" y="987.5" class="mono" font-size="11.8" font-weight="700" fill="#0369A1">boltzgen-macrocycle-adapter</text><rect x="276" y="975" width="220" height="16.5" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="0.9"/><text x="284" y="987.5" class="mono" font-size="11.8" font-weight="700" fill="#0369A1">spps-synthesis-rag-adapter</text><text x="50" y="1007" class="font" font-size="13.2" font-weight="800" fill="#0F172A">+ rosetta / pepinvent / mcts adapters · + 10 AdaptyvBio SOPs</text>
-  <rect x="530" y="848" width="476" height="166" rx="11" fill="#F0FDFA" stroke="#0D9488" stroke-width="1.6"/>
-  <text x="546" y="871" class="font" font-size="15" font-weight="800" fill="#0F766E">12 Public Peptide DBs (With Assay/Unit Guards)</text>
-<text x="546" y="895.0" class="font" font-size="13.3" font-weight="600" fill="#134E4A">• CycPeptMPDB (8,466 Macrocycles: PAMPA / Caco-2)</text><text x="546" y="915.5" class="font" font-size="13.3" font-weight="600" fill="#134E4A">• DBAASP v3 (22k+ AMP/HC50) &amp; GRAMPA (51k+ Pairs)</text><text x="546" y="936.0" class="font" font-size="13.3" font-weight="600" fill="#134E4A">• ChEMBL-Peptide (45k+ Kd / Ki / IC50 Censored)</text><text x="546" y="956.5" class="font" font-size="13.3" font-weight="600" fill="#134E4A">• PepBDB · Propedia v2.3 · BioLiP2 (3D Complexes)</text><text x="546" y="977.0" class="font" font-size="13.3" font-weight="600" fill="#134E4A">• BDB (Phage E4 Guard) · CyclicPepedia · THPdb2</text><text x="546" y="997.5" class="font" font-size="13.3" font-weight="600" fill="#134E4A">• BIOPEP-UWM · RCSB PDB / UniProt (Feature Audit)</text><line x1="200.0" y1="1026.0" x2="200.0" y2="1039.0" stroke="#1D4ED8" stroke-width="2.8" stroke-linecap="round"/><polygon points="193.8,1039.0 206.2,1039.0 200.0,1048.0" fill="#1D4ED8"/><line x1="520.0" y1="1026.0" x2="520.0" y2="1039.0" stroke="#1D4ED8" stroke-width="2.8" stroke-linecap="round"/><polygon points="513.8,1039.0 526.2,1039.0 520.0,1048.0" fill="#1D4ED8"/><line x1="865.0" y1="1048.0" x2="865.0" y2="1035.0" stroke="#059669" stroke-width="2.8" stroke-linecap="round"/><polygon points="858.8,1035.0 871.2,1035.0 865.0,1026.0" fill="#059669"/>
-  <rect x="18" y="1048" width="1004" height="172" rx="14" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="2"/>
-  <path d="M 18 1062 Q 18 1048 32 1048 L 1008 1048 Q 1022 1048 1022 1062 L 1022 1082 L 18 1082 Z" fill="#DBEAFE"/>
-  <text x="36" y="1071" class="font" font-size="16" font-weight="800" fill="#1E3A8A">L4 · Two-Tier Zero-Trust Job Broker &amp; Four-Stage Deterministic Physics Validators</text>
-
-  <!-- Broker (x=34..294, w=260) -->
-  <rect x="34" y="1092" width="260" height="116" rx="10" fill="#F8FAFC" stroke="#3B82F6" stroke-width="1.6"/>
-  <text x="48" y="1116" class="font" font-size="15.2" font-weight="800" fill="#1D4ED8">Two-Tier Job Broker</text>
-<text x="48" y="1142" class="font" font-size="13.4" font-weight="600" fill="#1E293B">• exploratory_template Slots</text><text x="48" y="1167" class="font" font-size="13.4" font-weight="600" fill="#1E293B">• production_qualified Gate</text><text x="48" y="1192" class="font" font-size="13.4" font-weight="600" fill="#1E293B">• ProcessScope &amp; GPU Routing</text><line x1="294.0" y1="1150.0" x2="307.5" y2="1150.0" stroke="#1D4ED8" stroke-width="2.8" stroke-linecap="round"/><polygon points="307.5,1144.2 307.5,1155.8 316.0,1150.0" fill="#1D4ED8"/>
-  <rect x="316" y="1092" width="394" height="116" rx="10" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.8"/>
-  <text x="332" y="1116" class="font" font-size="15.2" font-weight="800" fill="#1E3A8A">14 Hash-Pinned Atomistic Engines</text>
-<text x="332" y="1142" class="font" font-size="13.4" font-weight="700" fill="#0F172A">• RDKit ETKDGv3 · Boltz-2 · GFN2-xTB (ALPB QM)</text><text x="332" y="1167" class="font" font-size="13.4" font-weight="700" fill="#0F172A">• P2Rank · DiffDock Blind Screen · AutoDock Vina</text><text x="332" y="1192" class="font" font-size="13.4" font-weight="700" fill="#0F172A">• AmberTools TLEaP (RESP) · OpenMM MD · CPMP · ESM-2</text><line x1="710.0" y1="1150.0" x2="723.5" y2="1150.0" stroke="#059669" stroke-width="2.8" stroke-linecap="round"/><polygon points="723.5,1144.2 723.5,1155.8 732.0,1150.0" fill="#059669"/>
-  <rect x="732" y="1092" width="274" height="116" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.8"/>
-  <text x="746" y="1116" class="font" font-size="15.2" font-weight="800" fill="#065F46">4-Stage Physics Validators</text>
-<text x="746" y="1142" class="font" font-size="13.4" font-weight="700" fill="#064E3B">[OK] graph/1.0 Chirality/Charge</text><text x="746" y="1167" class="font" font-size="13.4" font-weight="700" fill="#064E3B">[OK] conformer_geometry/1.0</text><text x="746" y="1192" class="font" font-size="13.4" font-weight="700" fill="#064E3B">[OK] interface &amp; md_stability</text>
+  <!-- Bottom Dashed Coral Feedback Loop (3 -> 2) -->
+  <path d="M 992 432 L 992 496 Q 992 508 980 508 L 470 508 Q 458 508 458 496 L 458 438" fill="none" stroke="#C84B31" stroke-width="2.0" stroke-dasharray="6,4" marker-end="url(#arrRed)"/>
+  <rect x="492" y="489" width="466" height="36" rx="10" fill="#FFF8F6" stroke="#F5C2B8" stroke-width="1.1"/>
+  <text x="725" y="511" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11.4" font-weight="650" fill="#B43B22">Explicit Rejection Diagnostics &amp; Missing Pocket Contacts   →   Causal Memory &amp; Next-Turn Redesign</text>
 </svg>

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "peppilot"
 version = "0.3.2"
-description = "PepPilot: Physics-gated chemistry, atomistic engines, and swappable-LLM agent toolkit for linear, macrocyclic, and crosslinked bicyclic peptides"
+description = "PepPilot: Physics-gated autonomous scientific agent and MCP runtime for macrocyclic, lariat, and crosslinked bicyclic peptide design"
 readme = "README.md"
 license = {file = "LICENSE"}
 requires-python = ">=3.11"
