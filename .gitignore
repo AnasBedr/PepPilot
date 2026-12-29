@@ -15,7 +15,7 @@ data/keys.env
 /runs/
 /.risk-tests-*/
 artifacts/
-.bioma/
+.peppilot/
 *.sqlite3
 # Keep packaged scientific resources; ignore runtime databases elsewhere.
 !skills/tool_capabilities/openclaw/sk.2a4f579dd8f49d76/spatial-transcriptomics-agent/repo/db/chroma_squidpy_db/chroma.sqlite3

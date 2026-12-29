@@ -1,6 +1,6 @@
 """Linux synchronous subprocess ownership with fast /proc/*/children traversal.
 
-Migrated from BioMA tools/process_scope.py (commit 7d759c06) and guarded cleanly
+Migrated from PepPilot tools/process_scope.py (commit 7d759c06) and guarded cleanly
 for non-Linux platforms (falls back to a no-op context manager on Windows/macOS).
 """
 from __future__ import annotations

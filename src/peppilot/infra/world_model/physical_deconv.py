@@ -1,6 +1,6 @@
 """Physical-Confounder Joint Deconvolution, Exact Laplace-Tobit GP & VoI Plate Allocation.
 
-Implements the physical measurement boundary of BioMA-Infra's Epistemic-Physical Closed-Loop
+Implements the physical measurement boundary of PepPilot's Epistemic-Physical Closed-Loop
 Engine (EP-CLE), separating latent biological truth f_bio(x) from physical biofoundry
 nuisance factors:
 

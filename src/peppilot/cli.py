@@ -72,18 +72,16 @@ def _doctor_report(repo_root: Path) -> dict[str, Any]:
     tools = domain_catalog(repo_root)
     skills = SkillRegistry(
         [
-            repo_root / "skills" / "peppilot",
+            repo_root / "skills" / "native",
+            repo_root / "skills" / "adapters",
             repo_root / "skills" / "community" / "adaptyvbio",
-            repo_root / "skills" / "model_capabilities" / "our-skills",
-            repo_root / "skills" / "data_sources" / "our-skills",
-            repo_root / "skills" / "tool_capabilities" / "our-skills",
         ]
     )
     all_skills = skills.list_skills()
     exec_skills = [s for s in all_skills if s.get("entrypoint")]
     dbs = list_public_databases()
     return {
-        "peppilot_version": "0.2.0",
+        "peppilot_version": "0.3.0",
         "agent_runtimes": ["openai-codex-cli (MCP 2025-11-25)", "peppilot-native-python-agent (any OpenAI-compatible LLM)"],
         "python_executable": sys.executable,
         "python_version": sys.version.split()[0],

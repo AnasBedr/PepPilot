@@ -1,6 +1,6 @@
 """Domain-agnostic World Model contracts and runtime-hardened external plugin adapters.
 
-Enforces BioMA-Infra North Star Law #2 (Model-Agnostic OS) and Law #5 (Bounded Runtime):
+Enforces PepPilot North Star Law #2 (Model-Agnostic OS) and Law #5 (Bounded Runtime):
 - Supports continuous, discrete, categorical, sequence_mutation, and sparse_mixture search spaces.
 - Hot-plugs external predictors/generators (ProTEUS, ESM-2, AMP generators, BoTorch) over JSON stdio
   with ProcessScope descendant reaping, bounded output windows, strict JSON/finite-value checks,
@@ -44,7 +44,7 @@ class ParameterSpec:
     min_active: int = 1
     max_active: int = 3
     max_total: float | None = None
-    # Hard domain constraints (harvested from BioMA r7_selection lessons)
+    # Hard domain constraints (harvested from PepPilot r7_selection lessons)
     forbidden_pairs: list[list[str]] = field(default_factory=list)
     blocked_values: list[str] = field(default_factory=list)
 

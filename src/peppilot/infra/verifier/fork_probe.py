@@ -65,7 +65,7 @@ def evaluate_forks(
         rows.append(row)
 
     return {
-        "schema": "bioma-fork-audit-v1",
+        "schema": "peppilot-fork-audit-v1",
         "primary": {"name": primary_name, "value": primary_value},
         "variants": rows,
         "divergent_count": sum(not r["matches_primary"] for r in rows),

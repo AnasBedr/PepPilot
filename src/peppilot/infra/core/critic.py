@@ -1,6 +1,6 @@
 """Autonomous Experimental Critic & Bounded Reflex Engine for Closed-Loop Wet-Lab RSI.
 
-Implements BioMA-Infra North Star Law #4 (Strict Epistemic Boundaries) and Law #6
+Implements PepPilot North Star Law #4 (Strict Epistemic Boundaries) and Law #6
 (Online Ablations & Confounder Control):
 - Never silently coerces contaminated, edge-confounded, high-variance, or censored data.
 - Diagnoses 5 real biofoundry failure modes directly from raw assay observations + plate layout:

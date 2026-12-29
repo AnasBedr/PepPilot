@@ -5,14 +5,14 @@ from pathlib import Path
 import tempfile
 import time
 import unittest
-from bioma.peptide.broker import Broker, process_identity
-from bioma.peptide.contracts import artifact_reference, normalize, sha256, verify_reference, result_validator
-from bioma.peptide.data import measurement, check_split
+from peppilot.jobs.broker import Broker, process_identity
+from peppilot.jobs.contracts import artifact_reference, normalize, sha256, verify_reference, result_validator
+from peppilot.jobs.data import measurement, check_split
 
 
 class Contracts(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
+        self.tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True); self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name); (self.root/'a').write_text('evidence')
         self.identity = {'input':'abc','chemical':'def','config':'ghi'}
         self.ref = artifact_reference(self.root,'a',job_id='job-test',identity=self.identity)
@@ -66,7 +66,7 @@ class Contracts(unittest.TestCase):
 
 class Jobs(unittest.TestCase):
     def setUp(self):
-        self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
+        self.tmp=tempfile.TemporaryDirectory(ignore_cleanup_errors=True);self.addCleanup(self.tmp.cleanup)
         self.root=Path(self.tmp.name);(self.root/'in').mkdir();(self.root/'in'/'seed.txt').write_text('synthetic')
         self.budget=dict(seconds=5,cpu_seconds=4,memory_bytes=256*1024*1024,output_bytes=2*1024*1024,cpus=1)
         self.config={'input_root':str(self.root/'in'),'inputs':{'seed':{'path':'seed.txt','sha256':sha256(self.root/'in'/'seed.txt')}},
@@ -142,7 +142,7 @@ class Jobs(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'unreviewed'):self.submit()
         self.config['profiles']['canary'].update(approved=True,method='diffdock_screen')
         self.registry.write_text(json.dumps(self.config));self.broker=Broker(self.root/'jobs',self.registry)
-        with self.assertRaisesRegex(ValueError,'outside_legacy_docking_scope'):self.submit()
+        with self.assertRaisesRegex(ValueError,'blocked_profile_missing_target_or_chain_scope'):self.submit()
 
     def test_checkpoint_profile_mismatch(self):
         self.config['profiles']['canary']['delay_seconds']=2

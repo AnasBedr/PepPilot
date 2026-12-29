@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "peppilot"
-version = "0.2.0"
-description = "PepPilot: Evidence-grounded autonomous peptide, macrocycle, and bicyclic discovery OS for Codex agents"
+version = "0.3.0"
+description = "PepPilot: Physics-gated chemistry, atomistic engines, and swappable-LLM agent toolkit for linear, macrocyclic, and crosslinked bicyclic peptides"
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.11"
@@ -16,43 +16,32 @@ dependencies = [
   "python-dotenv>=1.0",
   "requests>=2.31",
   "pyyaml>=6.0",
-  "jsonschema>=4.0",
-  "cryptography>=41",
 ]
 
 [project.scripts]
 peppilot = "peppilot.cli:main"
 peppilot-mcp = "peppilot.mcp.server:main"
-bioma-peptide = "bioma.peptide.cli:main"
-bioma-peptide-web = "bioma.web:main"
 
 [project.optional-dependencies]
-peptide = ["rdkit>=2025.9", "numpy>=1.26", "biopython>=1.84", "scipy>=1.11"]
+peptide = [
+  "rdkit>=2025.9",
+  "numpy>=1.26",
+  "biopython>=1.84",
+  "scipy>=1.11",
+  "prolif>=2.0",
+  "MDAnalysis>=2.7",
+]
 dev = [
   "pytest>=8.0",
-  "ruff>=0.16",
+  "ruff>=0.6",
 ]
-analysis = [
-  "scipy>=1.11",
-  "statsmodels>=0.14.6,<0.16",
-  "markdown>=3.6",
-  "matplotlib>=3.8",
-  "numpy>=1.26",
-  "openpyxl>=3.1",
-  "pandas>=2.2",
-  "reportlab>=4.0",
-]
-
-[tool.setuptools]
-include-package-data = false
 
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["peppilot*", "bioma*"]
+include = ["peppilot*"]
 
 [tool.setuptools.package-data]
 "peppilot" = ["assets/*.csv"]
-"bioma" = ["static/*.html", "static/*.css", "static/*.js", "static/vendor/*.js", "resources/capabilities/v1/*.json"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

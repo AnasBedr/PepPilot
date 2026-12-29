@@ -1,4 +1,4 @@
-"""Inspect PepPilot registered peptide domain tool decorators without importing heavy runtimes."""
+"""Inspect PepPilot registered atomistic peptide engine decorators without importing heavy runtimes."""
 from __future__ import annotations
 
 import ast
@@ -17,10 +17,10 @@ CATALOG_ONLY_ROOT = {
 
 def _module_path(tool_name: str, module: str) -> str:
     if module == "tbmb_bicyclic_docking":
-        return "tools/our_tools/tbmb_bicyclic_docking.py"
+        return "src/peppilot/engines/tbmb_bicyclic_docking.py"
     if tool_name in CATALOG_ONLY_ROOT:
-        return f"tools/our_tools/{module}.py"
-    return f"tools/our_tools/_crosslinked_impl/{module}.py"
+        return f"src/peppilot/engines/{module}.py"
+    return f"src/peppilot/engines/_crosslinked_impl/{module}.py"
 
 
 def catalog(repo: str | Path) -> list[dict[str, Any]]:
@@ -36,7 +36,11 @@ def catalog(repo: str | Path) -> list[dict[str, Any]]:
         if fn is None:
             continue
         deco = next(
-            (n for n in fn.decorator_list if isinstance(n, ast.Call) and getattr(n.func, "id", "") == "bioma_tool"),
+            (
+                n
+                for n in fn.decorator_list
+                if isinstance(n, ast.Call) and getattr(n.func, "id", "") == "peppilot_tool"
+            ),
             None,
         )
         if deco is None:
@@ -50,12 +54,12 @@ def catalog(repo: str | Path) -> list[dict[str, Any]]:
                 "source": relative,
                 "source_sha256": sha256(path),
                 "version": version,
-                "legacy_args_schema": meta.get("args_schema"),
+                "args_schema": meta.get("args_schema"),
                 "parameters": ast.unparse(fn.args),
                 "result_kind": "computed_prediction",
                 "result_validator": "peppilot.jobs.contracts.result_validator",
                 "authorization": "registered_profile_or_template",
-                "legacy_metadata": meta,
+                "metadata": meta,
             }
         )
     return rows
@@ -63,11 +67,11 @@ def catalog(repo: str | Path) -> list[dict[str, Any]]:
 
 def source_files(repo: str | Path) -> set[str]:
     files = {r["source"] for r in catalog(repo)} | {
-        "src/bioma/tools/base.py",
-        "src/bioma/tools/errors.py",
-        "tools/our_tools/crosslinked_peptide_structure.py",
+        "src/peppilot/engines/base.py",
+        "src/peppilot/engines/errors.py",
+        "src/peppilot/engines/crosslinked_peptide_structure.py",
     }
-    contract = "tools/our_tools/_crosslinked_impl/ensemble_contract.py"
+    contract = "src/peppilot/engines/_crosslinked_impl/ensemble_contract.py"
     if (Path(repo) / contract).exists():
         files.add(contract)
     return files

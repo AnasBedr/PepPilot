@@ -12,14 +12,13 @@ DATA = ROOT / 'artifacts' / 'target_research'
 
 def fetch(url, *, limit=32*1024**2):
     import requests
-    from bioma.runtime.deadline import check, remaining
     # URLs are built by the fixed methods below; no arbitrary endpoint is accepted.
     from urllib.parse import urlsplit
     if urlsplit(url).hostname not in {'rest.uniprot.org','files.rcsb.org'}:
         raise ValueError('unregistered_target_service')
     folder=DATA/uuid.uuid4().hex;folder.mkdir(parents=True)
     path=folder/(urlsplit(url).path.rsplit('/', 1)[-1] if url.endswith('.cif') else 'source.json')
-    left=remaining();timeout=min(30,left) if left is not None else 30
+    timeout=30
     size=0
     # Retry only transient transport/server failures, within the enclosing deadline.
     # Source identity and scientific checks are never relaxed by a retry.
@@ -31,13 +30,12 @@ def fetch(url, *, limit=32*1024**2):
         status_forcelist=[429,500,502,503,504], allowed_methods=['GET'],
         respect_retry_after_header=False)))
     try:
-        check()
         with session.get(url,stream=True,timeout=timeout,allow_redirects=False) as response:
             response.raise_for_status()
             if response.is_redirect:raise ValueError('unexpected_service_redirect')
             with path.open('wb') as out:
                 for chunk in response.iter_content(1024*1024):
-                    check();size+=len(chunk)
+                    size+=len(chunk)
                     if size>limit:raise ValueError('target_resource_too_large')
                     out.write(chunk)
         if not size:raise ValueError('empty_target_resource')

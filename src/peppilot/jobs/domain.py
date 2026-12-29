@@ -1,4 +1,4 @@
-"""Execute hash-pinned domain methods from PepPilot / BioMA tools."""
+"""Execute hash-pinned atomistic domain methods from PepPilot engines."""
 from __future__ import annotations
 
 import importlib.util
@@ -24,13 +24,13 @@ def load_module(name: str, path: Path):
 def load_tools(repo: str | Path, source_hashes: dict[str, str]):
     repo = Path(repo).resolve(strict=True)
     required = {
-        "src/bioma/tools/base.py",
-        "src/bioma/tools/errors.py",
-        "tools/our_tools/crosslinked_peptide_structure.py",
-        "tools/our_tools/tbmb_bicyclic_docking.py",
+        "src/peppilot/engines/base.py",
+        "src/peppilot/engines/errors.py",
+        "src/peppilot/engines/crosslinked_peptide_structure.py",
+        "src/peppilot/engines/tbmb_bicyclic_docking.py",
     }
-    required |= {f"tools/our_tools/_crosslinked_impl/{x}.py" for x in set(TOOLS.values()) if x != "tbmb_bicyclic_docking"}
-    contract = "tools/our_tools/_crosslinked_impl/ensemble_contract.py"
+    required |= {f"src/peppilot/engines/_crosslinked_impl/{x}.py" for x in set(TOOLS.values()) if x != "tbmb_bicyclic_docking"}
+    contract = "src/peppilot/engines/_crosslinked_impl/ensemble_contract.py"
     optional_modules = [
         "tbmb_md_stage_a",
         "tbmb_md_build",
@@ -41,7 +41,7 @@ def load_tools(repo: str | Path, source_hashes: dict[str, str]):
         "peptide_structure",
     ]
     for module in optional_modules:
-        relative = f"tools/our_tools/{module}.py"
+        relative = f"src/peppilot/engines/{module}.py"
         if relative in source_hashes:
             required.add(relative)
     if (repo / contract).exists():
@@ -55,24 +55,24 @@ def load_tools(repo: str | Path, source_hashes: dict[str, str]):
     src_dir = str(repo / "src")
     if src_dir not in sys.path:
         sys.path.insert(0, src_dir)
-    import bioma.tools.base as base
+    import peppilot.engines.base as base
 
-    if sha256(base.__file__) != source_hashes["src/bioma/tools/base.py"]:
+    if sha256(base.__file__) != source_hashes["src/peppilot/engines/base.py"]:
         raise ValueError("domain_package_source_mismatch")
     if str(repo) not in sys.path:
         sys.path.insert(0, str(repo))
     if contract in required:
         import importlib
 
-        module = importlib.import_module("tools.our_tools._crosslinked_impl.ensemble_contract")
+        module = importlib.import_module("peppilot.engines._crosslinked_impl.ensemble_contract")
         if sha256(module.__file__) != source_hashes[contract]:
             raise ValueError("domain_contract_source_mismatch")
 
-    cross = load_module("peptide_domain_cross", repo / "tools/our_tools/crosslinked_peptide_structure.py")
-    docking = load_module("peptide_domain_docking", repo / "tools/our_tools/tbmb_bicyclic_docking.py")
+    cross = load_module("peptide_domain_cross", repo / "src/peppilot/engines/crosslinked_peptide_structure.py")
+    docking = load_module("peptide_domain_docking", repo / "src/peppilot/engines/tbmb_bicyclic_docking.py")
     extra_loaded: list[Any] = [cross, docking]
     for extra in ("peptide_permeability", "peptide_structure"):
-        rel = f"tools/our_tools/{extra}.py"
+        rel = f"src/peppilot/engines/{extra}.py"
         if rel in source_hashes and (repo / rel).is_file():
             extra_loaded.append(load_module(f"peptide_domain_{extra}", repo / rel))
 
@@ -88,8 +88,8 @@ def load_tools(repo: str | Path, source_hashes: dict[str, str]):
         for mod in extra_loaded:
             if hasattr(mod, name):
                 fn = getattr(mod, name)
-                if hasattr(fn, "_bioma_tool"):
-                    tools[name] = fn._bioma_tool
+                if hasattr(fn, "_peppilot_tool"):
+                    tools[name] = fn._peppilot_tool
                     break
     return tools, docking
 
@@ -223,10 +223,10 @@ def execute(folder: Path, request: dict[str, Any]):
 
     if profile["method"] == "tbmb_md_production":
         for name in ["tbmb_md_minimize", "tbmb_md_equilibrate", "tbmb_md_production"]:
-            relative = f"tools/our_tools/{name}.py"
+            relative = f"src/peppilot/engines/{name}.py"
             if profile["source_hashes"].get(relative) != sha256(Path(profile["source_root"]) / relative):
                 raise ValueError("unbound_md_source")
-            module = load_module("tools.our_tools." + name, Path(profile["source_root"]) / relative)
+            module = load_module("peppilot.engines." + name, Path(profile["source_root"]) / relative)
         config = args["config"]
         config["output_dir"] = str(folder / "output" / "md")
         config.setdefault("runtime", {})["platform"] = "CUDA" if profile.get("gpu_ids") else "CPU"

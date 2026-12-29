@@ -1,14 +1,30 @@
-# Curated scientific skills
+# PepPilot Unified Peptide Skills Directory
 
-This repository carries a compact peptide-oriented subset of BioMA's skill catalog:
-sequence and structure analysis, peptide/protein design, docking, developability,
-scientific literature, reporting, and visualization.
+PepPilot enforces **one single, transparent skill standard** with **honest three-tier maturity labeling**—no opaque hashes, no static JSON megabyte registries, and zero confusion between heavy atomistic engines and lightweight protocol generators:
 
-Skills describe procedures, applicability, and tool bindings in `SKILL.md`. They are
-guidance—not execution permission, an execution receipt, or scientific evidence.
-Executable wrappers under a skill's `scripts/` directory are still subject to the
-same runtime grants and verification boundaries as tools in [`tools/`](../tools/README.md).
+## Directory & Maturity Tiers
 
-`_meta/` preserves stable upstream identities and attribution. The loader selects
-only packages physically shipped in this repository, so a historical metadata entry
-for an omitted package does not make that package available at runtime.
+1. **`skills/native/` — Tier 1: Native Executable Peptide Engines (`8` skills)**
+   Self-contained *"Light-Prompt, Heavy-CLI"* skills (`SKILL.md` + `scripts/*.py` supporting `--describe` and JSON `stdin`) backed by substantial local chemistry, physics, or deep-learning computation in `src/peppilot/`:
+   - `pocket-macrocycle-docking`: 3D thioether/lariat macrocycle construction (`L/D`, `N-Me`, pH 7.4 ionization) + cavity clash-clearing & `ProLIF` pose refinement (`src/peppilot/design/pocket_docking.py`, 35.6 KB).
+   - `biln-helm-compiler`: Bidirectional `BILN <-> HELM v2` compiler across 322 `pyPept` monomers & `TBMB/TATA` 3-arm bicycles (`src/peppilot/chemistry/notation.py`, 44.5 KB).
+   - `four-stage-physics-validator`: Deterministic `RDKit` chirality, bond-length, trans-amide, clash, and MD stability gates (`src/peppilot/validators/suite.py`, 27.4 KB).
+   - `pareto-lead-optimization`: Anchor-locked monomer modifications + censoring-aware Heteroscedastic Tobit-EI Gaussian Process (`src/peppilot/design/generators.py` & `gaussian_process.py`, 61 KB).
+   - `esm2-local-scorer`: Standalone GPU/CPU Meta `ESM-2` evolutionary pseudo-log-likelihood (`ΔLL`) mutation scorer (`score_esm2.py`, 8.2 KB).
+   - `peptide-biophysics-gate`: Fast zero-dependency CPU developability, Eisenberg hydrophobic moment, protease cleavage, and hemolysis filter (`screen_peptides.py`, 6.4 KB).
+   - `cyclicpeptide-graph-analyzer`: Reverse cyclic/branched peptide SMILES -> monomer & ring-topology graph decomposition (`src/peppilot/ecosystem.py`).
+   - `public-peptide-db-retriever`: Unit- and assay-guarded retrieval across `CycPeptMPDB` (8,466 macrocycles), `DBAASP v3`, and `ChEMBL` (`src/peppilot/datasets/hub.py`, 21.7 KB).
+
+2. **`skills/adapters/` — Tier 2: Ecosystem Protocol & Heuristic Adapters (`5` skills)**
+   Executable CLI adapters that generate validated input configs/XMLs for external community engines or run fast heuristic pre-exploration:
+   - `boltzgen-macrocycle-adapter` (MIT `BoltzGen` YAML builder)
+   - `rosetta-bindcraft-adapter` (`Rosetta GenKIC` XML & `BindCraft` JSON generator)
+   - `pepinvent-chuckles-adapter` (AstraZeneca `PepINVENT` CHUCKLES config builder)
+   - `spps-synthesis-rag-adapter` (Fmoc-SPPS route diagnostics + 980-record literature synthesis RAG)
+   - `mcts-heuristic-explorer` (Fast heuristic UCT combinatorial modifier; see `CONTRIBUTING.md` Bounty #2 for 3D physics-coupled MCTS rollouts)
+
+3. **`skills/community/adaptyvbio/` — Upstream Community Reference SOPs (`10` skills, MIT)**
+   Curated workflow references from [`adaptyvbio/protein-design-skills`](https://github.com/adaptyvbio/protein-design-skills) (`boltzgen`, `bindcraft`, `chai`, `ligandmpnn`, `protein-qc`, `rfdiffusion`, `ipsae`, etc.).
+
+## How to Contribute a New Skill (5 Minutes)
+Create `skills/native/<your-skill>/` (or `skills/adapters/<your-skill>/`) with `SKILL.md` and `scripts/run.py` supporting `--describe` and JSON `stdin`. `SkillRegistry` auto-discovers it immediately—no static JSON registry edits required.

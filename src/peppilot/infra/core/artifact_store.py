@@ -330,7 +330,7 @@ class ArtifactStore:
         p = Path(path)
         p.parent.mkdir(parents=True, exist_ok=True)
         data = {
-            "schema": "bioma-artifact-store-v1",
+            "schema": "peppilot-artifact-store-v1",
             "artifacts": [a.to_dict() for a in self.artifacts.values()],
         }
         p.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

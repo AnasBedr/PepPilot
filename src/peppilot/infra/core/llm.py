@@ -77,21 +77,21 @@ def build_provider_configs(
     if os.environ.get("HUOSHYAN_API_KEY"):
         candidates["volcengine"] = LLMConfig(
             base_url=os.environ.get("HUOSHYAN_BASE_URL", "https://ark.cn-beijing.volces.com/api/v3"),
-            model=os.environ.get("BIOMA_VOLC_MODEL", volcengine_model),
+            model=os.environ.get("PEPPILOT_VOLC_MODEL", volcengine_model),
             api_key_env="HUOSHYAN_API_KEY",
             provider_name="volcengine_ark",
         )
     if os.environ.get("DEEPSEEK_API_KEY"):
         candidates["deepseek"] = LLMConfig(
             base_url=os.environ.get("DEEPSEEK_BASE_URL", "https://api.deepseek.com"),
-            model=os.environ.get("BIOMA_DEEPSEEK_MODEL", deepseek_model),
+            model=os.environ.get("PEPPILOT_DEEPSEEK_MODEL", deepseek_model),
             api_key_env="DEEPSEEK_API_KEY",
             provider_name="deepseek_official",
         )
     if os.environ.get("OPENROUTERAI_API_KEY"):
         candidates["openrouter"] = LLMConfig(
             base_url=os.environ.get("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1"),
-            model=os.environ.get("BIOMA_OPENROUTER_MODEL", "deepseek/deepseek-chat"),
+            model=os.environ.get("PEPPILOT_OPENROUTER_MODEL", "deepseek/deepseek-chat"),
             api_key_env="OPENROUTERAI_API_KEY",
             provider_name="openrouter",
         )

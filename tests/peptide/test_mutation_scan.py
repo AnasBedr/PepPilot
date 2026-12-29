@@ -2,8 +2,8 @@ import csv
 import json
 from pathlib import Path
 import pytest
-from bioma.peptide import mutation_scan as ms
-from bioma.peptide.contracts import sha256
+from peppilot.jobs import mutation_scan as ms
+from peppilot.jobs.contracts import sha256
 
 
 def test_complete_single_mutants_and_fixed_anchor_identity(tmp_path,monkeypatch):

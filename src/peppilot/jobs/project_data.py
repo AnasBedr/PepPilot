@@ -6,7 +6,7 @@ from .contracts import confined, sha256
 
 
 def inventory():
-    root=Path(os.environ.get('BIOMA_PROJECT_DATA',Path(__file__).resolve().parents[3]/'.local-data/nectin4')).resolve()
+    root=Path(os.environ.get('PEPPILOT_PROJECT_DATA',Path(__file__).resolve().parents[3]/'.local-data/nectin4')).resolve()
     manifest=root/'manifest.json'
     if not manifest.is_file():raise ValueError('blocked_project_materials_not_imported')
     data=json.loads(manifest.read_text())

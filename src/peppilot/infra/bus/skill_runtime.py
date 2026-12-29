@@ -1,4 +1,4 @@
-"""Executable, Auditable Local-First Skill Runtime for BioMA-Infra.
+"""Executable, Auditable Local-First Skill Runtime for PepPilot.
 
 Bridges passive SKILL.md discovery (`SkillRegistry`) to real, verified subprocess
 execution with tamper-evident SHA-256 receipts in `ScientificJournal` and `LineageGraph`:
@@ -205,7 +205,7 @@ class SkillRuntime:
         cmd = [self.python_executable, str(script_path), *args_list]
         env = dict(os.environ)
         env.update(self.env_overrides)
-        # Ensure `bioma_infra` package is importable inside skill scripts
+        # Ensure `peppilot` package is importable inside skill scripts
         repo_src = str(Path(__file__).resolve().parents[2])
         repo_root = str(Path(__file__).resolve().parents[3])
         prev_pp = env.get("PYTHONPATH", "")

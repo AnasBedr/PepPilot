@@ -1704,7 +1704,7 @@ class CausalFourLayerMemory:
         out = Path(path)
         out.parent.mkdir(parents=True, exist_ok=True)
         payload = {
-            "schema": "bioma-causal-four-layer-memory-v1",
+            "schema": "peppilot-causal-four-layer-memory-v1",
             "alpha": self.causal_engine.alpha,
             "working": self.working.to_dict(),
             "episodic_causal_tuples": [t.to_dict() for t in self.causal_engine.tuples],

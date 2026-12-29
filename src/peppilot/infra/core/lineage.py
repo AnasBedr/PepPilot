@@ -132,7 +132,7 @@ class LineageGraph:
             for n in self.nodes.values()
         ]
         return {
-            "schema": "bioma-lineage-v1",
+            "schema": "peppilot-lineage-v1",
             "experiment_id": self.experiment_id,
             "nodes": ordered,
             "graph_sha256": digest(ordered),

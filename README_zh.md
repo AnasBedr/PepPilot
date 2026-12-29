@@ -11,9 +11,9 @@
 [![MCP 2025-11-25](https://img.shields.io/badge/MCP-2025--11--25_25_Tools-00A67E.svg)](#完整底层工具矩阵14-大原子级计算引擎--25-个-mcp-工具)
 [![Agent Base](https://img.shields.io/badge/Agent底座-开源_Codex_CLI_%7C_原生_Python_Agent-FF6B35.svg)](#双引擎开源-agent-底座与-100-底层-llm-自由切换)
 [![LLM Agnostic](https://img.shields.io/badge/底层模型-DeepSeek_%7C_Qwen本地vLLM_%7C_Claude_%7C_GPT-purple.svg)](#如何自由切换底层-llm零厂商锁定)
-[![Skills](https://img.shields.io/badge/多肽技能库-33_个精选模块_(12_个_Heavy--CLI)-9B59B6.svg)](#开源多肽生态与技能库全谱系33-个模块及明确来源)
+[![Skills](https://img.shields.io/badge/多肽技能库-23_个统一标准模块_(8_原生引擎_+_5_协议适配)-9B59B6.svg)](#统一标准三级分层技能库诚实分级与源码溯源)
 
-[**English (`README.md`)**](README.md) · [**智能体科学宪章 (`AGENTS.md`)**](AGENTS.md) · [**受控计算契约文档**](docs/peptide/README.md) · [**可复现容器规范**](containers/peppilot/Dockerfile)
+[**English (`README.md`)**](README.md) · [**协同共建与悬赏课题 (`CONTRIBUTING.md`)**](CONTRIBUTING.md) · [**智能体宪章 (`AGENTS.md`)**](AGENTS.md) · [**原子级计算契约**](docs/peptide/README.md) · [**可复现容器规范**](containers/peppilot/Dockerfile)
 
 </div>
 
@@ -64,32 +64,38 @@ codex
 
 ---
 
-## 🧩 开源多肽生态与技能库全谱系（33 个模块及明确来源）
+## 🧩 统一标准三级分层技能库（诚实分级与源码溯源）
 
-PepPilot 将社区 **11 个代表性开源多肽/蛋白工程项目**的核心资产与协议深度整合进 `skills/`。其中 **12 个核心技能采用自包含可插拔的 *"Light-Prompt, Heavy-CLI"* 标准**（`SKILL.md` + `scripts/*.py`，100% 支持 `--describe` 契约自省、`ProcessScope` 沙箱隔离与 SHA-256 账本回执，也可直接拷贝到 Claude Code / Cursor / OpenHands 中独立运行）：
+PepPilot 采用**唯一一套干净透明的 `skills/` 目录标准**（彻底清零乱码哈希目录与兆级静态 JSON 注册表），并**诚实区分“自研重型可执行引擎”、“第三方工具协议适配器”与“开放共建悬赏课题”**（详见 [`skills/README.md`](skills/README.md) 与 [`CONTRIBUTING.md`](CONTRIBUTING.md)）：
 
-### A. 12 个自包含可执行 *"Light-Prompt, Heavy-CLI"* 多肽技能（`skills/peppilot/`）
+### Tier 1 — 自研原生可执行多肽计算引擎（`skills/native/` · `8` 个 Heavy-CLI 核心技能）
+*全部由 `src/peppilot/` 下扎实本地化学、物理几何或深度学习模块支撑（支持 `--describe` 契约自省、JSON `stdin` 与 SHA-256 回执）：*
 
-| 技能 ID (`skill_id`) | 集成的开源社区来源与许可证 | 核心能力说明 |
+| 技能 ID (`skills/native/`) | 底层实现源码模块与开源溯源 | 本地实质执行的物理/化学/模型计算 |
 | :--- | :--- | :--- |
-| **`biln-helm-compiler`** | **PepPilot × 勃林格殷格翰 [`pyPept`](https://github.com/Boehringer-Ingelheim/pyPept)** *(MIT，含 322 种官方单体表)* | BILN ↔ HELM v2 双向确定性编译，支持 L/D、N-甲基化、NNAA、大环与 TBMB/TATA/DBMB 双环肽 → RDKit 权威拓扑与 bRo5 成药性 |
-| **`cyclicpeptide-graph-analyzer`** | **DFW Lab [`dfwlab/cyclicpeptide`](https://github.com/dfwlab/cyclicpeptide)** *(MIT)* | **逆向结构→序列拆解**：输入任意未知环肽/修饰肽 SMILES，自动解析氨基酸残基数、N-甲基化位点、CIP 手性中心与大环尺寸 |
-| **`mcts-macrocycle-optimizer`** | **MacromNex [`highplay_mcp`](https://github.com/MacromNex/highplay_mcp)** *(MIT)* | **多步蒙特卡洛树搜索（MCTS-UCT）**：在锁死交联锚点前提下，执行 2–4 步组合 N-甲基化 + D-氨基酸 + NNAA 协同优化，突破单点突变局限 |
-| **`peptide-synthesis-rag`** | **MIT [`ndharms/peptide-agent`](https://github.com/ndharms/peptide-agent)** *(MIT，含 980 条文献合成数据集)* | **固相合成（Fmoc-SPPS）与自组装路线顾问**：困难缩合位点（N-Me/Aib/疏水聚集）诊断、切割鸡尾酒配方、高稀释大环化/TBMB 交联方案 + 相似文献实验条件 RAG |
-| **`pepinvent-chuckles-bridge`** | **阿斯利康 [`MolecularAI/PepINVENT`](https://github.com/MolecularAI/PepINVENT)** *(Apache-2.0)* | 检索 322 种 `pyPept` 非天然单体并将待优化位点（`?`）编译为 `PepINVENT` **CHUCKLES** 原子级掩码字符串与 RL 多参数优化配置 |
-| **`rosetta-bindcraft-protocols`** | **MacromNex [`rosetta_kic_mcp`](https://github.com/MacromNex/rosetta_kic_mcp) & [`bindcraft_mcp`](https://github.com/MacromNex/bindcraft_mcp)** | 生成标准 RosettaScripts GenKIC / `PeptideCyclizeMover` 环肽闭合精修 XML 与 `BindCraft` 短肽/环肽 Binder 设计配置 |
-| **`de-novo-macrocycle-design`** | **MIT [`HannesStark/boltzgen`](https://github.com/HannesStark/boltzgen) × PepPilot** *(MIT)* | 靶点结合热点条件化的环肽/二硫键肽/TBMB 双环肽 `BoltzGen` 扩散生成 YAML 与 RDKit 权威拓扑投影 |
-| **`pareto-lead-optimization`** | **PepPilot 自研** *(融合默沙东 [`PepThink-R1`](https://github.com/MSDLLCpapers/PepThink-R1) & CMU [`Pepti-Agent`](https://github.com/houxuc-rgb/AgentPeptide) 协议)* | 锚点保护的单体级药化改造 + 支持 `<`/`>` 删失实验数据的异方差 Tobit-EI 高斯过程多目标批次推荐 |
-| **`four-stage-physics-validator`** | **PepPilot 自研** *(MIT)* | `graph/1.0`、`conformer_geometry/1.0`、`complex_interface/1.0`、`md_stability/1.0` 四阶段确定性物理化学门控 |
-| **`public-peptide-db-retriever`** | **PepPilot 自研** *(MIT)* | 跨 12 大公开多肽数据库（`CycPeptMPDB` 8,466 条实测环肽、`DBAASP v3`、`ChEMBL`）的构效检索与单位防混入保护 |
-| **`peptide-biophysics-gate` & `esm2-local-scorer`** | **PepPilot 自研 × Meta `ESM-2`** *(MIT / Apache-2.0)* | 本地 CPU 电荷/螺旋疏水矩/蛋白酶切/溶血预筛门禁 + 本地 GPU/CPU `ESM-2` 伪对数似然（$\Delta\text{LL}$）突变零样本打分 |
+| **`pocket-macrocycle-docking`** | [`src/peppilot/design/pocket_docking.py`](src/peppilot/design/pocket_docking.py) *(35.6 KB，PepPilot 自研)* | 三维硫醚大环与内部 Cys 套索环构建（支持 `L/D`、`N-Me`、pH 7.4 电离）+ 128 空腔网格避碰旋转与 `ProLIF` 相互作用精修 |
+| **`biln-helm-compiler`** | [`src/peppilot/chemistry/notation.py`](src/peppilot/chemistry/notation.py) *(44.5 KB，融合勃林格殷格翰 [`pyPept`](https://github.com/Boehringer-Ingelheim/pyPept) 322 单体)* | `BILN ↔ HELM v2` 双向确定性编译，支持 L/D、N-甲基化、NNAA、大环与 `TBMB/TATA/DBMB` 双环肽 → RDKit 权威拓扑与 bRo5 |
+| **`four-stage-physics-validator`** | [`src/peppilot/validators/suite.py`](src/peppilot/validators/suite.py) *(27.4 KB，PepPilot 自研)* | `RDKit` 确定性手性保持、共价键长、反式酰胺平面（$\omega$）、重原子碰撞、界面接触与 MD 稳定性四阶段门控 |
+| **`pareto-lead-optimization`** | [`src/peppilot/design/generators.py`](src/peppilot/design/generators.py) & [`gaussian_process.py`](src/peppilot/infra/world_model/gaussian_process.py) *(61 KB)* | 双环交联锚点锁死保护的单体改构枚举 + 支持 `<`/`>` 删失实验数据的异方差 **Tobit-EI 高斯过程**多目标推荐 |
+| **`esm2-local-scorer`** | [`skills/native/esm2-local-scorer/scripts/score_esm2.py`](skills/native/esm2-local-scorer/scripts/score_esm2.py) *(8.2 KB，Meta `ESM-2`)* | 本地 GPU/CPU `ESM-2` 伪对数似然（$\Delta\text{LL}$）零样本突变演化适应度打分 |
+| **`peptide-biophysics-gate`** | [`skills/native/peptide-biophysics-gate/scripts/screen_peptides.py`](skills/native/peptide-biophysics-gate/scripts/screen_peptides.py) *(6.4 KB)* | 零外部依赖 CPU 净电荷、Eisenberg 两亲螺旋疏水矩、胰蛋白酶/糜蛋白酶切位点与溶血风险快筛 |
+| **`cyclicpeptide-graph-analyzer`** | [`src/peppilot/ecosystem.py`](src/peppilot/ecosystem.py) *(融合 DFW Lab [`cyclicpeptide`](https://github.com/dfwlab/cyclicpeptide))* | 逆向环肽/分支肽 SMILES → 氨基酸单体边界、N-甲基化位点、CIP 手性中心与大环环尺寸图拆解 |
+| **`public-peptide-db-retriever`** | [`src/peppilot/datasets/hub.py`](src/peppilot/datasets/hub.py) *(21.7 KB，PepPilot 自研)* | 带单位换算、删失保留与方法学防混入护栏的 `CycPeptMPDB`（8,466 条实测环肽）、`DBAASP v3` 与 `ChEMBL` 检索 |
 
-### B. 21 个精选结构与多肽设计工作流 SOP（`skills/community/adaptyvbio/` & `skills/*/our-skills/`）
+### Tier 2 — 开源生态协议与文献检索适配器（`skills/adapters/` · `5` 个可执行适配器）
+*诚实标明边界：用于生成第三方重型引擎的标准输入配置/XML 或执行快速启发式预探索：*
 
-- **10 个来自 Adaptyv Bio [`adaptyvbio/protein-design-skills`](https://github.com/adaptyvbio/protein-design-skills) (MIT) 的官方设计技能**：
-  `protein-qc`（ipTM / pAE / 形状互补性 / 疏水聚集结构 QC）、`binder-design`、`boltzgen`、`bindcraft`、`chai`（Chai-1 复合物折叠）、`ligandmpnn`（感知非蛋白交联核心/小分子的逆折叠）、`proteinmpnn`、`rfdiffusion`、`ipsae`（界面 pSAE 打分）、`cell-free-expression`（无细胞表达评估）。
-- **11 个 `PepPilot` 自研验证的多肽干实验 SOP 技能**：
-  `crosslinked-peptide-structure`（9 步 RDKit + Boltz + GFN2-xTB 交联肽 3D 系综 SOP）、`tbmb-bicyclic-peptide-docking`（RESP 骨架封包 + P2Rank + DiffDock + AMBER/OpenMM 松弛 + Vina 复评分 SOP）、`cyclic-peptide-structure`、`cyclic-peptide-permeability`、`target-structure-retrieval`、`binding-pocket-detection` 等。
+| 适配器 ID (`skills/adapters/`) | 对接的外部开源生态 | 职责边界与诚实说明 |
+| :--- | :--- | :--- |
+| **`boltzgen-macrocycle-adapter`** | MIT [`HannesStark/boltzgen`](https://github.com/HannesStark/boltzgen) | 生成经 RDKit 拓扑校验的靶点热点条件化环肽/二硫键肽/TBMB 双环肽 `BoltzGen` YAML 规范 |
+| **`rosetta-bindcraft-adapter`** | MacromNex `rosetta_kic_mcp` & [`BindCraft`](https://github.com/martinpacesa/BindCraft) | 生成标准 RosettaScripts `GenKIC` / `PeptideCyclizeMover` 闭环精修 XML 与 `BindCraft` 环肽 Binder JSON 配置 |
+| **`pepinvent-chuckles-adapter`** | 阿斯利康 [`MolecularAI/PepINVENT`](https://github.com/MolecularAI/PepINVENT) | 检索 322 种 `pyPept` 单体并将掩码槽位（`?`）格式化为 `PepINVENT` CHUCKLES 字符串与强化学习配置 |
+| **`spps-synthesis-rag-adapter`** | MIT [`ndharms/peptide-agent`](https://github.com/ndharms/peptide-agent) *(980 条文献库)* | Fmoc-SPPS 困难缩合/切割/大环化路线规则诊断 + 980 条文献实验条件相似检索 |
+| **`mcts-heuristic-explorer`** | MacromNex [`highplay_mcp`](https://github.com/MacromNex/highplay_mcp) | 基于 bRo5/N-Me/手性启发式代理分数的快速 UCT 组合树搜索 *(升级为三维物理打分 Rollout 已列入 [`CONTRIBUTING.md`](CONTRIBUTING.md) Bounty #2)* |
+
+### Tier 3 — 社区精选设计工作流 SOP（`skills/community/adaptyvbio/` · `10` 个模块）与开放共建悬赏
+- **10 个来自 Adaptyv Bio [`adaptyvbio/protein-design-skills`](https://github.com/adaptyvbio/protein-design-skills) (MIT) 的官方设计 SOP**：`protein-qc`、`binder-design`、`boltzgen`、`bindcraft`、`chai`、`ligandmpnn`、`proteinmpnn`、`rfdiffusion`、`ipsae`、`cell-free-expression`。
+- **5 大开放协同共建课题（详见 [`CONTRIBUTING.md`](CONTRIBUTING.md)，欢迎提 PR 并共同署名技术报告）**：GPU `Boltz-2 + OpenMM` 诱导契合冲击 `AnewDesignBench` 10 题全集、三维物理驱动的 MCTS 搜索、全碳订书肽/拟肽 RESP 力场参数包、新增 `Tier 1` 溶血/半衰期/质谱技能，以及 `PepPilot-Reasoner` 闭环轨迹微调。
 
 ---
 
@@ -155,7 +161,7 @@ PepPilot 不制造脱离实际的玩具榜单，其无损测量契约与防家�
 
 ## 🔌 极速可扩展性：5 分钟扩展新单体、新技能或外部 GPU 大模型
 
-1. **零代码侵入添加 Heavy-CLI 新技能（`skills/peppilot/<your-skill>/`）**：
+1. **零代码侵入添加 Heavy-CLI 新技能（`skills/native/<your-skill>/` 或 `skills/adapters/<your-skill>/`）**：
    放入 `SKILL.md` + `scripts/run.py`（支持 `--describe` 与 JSON `stdin`），自动接入 `peppilot_search_skills` / `peppilot_run_skill` 并在 `ProcessScope` 沙箱内记录 SHA-256 账本与谱系图。
 2. **一行配置扩展新型非天然氨基酸与多臂交联剂（`notation.py` & `assets/pypept_monomers.csv`）**：
    向 `NNAA_MONOMERS` 或 `CROSSLINK_COMPONENTS` 添加 SMILES 模板即可立刻打通 BILN/HELM 编译、MCTS 组合搜索与 RDKit 拓扑验证。
@@ -169,7 +175,7 @@ PepPilot 不制造脱离实际的玩具榜单，其无损测量契约与防家�
 ## 🚀 快速上手
 
 ```bash
-# 1. 安装并全面自检（14 大底层工具、33 个多肽技能、12 大公开库与外部引擎）
+# 1. 安装并全面自检（src/peppilot/engines/ 下 14 大原子级引擎、23 个统一标准技能、12 大公开库）
 git clone https://github.com/YuyangSunshine/PepPilot.git
 cd PepPilot
 pip install -e ".[peptide,dev]"
@@ -187,8 +193,8 @@ peppilot synthesis "ac-G-M-A-R-M-K-V-M-nh2@TBMB(2,5,8)"
 peppilot mcp --install-codex
 codex
 
-# 5. 运行 110+ 项物理化学、受控作业、四阶段 Validator 与开源生态集成测试
-pytest tests/peptide -q
+# 5. 运行纯血 PepPilot 物理化学、原子级引擎契约、四阶段 Validator 与开源生态测试套件
+pytest tests/ -q
 ```
 
 ## 📄 开源协议与致谢

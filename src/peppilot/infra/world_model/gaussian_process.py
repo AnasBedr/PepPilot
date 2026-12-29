@@ -300,7 +300,7 @@ class CensoredMultiObjectiveGP:
     def __init__(
         self,
         *,
-        name: str = "bioma_censored_mo_gp",
+        name: str = "peppilot_censored_mo_gp",
         seed: int = 42,
         pool_size: int = 384,
         censor_shift_std: float = 0.65,

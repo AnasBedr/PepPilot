@@ -8,7 +8,7 @@ from .contracts import digest, sha256
 
 
 def broker():
-    registry=os.environ.get('BIOMA_PEPTIDE_REGISTRY');root=os.environ.get('BIOMA_PEPTIDE_JOB_ROOT')
+    registry=os.environ.get('PEPPILOT_REGISTRY');root=os.environ.get('PEPPILOT_JOB_ROOT')
     if not registry or not root:raise ValueError('blocked_peptide_registry_not_configured')
     return Broker(root,registry)
 

@@ -102,11 +102,9 @@ class PepPilotMCPServer:
     ) -> None:
         self.repo_root = Path(repo_root or Path(__file__).resolve().parents[3]).resolve()
         default_skills = [
-            self.repo_root / "skills" / "peppilot",
+            self.repo_root / "skills" / "native",
+            self.repo_root / "skills" / "adapters",
             self.repo_root / "skills" / "community" / "adaptyvbio",
-            self.repo_root / "skills" / "model_capabilities" / "our-skills",
-            self.repo_root / "skills" / "data_sources" / "our-skills",
-            self.repo_root / "skills" / "tool_capabilities" / "our-skills",
         ]
         self.skills = SkillRegistry([str(p) for p in (skill_roots or default_skills) if Path(p).exists()])
         self.workspace_dir = Path(workspace_dir or os.environ.get("PEPPILOT_WORKSPACE") or (self.repo_root / ".peppilot_workspace")).resolve()
@@ -116,8 +114,8 @@ class PepPilotMCPServer:
         self.epistemic = EpistemicEngine(journal=self.journal, lineage=self.lineage)
         self.memory = CausalFourLayerMemory(journal=self.journal, lineage=self.lineage, epistemic=self.epistemic)
         self.skill_runtime = SkillRuntime(registry=self.skills, journal=self.journal, lineage=self.lineage)
-        self.registry_path = str(registry_path or os.environ.get("PEPPILOT_REGISTRY") or os.environ.get("BIOMA_PEPTIDE_REGISTRY") or "")
-        self.job_root = str(job_root or os.environ.get("PEPPILOT_JOB_ROOT") or os.environ.get("BIOMA_PEPTIDE_JOB_ROOT") or "")
+        self.registry_path = str(registry_path or os.environ.get("PEPPILOT_REGISTRY") or "")
+        self.job_root = str(job_root or os.environ.get("PEPPILOT_JOB_ROOT") or "")
         self.optimizer = MonomerOptimizationEngine()
         self.generator = TargetConditionedGenerator()
         self.initialized = False

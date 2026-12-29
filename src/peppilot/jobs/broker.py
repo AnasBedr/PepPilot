@@ -2,7 +2,7 @@
 
 Supports two governance tiers while preserving zero-trust path/command isolation:
 1. `production_qualified` (default / strict frozen profile):
-   Identical to original BioMA-Peptide fail-closed contract: all inputs, hashes, arguments,
+   Identical to original PepPilot-Peptide fail-closed contract: all inputs, hashes, arguments,
    receptor policy, and (for MD) `production_gate` + `worker_qualification_ref` are pre-frozen
    by the operator.
 2. `exploratory_template` (`tier: "exploratory_template"`):

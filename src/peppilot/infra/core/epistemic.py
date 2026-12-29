@@ -580,7 +580,7 @@ class EpistemicEngine:
     def to_state_dict(self) -> dict[str, Any]:
         """Serialize full epistemic state (claims, packets, ATMS invalidations) for cross-day resume."""
         return {
-            "schema": "bioma-epistemic-state-v1",
+            "schema": "peppilot-epistemic-state-v1",
             "support_step_ratio": self.support_step_ratio,
             "invalidated_assumptions": dict(self.invalidated_assumptions),
             "evidence_order": list(self.evidence_order),

@@ -1,6 +1,6 @@
 """Append-only SHA-256 hash-chained scientific journal for dry and wet runs.
 
-Migrated from BioMA core memory/journal.py and generalized for cross-platform
+Migrated from PepPilot core memory/journal.py and generalized for cross-platform
 locking (POSIX fcntl / Windows msvcrt) with zero benchmark-harness coupling.
 """
 from __future__ import annotations
