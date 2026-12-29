@@ -9,7 +9,8 @@ permissions:
   contents: read
 
 jobs:
-  pytest:
+  editable-scientific-suite:
+    name: "Full Suite (Editable Source Install)"
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -20,4 +21,32 @@ jobs:
           cache: pip
       - run: python -m pip install --upgrade pip
       - run: python -m pip install -e ".[peptide,dev]"
-      - run: pytest tests/ -q
+      - run: pytest tests/ -v
+      - run: python examples/quickstart_pipeline.py
+      - run: python examples/recompute_ablation_table.py
+
+  isolated-wheel-and-minimal-no-rdkit:
+    name: "Cold-Start Wheel & No-RDKit Minimal Install"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: "1. Minimal Base Install (Zero Optional 3D/RDKit Dependencies)"
+        run: |
+          python -m venv /tmp/min_venv
+          /tmp/min_venv/bin/pip install --upgrade pip
+          /tmp/min_venv/bin/pip install .
+          cd /tmp
+          /tmp/min_venv/bin/peppilot doctor
+          /tmp/min_venv/bin/peppilot dbs
+          /tmp/min_venv/bin/peppilot synthesis "ac-G-M-A-R-M-K-V-M-nh2@TBMB(2,5,8)"
+      - name: "2. Non-Editable Wheel Install + Full Chemistry Verification Outside Repo"
+        run: |
+          /tmp/min_venv/bin/pip install ".[peptide]"
+          cd /tmp
+          /tmp/min_venv/bin/peppilot compile "clac-W-dF-E-Q-Y-D-C-T-W-D-S@thioether(1,7)" --developability
+          /tmp/min_venv/bin/python "$GITHUB_WORKSPACE/examples/quickstart_pipeline.py"

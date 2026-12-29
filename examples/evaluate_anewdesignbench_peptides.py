@@ -375,15 +375,17 @@ def main() -> None:
     ap.add_argument("--model", default=None)
     ap.add_argument("--base-url", default=None)
     ap.add_argument("--api-key-env", default=None)
-    ap.add_argument("--work-dir", default="/tmp/peppilot_anewdesignbench_v2")
-    ap.add_argument("--out-json", default=str(REPO_ROOT / "examples" / "results" / "anewdesignbench_peptide_ablation.json"))
+    ap.add_argument("--work-dir", default="/tmp/peppilot_anewdesignbench_runs", help="Parent directory; each run creates a fresh timestamped subdirectory without deleting existing files")
+    ap.add_argument("--out-json", default=None, help="Output path for this single-model JSON (defaults to <run_dir>/single_model_eval.json; never overwrites tracked 4-model scorecard unless explicitly specified)")
     args = ap.parse_args()
 
     bench_dir = Path(args.bench_peptide_dir).resolve()
-    work_root = Path(args.work_dir).resolve()
-    if work_root.exists():
-        shutil.rmtree(work_root)
-    work_root.mkdir(parents=True, exist_ok=True)
+    parent_work = Path(args.work_dir).resolve()
+    parent_work.mkdir(parents=True, exist_ok=True)
+    safe_tag = re.sub(r"[^A-Za-z0-9._-]+", "_", str(args.model or "default_model"))
+    ts_tag = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+    work_root = parent_work / f"run_{safe_tag}_{ts_tag}"
+    work_root.mkdir(parents=True, exist_ok=False)
 
     llm = build_flexible_llm_client(
         model=args.model,

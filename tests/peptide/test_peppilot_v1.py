@@ -142,7 +142,7 @@ def test_four_stage_scientific_validators(tmp_path: Path):
         segs = [
             {
                 "time_ns": float(t),
-                "temperature_k": 300.1,
+                "temperature_k": 300.0 + 0.15 * r,
                 "potential_energy_kj_mol": -145000.0,
                 "receptor_rmsd_angstrom": 1.4,
                 "ligand_pose_rmsd_angstrom": 1.7 + 0.01 * t,

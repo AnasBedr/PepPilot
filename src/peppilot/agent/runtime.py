@@ -1,15 +1,9 @@
 """Standalone Open-Source Python Agent Runtime for PepPilot (`peppilot.agent.runtime`).
 
-Ensures 100% zero vendor/binary lock-in:
-- Users CAN run PepPilot inside the open-source **OpenAI Codex CLI** (`codex` + `peppilot-mcp`);
-- OR users CAN run PepPilot directly as a **pure-Python autonomous agent** (`peppilot agent "..."` or `PepPilotAgent`)
-  connected to ANY OpenAI-compatible LLM endpoint:
-  * DeepSeek-V3 / V4 / R1 (Official API or Volcengine Ark)
-  * Local open-weights models via **vLLM / SGLang / Ollama** (Qwen3, Llama-3.3, DeepSeek-R1-Distill)
-  * OpenAI GPT / Anthropic Claude (via OpenRouter or proxy)
-
-Every tool turn automatically binds to PepPilot's tamper-evident SHA-256 `ScientificJournal`,
-`LineageGraph`, and `CausalFourLayerMemory` (`Working -> Episodic -> Semantic -> Procedural`).
+Ensures 100% zero vendor/binary lock-in and strict endpoint privacy:
+- By default (`allow_fallback=False`), requests are sent ONLY to the user-configured endpoint
+  (e.g., local vLLM/Ollama `http://127.0.0.1:8000/v1` or specified API); timeouts, rate limits,
+  or connection errors NEVER silently fail over to external cloud endpoints unless explicitly enabled.
 """
 from __future__ import annotations
 
@@ -32,20 +26,32 @@ def build_flexible_llm_client(
     api_key_env: str | None = None,
     env_file: str | Path | None = None,
     temperature: float = 0.2,
-    allow_fallback: bool = True,
+    allow_fallback: bool = False,
 ) -> ResilientLLMClient:
-    """Create an LLM client for ANY OpenAI-compatible provider (local vLLM/Ollama, DeepSeek, Ark, OpenAI, OpenRouter)."""
+    """Create an LLM client pinned strictly to the chosen endpoint unless `allow_fallback=True` is explicitly requested."""
     if env_file:
         load_env_file(env_file, override=False)
 
-    if base_url or model or api_key_env:
-        resolved_env = api_key_env or (
-            "HUOSHYAN_API_KEY"
-            if os.environ.get("HUOSHYAN_API_KEY") and not os.environ.get("OPENAI_API_KEY")
-            else "DEEPSEEK_API_KEY"
-            if os.environ.get("DEEPSEEK_API_KEY") and not os.environ.get("OPENAI_API_KEY")
-            else "OPENAI_API_KEY"
-        )
+    explicit_target = bool(
+        base_url
+        or model
+        or api_key_env
+        or os.environ.get("PEPPILOT_LLM_BASE_URL")
+        or os.environ.get("PEPPILOT_LLM_MODEL")
+    )
+    if explicit_target:
+        is_local_url = bool(base_url and ("localhost" in base_url or "127.0.0.1" in base_url))
+        if api_key_env:
+            resolved_env = api_key_env
+        elif is_local_url:
+            resolved_env = "PEPPILOT_LOCAL_LLM_KEY"
+        elif os.environ.get("HUOSHYAN_API_KEY") and not os.environ.get("OPENAI_API_KEY"):
+            resolved_env = "HUOSHYAN_API_KEY"
+        elif os.environ.get("DEEPSEEK_API_KEY") and not os.environ.get("OPENAI_API_KEY"):
+            resolved_env = "DEEPSEEK_API_KEY"
+        else:
+            resolved_env = "OPENAI_API_KEY"
+
         resolved_url = (
             base_url
             or os.environ.get("PEPPILOT_LLM_BASE_URL")
@@ -55,14 +61,14 @@ def build_flexible_llm_client(
         )
         resolved_model = model or os.environ.get("PEPPILOT_LLM_MODEL") or "deepseek-chat"
         eff_temp = 1.0 if any(t in resolved_model.lower() for t in ("kimi-k3", "kimi-k2.5", "reasoner")) else temperature
-        # Allow keyless local vLLM / Ollama endpoints
         if ("localhost" in resolved_url or "127.0.0.1" in resolved_url) and not os.environ.get(resolved_env):
             os.environ.setdefault(resolved_env, "EMPTY_LOCAL_KEY")
+
         cfg = LLMConfig(
             base_url=resolved_url,
             model=resolved_model,
             api_key_env=resolved_env,
-            provider_name="custom_openai_compatible",
+            provider_name="local_openai_compatible" if ("localhost" in resolved_url or "127.0.0.1" in resolved_url) else "custom_openai_compatible",
             temperature=eff_temp,
             timeout_s=360.0,
             max_retries=3,
@@ -74,9 +80,8 @@ def build_flexible_llm_client(
 
     configs = build_provider_configs(env_file=env_file)
     if configs:
-        return ResilientLLMClient(configs[0], fallback_configs=configs[1:])
+        return ResilientLLMClient(configs[0], fallback_configs=configs[1:] if allow_fallback else [])
 
-    # Default fallback to OPENAI_API_KEY / PEPPILOT_LLM_BASE_URL
     cfg = LLMConfig(
         base_url=os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1"),
         model=os.environ.get("PEPPILOT_LLM_MODEL", "gpt-4.1"),
@@ -84,7 +89,7 @@ def build_flexible_llm_client(
         provider_name="openai_default",
         temperature=temperature,
     )
-    return ResilientLLMClient(cfg)
+    return ResilientLLMClient(cfg, fallback_configs=[])
 
 
 class PepPilotAgent:
@@ -104,20 +109,19 @@ class PepPilotAgent:
         self.work_dir = Path(work_dir).resolve()
         self.work_dir.mkdir(parents=True, exist_ok=True)
         self.journal = ScientificJournal(self.work_dir / "journal.jsonl", run_id="peppilot-agent")
-        self.lineage = LineageGraph(experiment_id="peppilot-agent")
-        self.memory = CausalFourLayerMemory(journal=self.journal, lineage=self.lineage)
+        self.lineage_path = self.work_dir / "lineage.json"
+        self.lineage = LineageGraph.load(self.lineage_path) if self.lineage_path.is_file() else LineageGraph(experiment_id="peppilot-agent")
         self.mcp = PepPilotMCPServer(
             repo_root=self.repo_root,
             registry_path=registry_path,
             job_root=job_root,
             workspace_dir=self.work_dir,
         )
-        self.mcp.memory = self.memory
+        self.memory = self.mcp.memory
         self.llm_client = llm_client
         self.max_steps = max(1, int(max_steps))
 
     def openai_tools(self) -> list[dict[str, Any]]:
-        """Convert all registered PepPilot MCP tools directly into OpenAI function-calling format."""
         return [
             {
                 "type": "function",
@@ -132,11 +136,15 @@ class PepPilotAgent:
 
     def system_prompt(self) -> str:
         agents_md = self.repo_root / "AGENTS.md"
-        charter = agents_md.read_text(encoding="utf-8") if agents_md.is_file() else "You are PepPilot."
-        return charter
+        if agents_md.is_file():
+            return agents_md.read_text(encoding="utf-8")
+        bundled = Path(__file__).resolve().parents[1] / "assets" / "AGENTS.md"
+        if bundled.is_file():
+            return bundled.read_text(encoding="utf-8")
+        return "You are PepPilot, a physics-gated peptide discovery assistant."
 
     def run(self, query: str) -> dict[str, Any]:
-        """Execute an evidence-grounded multi-turn tool-calling scientific session."""
+        """Execute an evidence-grounded multi-turn tool-calling session with explicit terminal status reporting."""
         messages: list[dict[str, Any]] = [
             {"role": "system", "content": self.system_prompt()},
             {"role": "user", "content": query},
@@ -144,9 +152,10 @@ class PepPilotAgent:
         tools = self.openai_tools()
         tool_trace: list[dict[str, Any]] = []
         final_answer = ""
+        terminated_naturally = False
 
         self.journal.append("agent_query_started", {"query": query})
-        q_node = f"query:{len(self.journal.events)}"
+        q_node = f"query:{len(self.journal.events)}:{len(self.lineage.nodes) + 1}"
         self.lineage.record(q_node, kind="input_data", payload={"query": query})
         last_node = q_node
 
@@ -179,17 +188,18 @@ class PepPilotAgent:
             messages.append(asst_msg)
 
             if not tool_calls:
+                terminated_naturally = True
                 break
 
-            for tc in tool_calls:
+            for tc_idx, tc in enumerate(tool_calls):
                 try:
                     out = self.mcp.call_tool(tc["name"], tc["arguments"])
-                    ok = True
+                    ok = not (isinstance(out, dict) and out.get("error"))
                 except Exception as exc:
                     out = {"error": type(exc).__name__, "message": str(exc)}
                     ok = False
 
-                t_node = f"tool:{step}:{tc['id']}"
+                t_node = f"tool:{len(self.lineage.nodes) + 1}:{step}:{tc_idx}:{tc['id']}"
                 self.lineage.record(
                     t_node,
                     kind="compute_artifact",
@@ -199,28 +209,56 @@ class PepPilotAgent:
                 )
                 last_node = t_node
                 self.memory.record_working_tool_receipt({"step": step, "tool": tc["name"], "ok": ok})
-                tool_trace.append({"step": step, "tool": tc["name"], "ok": ok, "arguments": tc["arguments"]})
+                tool_trace.append(
+                    {
+                        "step": step,
+                        "tool": tc["name"],
+                        "ok": ok,
+                        "arguments": tc["arguments"],
+                        "error": out.get("message") if (not ok and isinstance(out, dict)) else None,
+                    }
+                )
 
                 serialized = json.dumps(out, ensure_ascii=False)
                 if len(serialized) > 12000:
                     serialized = serialized[:12000] + "...<truncated>"
-                messages.append(
-                    {
-                        "role": "tool",
-                        "tool_call_id": tc["id"],
-                        "content": serialized,
-                    }
-                )
+                messages.append({"role": "tool", "tool_call_id": tc["id"], "content": serialized})
 
-        self.lineage.save(self.work_dir / "lineage.json")
-        self.journal.append("agent_query_finished", {"steps_executed": len(tool_trace)})
+        self.lineage.save(self.lineage_path)
+        failed_calls = sum(1 for t in tool_trace if not t["ok"])
+        succeeded_calls = sum(1 for t in tool_trace if t["ok"])
+
+        if not terminated_naturally:
+            if tool_trace and not tool_trace[-1]["ok"] and not final_answer.strip():
+                run_status = "failed_tool_error"
+            else:
+                run_status = "max_steps_reached"
+        elif tool_trace and succeeded_calls == 0 and failed_calls > 0:
+            run_status = "failed_tool_error"
+        else:
+            run_status = "completed"
+
+        self.journal.append(
+            "agent_query_finished",
+            {
+                "status": run_status,
+                "tool_calls_total": len(tool_trace),
+                "tool_calls_succeeded": succeeded_calls,
+                "tool_calls_failed": failed_calls,
+            },
+        )
+        dag_check = self.lineage.verify_integrity()
         return {
-            "status": "completed",
+            "status": run_status,
             "answer": final_answer,
             "tool_calls_count": len(tool_trace),
+            "tool_calls_succeeded": succeeded_calls,
+            "tool_calls_failed": failed_calls,
             "tool_trace": tool_trace,
             "journal_events": len(self.journal.events),
             "journal_head_sha256": self.journal.head,
-            "lineage_verified": self.lineage.verify_integrity()["verified"],
+            "lineage_dag_valid": dag_check["verified"],
+            "lineage_verified": dag_check["verified"],
+            "provenance_note": "lineage_dag_valid certifies provenance DAG acyclicity & hash integrity only, not scientific claim validity.",
             "work_dir": str(self.work_dir),
         }

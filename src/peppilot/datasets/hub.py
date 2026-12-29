@@ -16,8 +16,8 @@ Harmonizes 12 open-source / public peptide & macrocycle databases with strict ep
 
 Provides:
 - `list_public_databases()`: Full 12-database catalog, epistemic tiers (`E1` surrogate .. `E5` equilibrium wet-lab), and assay-mixing pitfall guards.
-- `query_cycpeptmpdb(...)`: Offline similarity & monomer-motif search over CycPeptMPDB (auto-discovers `/root/peptevo_exp/public_wetlab_data/CycPeptMPDB/CycPeptMPDB_Peptide_All.csv` or `PEPPILOT_CYCPEPTMPDB_CSV`, plus bundled representative gold reference subset when running in minimal CI).
-- `query_dbaasp(...)`: Offline search over DBAASP JSON records (`/root/peptevo_exp/public_wetlab_data/DBAASP` or `PEPPILOT_DBAASP_DIR` + bundled gold subset).
+- `query_cycpeptmpdb(...)`: Offline similarity & monomer-motif search over CycPeptMPDB (reads `PEPPILOT_CYCPEPTMPDB_CSV` when mounted; returns explicit `status='unmounted'` with zero hits otherwise).
+- `query_dbaasp(...)`: Offline search over DBAASP JSON records (`PEPPILOT_DBAASP_DIR` when mounted; returns explicit `status='unmounted'` with zero hits otherwise).
 - `query_chembl_peptides(...)`: Live EBI ChEMBL REST API search for peptidic / HELM-annotated molecules (with graceful offline handling).
 """
 from __future__ import annotations
@@ -167,25 +167,40 @@ PUBLIC_PEPTIDE_DATABASES: list[dict[str, Any]] = [
     },
 ]
 
-# Bundled miniature gold reference records so CI / minimal installs work out-of-the-box without 100MB downloads
-_BUNDLED_CYCPEPT_GOLD: list[dict[str, Any]] = [
+# Bundled miniature reference records (opt-in ONLY via `include_bundled_examples=True`; never returned silently as unmounted hits)
+_BUNDLED_CYCPEPT_EXAMPLES: list[dict[str, Any]] = [
     {"id": "CYC_0001", "name": "Cyclosporin A", "helm": "PEPTIDE1{[Abu].[Sar].[meL].V.[meL].A.[dA].[meL].[meL].[meV].[Me_Bmt(E)]}$PEPTIDE1,PEPTIDE1,1:R1-11:R2$$$V2.0", "length": 11, "pampa": -5.02, "caco2": -4.85, "n_methyl_count": 7, "d_aa_count": 1, "shape": "Circle"},
     {"id": "CYC_0042", "name": "Lokey_Hexapeptide_1NMe", "helm": "PEPTIDE1{L.[dL].[meL].L.P.Y}$PEPTIDE1,PEPTIDE1,1:R1-6:R2$$$V2.0", "length": 6, "pampa": -5.38, "caco2": -5.10, "n_methyl_count": 1, "d_aa_count": 1, "shape": "Circle"},
     {"id": "CYC_0043", "name": "Lokey_Hexapeptide_3NMe", "helm": "PEPTIDE1{[meL].[dL].[meL].L.P.[meY]}$PEPTIDE1,PEPTIDE1,1:R1-6:R2$$$V2.0", "length": 6, "pampa": -4.71, "caco2": -4.62, "n_methyl_count": 3, "d_aa_count": 1, "shape": "Circle"},
-    {"id": "CYC_0088", "name": "Unmethylated_Hexapeptide_Control", "helm": "PEPTIDE1{L.L.L.L.P.Y}$PEPTIDE1,PEPTIDE1,1:R1-6:R2$$$V2.0", "length": 6, "pampa": -6.85, "caco2": None, "n_methyl_count": 0, "d_aa_count": 0, "shape": "Circle"},
-    {"id": "CYC_0150", "name": "Somatostatin_Analog_Octa", "helm": "PEPTIDE1{[dF].C.F.[dW].K.T.C.T}$PEPTIDE1,PEPTIDE1,2:R3-7:R3$$$V2.0", "length": 8, "pampa": -6.92, "caco2": -7.10, "n_methyl_count": 0, "d_aa_count": 2, "shape": "Lariat"},
     {"id": "CYC_0215", "name": "Merz_Oral_Macrocycle_Lead", "helm": "PEPTIDE1{[meA].F.[dA].[meL].V.P.[meF].L}$PEPTIDE1,PEPTIDE1,1:R1-8:R2$$$V2.0", "length": 8, "pampa": -4.95, "caco2": -4.88, "n_methyl_count": 3, "d_aa_count": 1, "shape": "Circle"},
 ]
+
+
+def _safe_is_file(path_str: str) -> bool:
+    if not path_str:
+        return False
+    try:
+        return Path(path_str).is_file()
+    except OSError:
+        return False
+
+
+def _safe_is_dir(path_str: str) -> bool:
+    if not path_str:
+        return False
+    try:
+        return Path(path_str).is_dir()
+    except OSError:
+        return False
 
 
 def _resolve_cycpeptmpdb_csv() -> Path | None:
     candidates = [
         os.environ.get("PEPPILOT_CYCPEPTMPDB_CSV", ""),
-        "/root/peptevo_exp/public_wetlab_data/CycPeptMPDB/CycPeptMPDB_Peptide_All.csv",
         str(Path(__file__).resolve().parents[3] / "data" / "CycPeptMPDB_Peptide_All.csv"),
     ]
     for c in candidates:
-        if c and Path(c).is_file():
+        if _safe_is_file(c):
             return Path(c)
     return None
 
@@ -193,23 +208,55 @@ def _resolve_cycpeptmpdb_csv() -> Path | None:
 def _resolve_dbaasp_dir() -> Path | None:
     candidates = [
         os.environ.get("PEPPILOT_DBAASP_DIR", ""),
-        "/root/peptevo_exp/public_wetlab_data/DBAASP",
         str(Path(__file__).resolve().parents[3] / "data" / "DBAASP"),
     ]
     for c in candidates:
-        if c and Path(c).is_dir():
+        if _safe_is_dir(c):
             return Path(c)
     return None
+
+
+_MCP_QUERY_META: dict[str, dict[str, Any]] = {
+    "CycPeptMPDB": {
+        "live_mcp_query_supported": True,
+        "local_mount_env": "PEPPILOT_CYCPEPTMPDB_CSV",
+        "queryable_fields": ["assay (PAMPA/Caco2/MDCK/RRCK)", "min_log_pe", "min_length", "max_length", "require_n_methyl", "require_d_aa", "motif_query"],
+    },
+    "DBAASP": {
+        "live_mcp_query_supported": True,
+        "local_mount_env": "PEPPILOT_DBAASP_DIR",
+        "queryable_fields": ["motif_query", "max_length", "require_cyclic_or_disulfide", "max_scan_files"],
+    },
+    "ChEMBL_Peptide": {
+        "live_mcp_query_supported": True,
+        "local_mount_env": "online_rest_api (https://www.ebi.ac.uk/chembl/api/data)",
+        "queryable_fields": ["query", "include_bioactivities (Kd/Ki/IC50/EC50 with censoring relation)"],
+    },
+}
 
 
 def list_public_databases() -> dict[str, Any]:
     cyc_path = _resolve_cycpeptmpdb_csv()
     dbaasp_dir = _resolve_dbaasp_dir()
+    enriched = []
+    for db in PUBLIC_PEPTIDE_DATABASES:
+        db_id = db.get("db_id") or db.get("id", "")
+        q_meta = _MCP_QUERY_META.get(
+            db_id,
+            {
+                "live_mcp_query_supported": False,
+                "local_mount_env": None,
+                "queryable_fields": [],
+                "integration_mode": "schema_and_assay_pooling_contract_only",
+            },
+        )
+        enriched.append({**db, **q_meta})
     return {
-        "database_count": len(PUBLIC_PEPTIDE_DATABASES),
-        "local_cycpeptmpdb_mounted": str(cyc_path) if cyc_path else "bundled_gold_subset_only",
-        "local_dbaasp_mounted": str(dbaasp_dir) if dbaasp_dir else "bundled_gold_subset_only",
-        "databases": PUBLIC_PEPTIDE_DATABASES,
+        "database_count": len(enriched),
+        "live_queryable_count": sum(1 for d in enriched if d.get("live_mcp_query_supported")),
+        "local_cycpeptmpdb_mounted": str(cyc_path) if cyc_path else None,
+        "local_dbaasp_mounted": str(dbaasp_dir) if dbaasp_dir else None,
+        "databases": enriched,
     }
 
 
@@ -221,7 +268,7 @@ def _safe_float(val: Any) -> float | None:
         return None
     try:
         v = float(s)
-        return v if v > -20.0 else None  # CycPeptMPDB uses -10.0 sentinel for undetectable in some exports
+        return v if v > -20.0 else None
     except ValueError:
         return None
 
@@ -230,68 +277,40 @@ def query_cycpeptmpdb(
     *,
     min_length: int = 4,
     max_length: int = 18,
-    assay: str = "PAMPA",  # PAMPA | Caco2 | MDCK | RRCK
+    assay: str = "PAMPA",
     min_log_pe: float | None = -6.0,
     require_n_methyl: bool = False,
     require_d_aa: bool = False,
     motif_query: str = "",
     limit: int = 15,
+    include_bundled_examples: bool = False,
 ) -> dict[str, Any]:
-    """Query experimental cyclic peptide permeability records from CycPeptMPDB (8,466 wet-lab records or bundled gold set)."""
+    """Query experimental cyclic peptide permeability records from CycPeptMPDB.
+
+    When `PEPPILOT_CYCPEPTMPDB_CSV` is not mounted locally, returns `status="unmounted"` and `records=[]`
+    by default so demo fixtures are never mistaken for live database search results.
+    """
     csv_path = _resolve_cycpeptmpdb_csv()
     motif_q = motif_query.strip().lower()
-    hits: list[dict[str, Any]] = []
-    total_scanned = 0
+    cap = max(1, int(limit))
 
-    if csv_path is not None:
-        with csv_path.open(encoding="utf-8-sig", errors="replace") as f:
-            reader = csv.DictReader(f)
-            for row in reader:
-                total_scanned += 1
-                try:
-                    mlen = int(float(row.get("Monomer_Length") or 0))
-                except ValueError:
-                    continue
-                if not (min_length <= mlen <= max_length):
-                    continue
-                val = _safe_float(row.get(assay))
-                if val is None or val <= -9.9:
-                    continue
-                if min_log_pe is not None and val < min_log_pe:
-                    continue
-                helm = str(row.get("HELM") or "")
-                n_me = len(re.findall(r"\[me[A-Za-z]", helm)) + helm.count("[Sar]")
-                d_cnt = len(re.findall(r"\[d[A-Z]", helm))
-                if require_n_methyl and n_me == 0:
-                    continue
-                if require_d_aa and d_cnt == 0:
-                    continue
-                if motif_q and motif_q not in helm.lower() and motif_q not in str(row.get("Sequence", "")).lower():
-                    continue
-                hits.append(
-                    {
-                        "id": f"CycPeptMPDB_{row.get('ID') or row.get('Structurally_Unique_ID')}",
-                        "name": row.get("Original_Name_in_Source_Literature") or "",
-                        "source_year": row.get("Year"),
-                        "helm": helm,
-                        "smiles": row.get("SMILES"),
-                        "monomer_length": mlen,
-                        "shape": row.get("Molecule_Shape"),
-                        "assay": assay,
-                        "log_pe": round(val, 3),
-                        "n_methyl_count": n_me,
-                        "d_aa_count": d_cnt,
-                        "tpsa": _safe_float(row.get("Sequence_TPSA")),
-                        "clogp": _safe_float(row.get("Sequence_LogP")),
-                        "epistemic_tier": "E5_wetlab_quantitative",
-                    }
-                )
-        hits.sort(key=lambda x: x["log_pe"], reverse=True)
-        source_mode = f"full_local_csv ({csv_path.name}, {total_scanned} rows scanned)"
-    else:
-        total_scanned = len(_BUNDLED_CYCPEPT_GOLD)
+    if csv_path is None:
+        if not include_bundled_examples:
+            return {
+                "status": "unmounted",
+                "mounted": False,
+                "database": "CycPeptMPDB",
+                "source_mode": "unmounted_local_csv",
+                "mount_instructions": "Set PEPPILOT_CYCPEPTMPDB_CSV=/path/to/CycPeptMPDB_Peptide_All.csv (or pass include_bundled_examples=True for offline demo fixtures).",
+                "assay": assay,
+                "scanned_rows": 0,
+                "truncated": False,
+                "matched_count": 0,
+                "records": [],
+            }
+        hits: list[dict[str, Any]] = []
         assay_key = assay.lower()
-        for row in _BUNDLED_CYCPEPT_GOLD:
+        for row in _BUNDLED_CYCPEPT_EXAMPLES:
             if not (min_length <= row["length"] <= max_length):
                 continue
             val = row.get(assay_key)
@@ -314,20 +333,79 @@ def query_cycpeptmpdb(
                     "log_pe": val,
                     "n_methyl_count": row["n_methyl_count"],
                     "d_aa_count": row["d_aa_count"],
-                    "epistemic_tier": "E5_wetlab_quantitative",
+                    "epistemic_tier": "E0_bundled_demo_fixture",
                 }
             )
         hits.sort(key=lambda x: x["log_pe"], reverse=True)
-        source_mode = "bundled_gold_reference_subset"
+        return {
+            "status": "demo_subset_only",
+            "mounted": False,
+            "database": "CycPeptMPDB",
+            "source_mode": "bundled_demo_fixture_subset (4 reference entries)",
+            "assay": assay,
+            "scanned_rows": len(_BUNDLED_CYCPEPT_EXAMPLES),
+            "truncated": len(hits) > cap,
+            "matched_count": len(hits),
+            "records": hits[:cap],
+        }
 
+    hits = []
+    total_scanned = 0
+    with csv_path.open(encoding="utf-8-sig", errors="replace") as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            total_scanned += 1
+            try:
+                mlen = int(float(row.get("Monomer_Length") or 0))
+            except ValueError:
+                continue
+            if not (min_length <= mlen <= max_length):
+                continue
+            val = _safe_float(row.get(assay))
+            if val is None or val <= -9.9:
+                continue
+            if min_log_pe is not None and val < min_log_pe:
+                continue
+            helm = str(row.get("HELM") or "")
+            n_me = len(re.findall(r"\[me[A-Za-z]", helm)) + helm.count("[Sar]")
+            d_cnt = len(re.findall(r"\[d[A-Z]", helm))
+            if require_n_methyl and n_me == 0:
+                continue
+            if require_d_aa and d_cnt == 0:
+                continue
+            if motif_q and motif_q not in helm.lower() and motif_q not in str(row.get("Sequence", "")).lower():
+                continue
+            hits.append(
+                {
+                    "id": f"CycPeptMPDB_{row.get('ID') or row.get('Structurally_Unique_ID')}",
+                    "name": row.get("Original_Name_in_Source_Literature") or "",
+                    "source_year": row.get("Year"),
+                    "helm": helm,
+                    "smiles": row.get("SMILES"),
+                    "monomer_length": mlen,
+                    "shape": row.get("Molecule_Shape"),
+                    "assay": assay,
+                    "log_pe": round(val, 3),
+                    "n_methyl_count": n_me,
+                    "d_aa_count": d_cnt,
+                    "tpsa": _safe_float(row.get("Sequence_TPSA")),
+                    "clogp": _safe_float(row.get("Sequence_LogP")),
+                    "epistemic_tier": "E5_wetlab_quantitative",
+                }
+            )
+    hits.sort(key=lambda x: x["log_pe"], reverse=True)
     return {
         "status": "ok",
+        "mounted": True,
         "database": "CycPeptMPDB",
-        "source_mode": source_mode,
+        "source_mode": "full_local_csv",
+        "dataset_file": csv_path.name,
         "assay": assay,
+        "scanned_rows": total_scanned,
+        "truncated": len(hits) > cap,
         "matched_count": len(hits),
-        "records": hits[: max(1, int(limit))],
-        "pitfall_note": f"Reported values are experimental {assay} log10(Pe [cm/s]); logPe >= -5.5 indicates moderate-to-high passive membrane permeability.",
+        "records": hits[:cap],
+        "pitfall_note": f"Reported values are experimental {assay} log10(Pe [cm/s]); never pool passive PAMPA with efflux-affected Caco-2/MDCK.",
     }
 
 
@@ -337,31 +415,66 @@ def query_dbaasp(
     max_length: int = 40,
     require_cyclic_or_disulfide: bool = False,
     limit: int = 10,
+    max_scan_files: int | None = None,
+    include_bundled_examples: bool = False,
 ) -> dict[str, Any]:
-    """Query experimental antimicrobial & hemolytic peptides from local DBAASP JSON mirror."""
+    """Query experimental antimicrobial & hemolytic peptides from local DBAASP JSON mirror.
+
+    Returns `status="unmounted"` with `records=[]` when `PEPPILOT_DBAASP_DIR` is not mounted.
+    """
     db_dir = _resolve_dbaasp_dir()
+    cap = max(1, int(limit))
+    q = motif_query.strip().upper()
+
     if db_dir is None:
-        return {
-            "status": "ok",
-            "database": "DBAASP",
-            "source_mode": "bundled_reference_note",
-            "matched_count": 1,
-            "records": [
+        if not include_bundled_examples:
+            return {
+                "status": "unmounted",
+                "mounted": False,
+                "database": "DBAASP_v3",
+                "source_mode": "unmounted_local_mirror",
+                "mount_instructions": "Set PEPPILOT_DBAASP_DIR=/path/to/DBAASP_json_dir (or pass include_bundled_examples=True for demo fixtures).",
+                "scanned_files": 0,
+                "total_files_available": 0,
+                "truncated": False,
+                "matched_count": 0,
+                "records": [],
+            }
+        demo_seq = "VOLFPVALFP"
+        demo_name = "Gramicidin S"
+        matches_filter = len(demo_seq) <= max_length and (not q or q in demo_seq or q in demo_name.upper())
+        recs = (
+            [
                 {
-                    "dbaasp_id": "DBAASP_REF_GRAMICIDIN_S",
-                    "name": "Gramicidin S",
-                    "sequence": "VOLFPVALFP",
+                    "dbaasp_id": "DBAASP_DEMO_GRAMICIDIN_S",
+                    "name": demo_name,
+                    "sequence": demo_seq,
                     "topology": "head_to_tail_cyclic (D-Phe, Orn)",
                     "target_activities": [{"species": "S. aureus", "measure": "MIC", "value": "2.0", "unit": "ug/mL"}],
-                    "epistemic_tier": "E5_wetlab_functional",
+                    "epistemic_tier": "E0_bundled_demo_fixture",
                 }
-            ],
+            ]
+            if matches_filter
+            else []
+        )
+        return {
+            "status": "demo_subset_only",
+            "mounted": False,
+            "database": "DBAASP_v3",
+            "source_mode": "bundled_demo_fixture",
+            "scanned_files": 1,
+            "total_files_available": 1,
+            "truncated": False,
+            "matched_count": len(recs),
+            "records": recs,
         }
 
-    q = motif_query.strip().upper()
-    hits: list[dict[str, Any]] = []
     files = sorted(db_dir.glob("peptide-*.json"))
-    for fp in files[:1500]:
+    scan_slice = files if max_scan_files is None else files[: max(1, int(max_scan_files))]
+    hits: list[dict[str, Any]] = []
+    scanned = 0
+    for fp in scan_slice:
+        scanned += 1
         try:
             raw = json.loads(fp.read_text(encoding="utf-8", errors="replace"))
             data = raw.get("peptideCard") or raw
@@ -398,42 +511,90 @@ def query_dbaasp(
                     "epistemic_tier": "E5_wetlab_functional",
                 }
             )
-            if len(hits) >= limit:
+            if len(hits) >= cap:
                 break
         except Exception:
             continue
 
+    scan_truncated = scanned < len(files)
     return {
         "status": "ok",
+        "mounted": True,
         "database": "DBAASP_v3",
-        "source_mode": f"local_mirror ({len(files)} files available)",
+        "source_mode": "local_mirror",
+        "scanned_files": scanned,
+        "total_files_available": len(files),
+        "truncated": bool(scan_truncated or len(hits) >= cap),
         "matched_count": len(hits),
         "records": hits,
         "pitfall_note": "MIC/HC50 values in ug/mL must be converted via exact molecular weight before comparing molar potency.",
     }
 
 
-def query_chembl_peptides(query: str, *, limit: int = 8) -> dict[str, Any]:
-    """Query live EBI ChEMBL REST API for HELM-annotated peptidic therapeutics & macrocycles."""
+def query_chembl_peptides(query: str, *, limit: int = 8, include_bioactivities: bool = True) -> dict[str, Any]:
+    """Query live EBI ChEMBL REST API for peptidic therapeutics AND their measured Kd/Ki/IC50 bioactivities (with `<`/`>` censoring preserved)."""
+    cap = max(1, min(25, int(limit)))
     encoded = urllib.parse.quote(query.strip())
-    url = f"https://www.ebi.ac.uk/chembl/api/data/molecule/search.json?q={encoded}&limit={max(1, min(25, int(limit)))}"
-    req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "PepPilot/0.2"})
+    url = f"https://www.ebi.ac.uk/chembl/api/data/molecule/search.json?q={encoded}&limit={cap}"
+    req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "PepPilot/0.3"})
     try:
         with urllib.request.urlopen(req, timeout=12) as resp:
             payload = json.loads(resp.read().decode("utf-8"))
         mols = []
         for m in payload.get("molecules") or []:
+            cid = m.get("molecule_chembl_id")
             structs = m.get("molecule_structures") or {}
+            bioactivities: list[dict[str, Any]] = []
+            if include_bioactivities and cid:
+                act_url = (
+                    f"https://www.ebi.ac.uk/chembl/api/data/activity.json"
+                    f"?molecule_chembl_id={urllib.parse.quote(str(cid))}&standard_type__in=Kd,Ki,IC50,EC50&limit=5"
+                )
+                act_req = urllib.request.Request(act_url, headers={"Accept": "application/json", "User-Agent": "PepPilot/0.3"})
+                try:
+                    with urllib.request.urlopen(act_req, timeout=8) as a_resp:
+                        a_data = json.loads(a_resp.read().decode("utf-8"))
+                    for act in a_data.get("activities") or []:
+                        rel = act.get("standard_relation") or "="
+                        bioactivities.append(
+                            {
+                                "assay_chembl_id": act.get("assay_chembl_id"),
+                                "target_pref_name": act.get("target_pref_name"),
+                                "standard_type": act.get("standard_type"),
+                                "standard_relation": rel,
+                                "standard_value": act.get("standard_value"),
+                                "standard_units": act.get("standard_units"),
+                                "pchembl_value": act.get("pchembl_value"),
+                                "censoring": "right" if ">" in str(rel) else ("left" if "<" in str(rel) else None),
+                            }
+                        )
+                except Exception:
+                    pass
             mols.append(
                 {
-                    "chembl_id": m.get("molecule_chembl_id"),
+                    "chembl_id": cid,
                     "pref_name": m.get("pref_name"),
                     "molecule_type": m.get("molecule_type"),
                     "max_phase": m.get("max_phase"),
                     "helm_notation": m.get("helm_notation"),
                     "canonical_smiles": structs.get("canonical_smiles"),
+                    "bioactivities": bioactivities,
                 }
             )
-        return {"status": "ok", "database": "ChEMBL_REST", "query": query, "records": mols}
+        return {
+            "status": "ok",
+            "database": "ChEMBL_REST",
+            "query": query,
+            "matched_count": len(mols),
+            "truncated": len(mols) >= cap,
+            "records": mols,
+        }
     except Exception as exc:
-        return {"status": "offline_or_unreachable", "database": "ChEMBL_REST", "query": query, "reason": str(exc), "records": []}
+        return {
+            "status": "offline_or_unreachable",
+            "database": "ChEMBL_REST",
+            "query": query,
+            "matched_count": 0,
+            "reason": str(exc),
+            "records": [],
+        }

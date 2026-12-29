@@ -387,23 +387,7 @@ class Broker:
                         "source": str(spec_dst),
                     }
 
-                request.update(job_id=job_id, fingerprint=fingerprint)
-                write_json(folder / "request.json", request)
-                write_json(folder / "state.json", {"job_id": job_id, "status": "queued", "attempt": 0})
-                db.execute("INSERT INTO jobs VALUES (?,?,?,?)", (job_id, idempotency_key, fingerprint, time.time()))
-
-                # Append tamper-evident SHA-256 journal & lineage DAG node
-                self.journal.append(
-                    "job_submitted",
-                    {
-                        "job_id": job_id,
-                        "profile_id": profile,
-                        "tier": tier,
-                        "method": p["method"],
-                        "fingerprint": fingerprint,
-                        "chemical_hash": p.get("identity", {}).get("chemical_hash"),
-                    },
-                )
+                # Prepare & validate lineage DAG update BEFORE mutating SQLite or Journal so interrupted/failed loads leave zero drift
                 lineage = self._load_lineage()
                 parent_nodes: list[str] = []
                 for ref, item in request["inputs"].items():
@@ -418,7 +402,23 @@ class Broker:
                     parents=parent_nodes,
                     metadata={"profile_id": profile, "tier": tier, "method": p["method"]},
                 )
+
+                request.update(job_id=job_id, fingerprint=fingerprint)
+                write_json(folder / "request.json", request)
+                write_json(folder / "state.json", {"job_id": job_id, "status": "queued", "attempt": 0})
                 lineage.save(self.lineage_path)
+                db.execute("INSERT INTO jobs VALUES (?,?,?,?)", (job_id, idempotency_key, fingerprint, time.time()))
+                self.journal.append(
+                    "job_submitted",
+                    {
+                        "job_id": job_id,
+                        "profile_id": profile,
+                        "tier": tier,
+                        "method": p["method"],
+                        "fingerprint": fingerprint,
+                        "chemical_hash": p.get("identity", {}).get("chemical_hash"),
+                    },
+                )
 
             self._dispatch(folder)
         return self.status(job_id)

@@ -15,20 +15,31 @@ CATALOG_ONLY_ROOT = {
 }
 
 
-def _module_path(tool_name: str, module: str) -> str:
+def _resolve_engine_file(repo: str | Path, tool_name: str, module: str) -> tuple[str, Path]:
     if module == "tbmb_bicyclic_docking":
-        return "src/peppilot/engines/tbmb_bicyclic_docking.py"
-    if tool_name in CATALOG_ONLY_ROOT:
-        return f"src/peppilot/engines/{module}.py"
-    return f"src/peppilot/engines/_crosslinked_impl/{module}.py"
+        rel_pkg = "engines/tbmb_bicyclic_docking.py"
+    elif tool_name in CATALOG_ONLY_ROOT:
+        rel_pkg = f"engines/{module}.py"
+    else:
+        rel_pkg = f"engines/_crosslinked_impl/{module}.py"
+
+    repo_p = Path(repo)
+    src_candidate = repo_p / "src" / "peppilot" / rel_pkg
+    if src_candidate.is_file():
+        return f"src/peppilot/{rel_pkg}", src_candidate
+
+    # Installed wheel fallback (`peppilot` package directory)
+    pkg_root = Path(__file__).resolve().parents[1]
+    wheel_candidate = pkg_root / rel_pkg
+    return f"peppilot/{rel_pkg}", wheel_candidate
 
 
-def catalog(repo: str | Path) -> list[dict[str, Any]]:
+def catalog(repo: str | Path | None = None) -> list[dict[str, Any]]:
+    base = Path(repo) if repo is not None else Path(__file__).resolve().parents[3]
     rows: list[dict[str, Any]] = []
     full_map = {**TOOLS, **CATALOG_ONLY_ROOT}
     for name, module in full_map.items():
-        relative = _module_path(name, module)
-        path = Path(repo) / relative
+        relative, path = _resolve_engine_file(base, name, module)
         if not path.is_file():
             continue
         tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -66,12 +77,15 @@ def catalog(repo: str | Path) -> list[dict[str, Any]]:
 
 
 def source_files(repo: str | Path) -> set[str]:
-    files = {r["source"] for r in catalog(repo)} | {
-        "src/peppilot/engines/base.py",
-        "src/peppilot/engines/errors.py",
-        "src/peppilot/engines/crosslinked_peptide_structure.py",
+    repo_p = Path(repo)
+    prefix = "src/peppilot" if (repo_p / "src" / "peppilot" / "engines").is_dir() else "peppilot"
+    files = {r["source"] for r in catalog(repo_p)} | {
+        f"{prefix}/engines/base.py",
+        f"{prefix}/engines/errors.py",
+        f"{prefix}/engines/crosslinked_peptide_structure.py",
     }
-    contract = "src/peppilot/engines/_crosslinked_impl/ensemble_contract.py"
-    if (Path(repo) / contract).exists():
+    contract = f"{prefix}/engines/_crosslinked_impl/ensemble_contract.py"
+    check_p = (repo_p / contract) if prefix.startswith("src/") else (Path(__file__).resolve().parents[1] / "engines/_crosslinked_impl/ensemble_contract.py")
+    if check_p.exists():
         files.add(contract)
     return files

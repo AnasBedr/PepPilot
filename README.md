@@ -4,39 +4,64 @@
 
 # PepPilot
 
-**The Open-Source, Evidence-Grounded Scientific Agent OS for Linear Peptides, Macrocycles & Crosslinked Bicyclic Peptides**
+**A Verifiable Representation, Physics-Gated Structure Checking & Traceable Computation Toolkit for Macrocyclic and Crosslinked Bicyclic Peptides (CLI · Python SDK · MCP)**
 
+[![CI](https://github.com/YuyangSunshine/PepPilot/actions/workflows/peppilot-ci.yml/badge.svg)](https://github.com/YuyangSunshine/PepPilot/actions/workflows/peppilot-ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)](#quickstart)
+[![Version](https://img.shields.io/badge/Release-v0.3.1_Research_Preview-teal.svg)](CITATION.cff)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)](#30-second-quickstart--fail-closed-verification-demo)
 [![MCP 2025-11-25](https://img.shields.io/badge/MCP-2025--11--25_25_Tools-00A67E.svg)](#complete-underlying-tools-inventory-14-atomistic-engines--25-mcp-tools)
-[![Agent Base](https://img.shields.io/badge/Agent_Base-OpenAI_Codex_CLI_%7C_Native_Python-FF6B35.svg)](#dual-engine-agent-architecture--100-llm-freedom)
-[![LLM Agnostic](https://img.shields.io/badge/LLM-DeepSeek_%7C_Qwen_vLLM_%7C_Claude_%7C_GPT-purple.svg)](#switching-underlying-llms-zero-vendor-lock-in)
 [![Skills](https://img.shields.io/badge/Peptide_Skills-25_Unified_(10_Native_+_5_Adapters)-9B59B6.svg)](#unified-3-tier-skills-catalog-honest-maturity-classification)
 
-[**中文文档 (`README_zh.md`)**](README_zh.md) · [**Contributing & Open Bounties (`CONTRIBUTING.md`)**](CONTRIBUTING.md) · [**Codex Charter (`AGENTS.md`)**](AGENTS.md) · [**30s Quickstart Script**](examples/quickstart_pipeline.py) · [**Engine Contracts**](docs/peptide/README.md) · [**Container Spec**](containers/peppilot/Dockerfile)
+[**中文文档 (`README_zh.md`)**](README_zh.md) · [**30s Offline Quickstart**](examples/quickstart_pipeline.py) · [**Read-Only Scorecard Verifier**](examples/recompute_ablation_table.py) · [**Contributing & Bounties (`CONTRIBUTING.md`)**](CONTRIBUTING.md) · [**Citation (`CITATION.cff`)**](CITATION.cff)
 
 </div>
 
 ---
 
-## 🌟 What is PepPilot?
+## ⚡ 30-Second Quickstart & Fail-Closed Verification Demo
 
-Most biological LLM agents chain together scripts and treat **`exit_code == 0` as scientific truth**—corrupting $L/D$ stereocenters in cyclic SMILES, mutating crosslink anchors, pooling incompatible $K_d$/MIC/PAMPA units, or failing on `<`/`>` censored assay readouts.
+PepPilot separates **process completion (`execution_status`)**, **artifact hash integrity (`artifact_validation_status`)**, and **independent physical chemistry verification (`scientific_validation_status`)**—so corrupted stereocenters, mutated crosslink anchors, or duplicate MD replicas fail closed (`deliverable: false`).
 
-**PepPilot** (`peppilot`) is a **zero-vendor-lock-in, open-source Peptide Discovery Operating System** that unifies **11 premier open-source peptide/protein design ecosystems** with **fail-closed physical chemistry verification and causal scientific memory**:
+```bash
+# Works both as a standard wheel (`pip install .`) and editable checkout (`pip install -e .`); zero API keys needed
+git clone https://github.com/YuyangSunshine/PepPilot.git
+cd PepPilot
+pip install ".[peptide,dev]"
 
-1. **Dual Open-Source Agent Runtimes (100% Swappable LLMs)**:
-   - Run natively inside the open-source **OpenAI Codex CLI** (`openai/codex`, Apache-2.0 local terminal harness via `peppilot-mcp` + `AGENTS.md`) or **Claude Code**;
-   - OR run standalone via **PepPilot's pure-Python `PepPilotAgent`** (`peppilot agent "..."`) connected to **any OpenAI-compatible LLM** (*DeepSeek-V3/V4/R1, local air-gapped vLLM/SGLang/Ollama Qwen3/Llama-3.3, Claude, or GPT*).
-2. **Epistemic, Causal Memory & Surrogate Closed-Loop Kernel** (100% pure Python stdlib):
-   - Tamper-evident SHA-256 hash-chained `ScientificJournal` + `LineageGraph` DAG provenance;
-   - **4-Layer Causal Scientific Memory** (`Working → Episodic → Semantic → Procedural` with Doubly Robust Catoni-AIPW gating);
-   - **Anytime-Valid Tobit Sequential $e$-Values** + dependency-directed **ATMS Rollback** of contaminated rounds + **Heteroscedastic Tobit-EI Gaussian Processes** for `<`/`>` censored assays.
-3. **Full-Lifecycle Peptide, Macrocycle & Bicyclic Chemistry + Integrated Open-Source Ecosystem**:
-   - Forward **BILN ↔ HELM v2** compilation (`322+` monomers from **Boehringer-Ingelheim `pyPept`** + **TBMB/TATA/DBMB 3-arm crosslinked bicycles**) AND reverse **SMILES → Monomer/Ring Graph Decomposition** (**DFW Lab `cyclicpeptide`**);
-   - Target-conditioned de novo generation (**MIT `BoltzGen`**, **`BindCraft`**, **`Rosetta GenKIC`**, **Adaptyv Bio `RFdiffusion / LigandMPNN / Chai-1 / Protein-QC`**);
-   - Anchor-protected medicinal chemistry optimization via **Tobit-EI GP**, **Multi-Step MCTS** (**MacromNex `highplay_mcp`**), and **CHUCKLES Masked Inpainting** (**AstraZeneca `PepINVENT`**);
-   - Literature-backed **Fmoc-SPPS & Cyclization Synthesis Planning** (**MIT `ndharms/peptide-agent` 980-record experimental corpus**) + **14 hash-pinned atomistic engines** (`RDKit`, `Boltz-2`, `GFN2-xTB`, `P2Rank`, `DiffDock`, `AMBER ff14SB/TLEaP + OpenMM`, `Vina`, `CPMP`) gated by **Four-Stage Deterministic Physics Validators**.
+# 1. Passing Case: Compile a 3-arm TBMB bicyclic peptide & an internal-Cys7 lariat thioether macrocycle (BILN <-> HELM v2)
+peppilot compile "ac-G-M-A-R-M-K-V-M-nh2@TBMB(2,5,8)" --pH 7.4 --developability
+peppilot compile "clac-W-dF-E-Q-Y-D-C-T-W-D-S@thioether(1,7)" --pH 7.4 --developability
+
+# 2. Correctly Rejected Negative Case: Out-of-range or non-Cys/Met crosslink anchor fails closed immediately
+python -c "
+import peppilot
+try:
+    peppilot.parse_notation('ac-G-A-R-M-K-V-M-nh2@TBMB(2,4,7)')  # Residue 2 is Ala ('A'), not Met/Cys!
+except ValueError as err:
+    print('FAIL-CLOSED REJECTION:', err)
+"
+
+# 3. Run the 30-second end-to-end offline pipeline & recompute the published benchmark table
+python examples/quickstart_pipeline.py
+python examples/recompute_ablation_table.py
+```
+
+---
+
+## 🌟 Positioning & Core Design Principles
+
+While [`pyPept`](https://github.com/Boehringer-Ingelheim/pyPept) provides peptide line-notation conversion and [`Pepti-Agent`](https://github.com/houxuc-rgb/AgentPeptide) demonstrates MCP-based multi-objective iteration, **PepPilot** (*Research Preview `v0.3.1`*) focuses first on **verifiable chemical identity, explicit rejection diagnostics, and tamper-evident provenance across complex macrocyclic and crosslinked bicyclic peptide workflows**, while providing a swappable-LLM agent testbed to evaluate closed-loop discovery hypotheses:
+
+1. **Verifiable Non-Natural, Macrocyclic & Bicyclic Chemistry (`src/peppilot/chemistry/notation.py`)**:
+   - Deterministic bidirectional **BILN ↔ HELM v2** compilation with RDKit atomistic graph & pH microstate charge verification across **head-to-tail lactams**, **disulfides**, **side-chain lactams**, **`N`-chloroacetyl-to-Cys thioethers (`clac-...@thioether(1,k)`, both full-ring and internal-Cys lariat topologies)**, and **`TBMB / TATA / DBMB` 3-arm crosslinked bicycles**.
+   - **Transparent Monomer Support Scope**: Bundles `322` `pyPept` monomer definitions (`assets/pypept_monomers.csv`) for catalog search & `PepINVENT` CHUCKLES masking, while full RDKit atomistic compilation + pH microstate charge verification natively covers all `20` canonical L/D amino acids, their backbone `N`-methylated variants (`meX` / `medX`), `8` medicinal NNAAs (`Aib, Nle, Orn, Dab, Hyp, Cha, Nal, hSer`), and `4` covalent cyclization/crosslinking chemistries.
+2. **Three-Layer Fail-Closed Contracts & Tamper-Evident Audit Trail (`src/peppilot/jobs/` & `src/peppilot/infra/`)**:
+   - `exit_code == 0` never certifies scientific validity: every controlled job independently reports `execution_status`, `artifact_validation_status` (SHA-256 & path confinement), and `scientific_validation_status` (`graph/1.0`, `conformer_geometry/1.0`, `complex_interface/1.0`, `md_stability/1.0` with replica path & content-hash deduplication).
+   - Append-only SHA-256 `ScientificJournal` + cross-process persistent `LineageGraph` (`lineage.json`) + idempotent `EpistemicEngine` $e$-value tracking with dependency-directed **ATMS rollback** of contaminated rounds.
+3. **Dual Open-Source Agent Runtimes with Strict Local Privacy (`src/peppilot/agent/` & `src/peppilot/mcp/`)**:
+   - Mounts into open-source **OpenAI Codex CLI** / **Claude Code** via zero-dependency **MCP `2025-11-25`** (`25` `peppilot_*` tools), OR runs standalone via pure-Python `PepPilotAgent` (`peppilot agent "..."`).
+   - **Privacy-by-Default Routing**: Local endpoints (e.g., `http://127.0.0.1:8000/v1` vLLM/Ollama) **never** silently fail over to cloud API keys on timeout or rate-limit unless `--allow-cloud-fallback` is explicitly passed. Minimal installs without optional 3D dependencies (`pip install .`) still boot `peppilot doctor`, `peppilot dbs`, and the MCP server cleanly.
 
 ---
 
@@ -78,7 +103,7 @@ PepPilot enforces **one unified `skills/` architecture** (zero opaque hash folde
 | **`pocket-macrocycle-docking`** | [`src/peppilot/design/pocket_docking.py`](src/peppilot/design/pocket_docking.py) *(35.6 KB, PepPilot Native)* | 3D thioether & internal-Cys lariat macrocycle builder (`L/D`, `N-Me`, pH 7.4 ionization) + 128-pose cavity clash-clearing & `ProLIF` optimization |
 | **`biln-helm-compiler`** | [`src/peppilot/chemistry/notation.py`](src/peppilot/chemistry/notation.py) *(44.5 KB, × Boehringer-Ingelheim [`pyPept`](https://github.com/Boehringer-Ingelheim/pyPept) 322 monomers)* | Deterministic bidirectional `BILN ↔ HELM v2` compiler for L/D, N-Me, NNAAs, macrocycles & `TBMB/TATA/DBMB` 3-arm bicycles → RDKit graph & bRo5 |
 | **`four-stage-physics-validator`** | [`src/peppilot/validators/suite.py`](src/peppilot/validators/suite.py) *(27.4 KB, PepPilot Native)* | Deterministic `RDKit` chirality, bond-length, trans-amide ($\omega$), heavy-atom clash, interface, and MD stability gates |
-| **`pareto-lead-optimization`** | [`src/peppilot/design/generators.py`](src/peppilot/design/generators.py) & [`gaussian_process.py`](src/peppilot/infra/world_model/gaussian_process.py) *(61 KB)* | Crosslink-anchor-locked monomer enumeration + censoring-aware Heteroscedastic **Tobit-EI Gaussian Process** batch optimization |
+| **`pareto-lead-optimization`** | [`src/peppilot/design/generators.py`](src/peppilot/design/generators.py) & [`gaussian_process.py`](src/peppilot/infra/world_model/gaussian_process.py) *(61 KB)* | Crosslink-anchor-locked monomer enumeration + censoring-aware heteroscedastic GP multi-objective ranking *(pseudo-target shift & inflated variance approximation for `<`/`>` bounds)* |
 | **`esm2-local-scorer`** | [`skills/native/esm2-local-scorer/scripts/score_esm2.py`](skills/native/esm2-local-scorer/scripts/score_esm2.py) *(8.2 KB, Meta `ESM-2`)* | Local GPU/CPU evolutionary pseudo-log-likelihood ($\Delta\text{LL}$) zero-shot peptide mutation scoring |
 | **`peptide-biophysics-gate`** | [`skills/native/peptide-biophysics-gate/scripts/screen_peptides.py`](skills/native/peptide-biophysics-gate/scripts/screen_peptides.py) *(6.4 KB)* | Zero-dependency CPU net charge, Eisenberg hydrophobic moment, trypsin/chymotrypsin cleavage, and hemolysis pre-filter |
 | **`cyclicpeptide-graph-analyzer`** | [`src/peppilot/ecosystem.py`](src/peppilot/ecosystem.py) *(× DFW Lab [`cyclicpeptide`](https://github.com/dfwlab/cyclicpeptide))* | Reverse cyclic/branched peptide SMILES → monomer boundary, N-methylation, CIP stereocenter & macrocycle ring-size graph decomposition |
@@ -130,7 +155,9 @@ PepPilot enforces **one unified `skills/` architecture** (zero opaque hash folde
 
 ## 🗄️ Harmonized Public Peptide Datasets & Community Benchmarks
 
-### 1. 12 Public Peptide Databases with Epistemic & Assay-Pooling Guards (`peppilot dbs`)
+### 1. 12 Public Peptide Databases with Assay-Pooling Guards & Explicit Mount Contracts (`peppilot dbs`)
+
+`peppilot_list_public_dbs` catalogs **12 public peptide databases** with assay-pooling & unit guards; **`peppilot_query_public_db` provides unified live retrieval for 3 databases** (`CycPeptMPDB` via `PEPPILOT_CYCPEPTMPDB_CSV`, `DBAASP` via `PEPPILOT_DBAASP_DIR`, and `ChEMBL_Peptide` via live EBI REST returning molecules + $K_d/K_i/IC_{50}$ activities). Unmounted local databases return explicit `status="unmounted"` with `0` hits by default—never mixing demo fixtures into live search results.
 
 | Database | Scale & Modality | Native Encoding | Primary Endpoints | Enforced Epistemic & Assay Pitfall Guard |
 | :--- | :--- | :--- | :--- | :--- |
@@ -149,25 +176,24 @@ Rather than inventing synthetic toy benchmarks, PepPilot connects directly to es
 - **Structure-Guided Cyclic Peptide & Binder Design**: [`PepBDB`](http://huanglab.phys.hust.edu.cn/pepbdb/), [`Propedia v2.3`](http://bioinfo.dcc.ufmg.br/propedia2/), **AlphaFold-Cyclic / `BoltzGen` macrocycle complex recovery sets**, and [`AnewDesignBench`](https://huggingface.co/datasets/AnewLabs/AnewDesignBench) cyclic peptide tasks;
 - **Antimicrobial & Multi-Property Optimization**: [`GRAMPA`](https://github.com/zswitten/Antimicrobial-Peptides), [`DBAASP v3`](https://dbaasp.org/) (potency × hemolysis selectivity), and **CMU `Pepti-Agent` solubility / non-hemolysis / non-fouling multi-objective tasks**.
 
-### 3. Multi-Model 4-Arm Zero-Leakage Ablation on Official `AnewDesignBench` Macrocyclic Peptide Tasks
+### 3. Exploratory Offline Static Evaluation on Two Public `AnewDesignBench` Thioether Macrocycle Tasks
 
-Leveraging PepPilot's **100% swappable LLM runtime**, we ran a **strictly zero-leakage, Apples-to-Apples 4-arm controlled ablation** across **4 live LLM backbones** (`DeepSeek-V4-Pro`, `GLM-5.4`, `Kimi-K3.1-Pro`, and `DeepSeek-V4.1-Flash`) on both public thioether-closed (`C–S–C`) macrocyclic peptide tasks in [`AnewLabs/AnewDesignBench`](https://huggingface.co/datasets/AnewLabs/AnewDesignBench), graded blindly by the **unmodified official `tests/runtime/scorer.py::measure` verifier** (`RDKit` + `ProLIF 2.2.3`, **0–40 offline static interaction points**; script: [`examples/evaluate_anewdesignbench_peptides.py`](examples/evaluate_anewdesignbench_peptides.py), full 4-model × 4-arm scorecard: [`examples/results/anewdesignbench_peptide_ablation.json`](examples/results/anewdesignbench_peptide_ablation.json)):
+To test how multi-turn physical feedback behaves across swappable LLMs, we evaluated **4 LLM backbones** (`DeepSeek-V4-Pro`, `GLM-5.4`, `Kimi-K3.1-Pro`, `DeepSeek-V4.1-Flash`) on the **2 publicly released thioether (`C–S–C`) macrocyclic peptide tasks** in [`AnewLabs/AnewDesignBench`](https://huggingface.co/datasets/AnewLabs/AnewDesignBench) (`cp-core-o60885-p3--thioether` [BRD4] & `cp-core-p01584-p1--thioether` [IL-1$\beta$]) using the **unmodified official `tests/runtime/scorer.py::measure` offline static verifier** (`RDKit` + `ProLIF 2.2.3`, **0–40 static points**; runner: [`examples/evaluate_anewdesignbench_peptides.py`](examples/evaluate_anewdesignbench_peptides.py), combiner: [`examples/aggregate_anewdesignbench_results.py`](examples/aggregate_anewdesignbench_results.py), zero-dependency table verifier: [`examples/recompute_ablation_table.py`](examples/recompute_ablation_table.py), scorecard: [`examples/results/anewdesignbench_peptide_ablation.json`](examples/results/anewdesignbench_peptide_ablation.json)):
 
-- **Strict Fairness & Zero-Leakage Protocol**:
-  - **Zero Reference / Selection Leakage**: No arm ever accesses `tests/reference/` (`PermissionError` barrier enforced at runtime). Multi-sample `Arm 3 (Best-of-4)` and `Arm 4 (PepPilot Agent)` select their single final `candidate.mae` **strictly by local `environment/data/` physical feedback** before invoking `scorer.py::measure` **exactly once**.
-  - **Matched 3D Pose Optimizer (`Arm 2` vs `Arm 3` vs `Arm 4`)**: `Arm 2` (`One-Shot LLM`), `Arm 3` (`Best-of-4 LLM`, no closed-loop feedback), and `Arm 4` (`PepPilot Closed-Loop Agent`, stock 25-tool `PepPilotMCPServer`, `max_steps=8`) all share the **exact same native physiological-pH 3D macrocycle conformer & pocket pose optimizer** (`src/peppilot/design/pocket_docking.py` supporting L/D chirality, N-methylation, and internal-Cys lariat thioethers)—isolating the pure gain of PepPilot's multi-turn closed-loop reasoning.
+- **Controlled Design & Candidate Selection**:
+  - `Arm 1` places the 1-shot conformer at the pocket centroid without rotational pose optimization; `Arm 2` (`1-Shot`), `Arm 3` (`Best-of-4` independent proposals, no feedback), and `Arm 4` (`PepPilot` closed-loop agent, `max_steps=8`) all call the **exact same native 3D macrocycle & pocket pose optimizer** (`src/peppilot/design/pocket_docking.py`) and select their single final submission strictly by the local `environment/data/` proxy score before running `scorer.py::measure` once. All 16 selected `clac-...@thioether(1,k)` sequences in `Arm 3` and `Arm 4` round-trip losslessly through `peppilot_compile_notation` (`tests/test_review_01_to_07_regressions.py`).
 
-| Swappable LLM Backbone | `Arm 1`: Bare Centroid<br/>*(No Pose Opt)* | `Arm 2`: 1-Shot +<br/>**Same 3D Pose Opt** | `Arm 3`: Best-of-4 +<br/>**Same 3D Pose Opt** | **`Arm 4`: `PepPilot` Agent (Mean / 40)**<br/>*(BRD4 · IL-1$\beta$ · Mean Contact Recall)* |
+| Swappable LLM Backbone | `Arm 1`: Bare Centroid<br/>*(No Pose Opt)* | `Arm 2`: 1-Shot +<br/>**Same 3D Pose Opt** | `Arm 3`: Best-of-4 +<br/>**Same 3D Pose Opt** *(4 builds/task)* | **`Arm 4`: `PepPilot` Closed-Loop (Mean / 40)**<br/>*(BRD4 [builds] · IL-1$\beta$ [builds] · Recall)* |
 | :--- | :---: | :---: | :---: | :---: |
-| **`DeepSeek-V4-Pro`** *(Official `deepseek-v4-pro`)* | `0.00 / 40.0`<br/>*(100% valid · `-1880` clash)* | `10.67 / 40.0`<br/>*(26.7% recall · `0.0` clash)* | `10.67 / 40.0`<br/>*(26.7% recall · `0.0` clash)* | **`18.00 / 40.0`** 🏆 *(**`+68.8%`** vs Arm 3 · `0.0` clash)*<br/>*(BRD4 **`20.00`** [6/12] · IL-1$\beta$ **`16.00`** 🏆 [6/15 lariat] · **45.0% recall**)* |
-| **`GLM-5.4`** *(Volcengine Ark `glm-5-4-261123`)* | `0.00 / 40.0`<br/>*(100% valid · `-2170` clash)* | `10.33 / 40.0`<br/>*(25.8% recall · `0.0` clash)* | `8.33 / 40.0`<br/>*(30.8% recall · `-10` clash)* | **`15.00 / 40.0`** *(**`+80.0%`** vs Arm 3 · **`+45.2%`** vs Arm 2 · `0.0` clash)*<br/>*(BRD4 `16.67` [5/12 lariat] · IL-1$\beta$ **`13.33`** [5/15] · **37.5% recall**)* |
-| **`Kimi-K3.1-Pro`** *(Volcengine Ark `kimi-k3-1-pro`)* | `0.00 / 40.0`<br/>*(100% valid · `-2245` clash)* | `12.00 / 40.0`<br/>*(30.0% recall · `0.0` clash)* | `10.33 / 40.0`<br/>*(38.3% recall · `-5` clash)* | **`13.00 / 40.0`** *(**`+25.8%`** vs Arm 3 · **45.0% recall**)*<br/>*(BRD4 **`20.00`** 🏆 [6/12] · IL-1$\beta$ `6.00`* [6/15 lariat, 1 edge clash])* |
-| **`DeepSeek-V4.1-Flash`** *(Ark `deepseek-v4-1-flash`)* | `0.00 / 40.0`<br/>*(100% valid · `-2430` clash)* | `14.33 / 40.0`<br/>*(35.8% recall · `0.0` clash)* | `10.00 / 40.0`<br/>*(37.5% recall · `-5` clash)* | **`12.67 / 40.0`** *(**`+26.7%`** vs Arm 3 · **44.2% recall**)*<br/>*(BRD4 `16.67` [5/12] · IL-1$\beta$ `8.67`* [**7/15 = 46.7%** contacts, 1 edge clash])* |
+| **`DeepSeek-V4-Pro`** *(Official)* | `0.00 / 40.0` | `10.67 / 40.0`<br/>*(`13.33` / `8.00`)* | `10.67 / 40.0`<br/>*(`13.33` / `8.00`)* | **`18.00 / 40.0`** *(`0.0` clash)*<br/>*(BRD4 **`20.00`** [30b] · IL-1$\beta$ **`16.00`** [40b, Cys7 lariat] · **45.0% recall**)* |
+| **`GLM-5.4`** *(Volcengine Ark)* | `0.00 / 40.0` | `10.33 / 40.0`<br/>*(`10.00` / `10.67`)* | `8.33 / 40.0`<br/>*(`16.67` / `0.00`)* | **`15.00 / 40.0`** *(`0.0` clash)*<br/>*(BRD4 `16.67` [48b, Cys7 lariat] · IL-1$\beta$ `13.33` [32b] · **37.5% recall**)* |
+| **`Kimi-K3.1-Pro`** *(Volcengine Ark)* | `0.00 / 40.0` | `12.00 / 40.0`<br/>*(`13.33` / `10.67`)* | `10.33 / 40.0`<br/>*(`20.00` / `0.67`)* | **`13.00 / 40.0`** *(`-5.0` mean clash)*<br/>*(BRD4 **`20.00`** [25b] · IL-1$\beta$ `6.00`* [19b, 6/15 lariat, `-10` clash] · **45.0% recall**)* |
+| **`DeepSeek-V4.1-Flash`** *(Ark)* | `0.00 / 40.0` | `14.33 / 40.0`<br/>*(`23.33` / `5.33`)* | `10.00 / 40.0`<br/>*(`16.67` / `3.33`)* | **`12.67 / 40.0`** *(`-5.0` mean clash)*<br/>*(BRD4 `16.67` [39b] · IL-1$\beta$ `8.67`* [42b, 7/15 contacts, `-10` clash] · **44.2% recall**)* |
+| **Equal-Weight Mean Across 8 Model×Task Pairs** | **`0.00 / 40.0`** | **`11.83 / 40.0`** | **`9.83 / 40.0`** *(32 builds)* | **`14.67 / 40.0`** *(275 builds · 5W-3T-0L vs Arm 3; 6W-0T-2L vs Arm 2)* |
 
-> **Transparent Context vs. Official `AnewDesignBench` Leaderboard & Scientific Findings**:
-> - **Why Bare LLMs (`Arm 1`) Score `0.00` & Why Blind `Best-of-4` (`Arm 3`) Stalls**: On the official AnewDesignBench full Harbor leaderboard (**40 static points + 60 cloud `AnewMD` 10 ns MD points**, requiring **`Reward >= 0.85` [`85/100`]** to pass), **5 of 7 evaluated frontier LLMs—including bare `DeepSeek V4.1` (`0.0%`), `GPT-6 Astra` (`0.0%`), `Claude Opus 5` (`0.0%`), and `Qwen4 Max` (`0.0%`)—scored a `0.0%` pass rate on Cyclic Peptides** (only `Gemini 4 Neon` [`30.0%`] and `Kimi K3.1` [`10.0%`] recorded passing designs). Even when given the **exact same 3D pocket pose optimizer**, blind multi-sampling without iterative physical feedback (`Arm 3 Best-of-4`: `8.33–10.67 / 40.0`) fails to improve over one-shot generation.
-> - **Closed-Loop Non-Natural & Lariat Topology Discovery (`Arm 4`)**: Across **all 4 models**, PepPilot's closed-loop agent achieves the **highest official target interaction recall (`37.5%–45.0%`)** and outperforms matched-tool `Best-of-4` by **`+25.8%` to `+80.0%`**. Crucially, full-scale **`DeepSeek-V4-Pro` (`18.00 / 40.0`, `0.0` clash, `0.0` cis-amide)** leverages per-residue salt-bridge/H-bond deficit feedback to discover **D-amino acid macrocycles** (`clac-W-L-Y-dK-N-dQ-F-V-C@thioether(1,9)`, **`20.00 / 40.0`** on BRD4) and **internal-Cys7 lariat macrocycles with dual-acidic tails** (`clac-W-dF-E-Q-Y-D-C-T-W-D-S@thioether(1,7)`, **`16.00 / 40.0`** on IL-1$\beta$—**2.0×** its matched-tool `Best-of-4` baseline).
-> - **Honest Gap to the `>= 85/100` Official Pass Threshold**: Because `peppilot_build_pocket_macrocycle` runs **fast CPU-only rigid-body RDKit `ETKDGv3` conformer placement** (without proprietary cloud `AnewMD` 10 ns simulations or multi-hour GPU induced-fit pocket relaxation), `18.00 / 40.0` (`45.0%` contact recall) still sits below the `~34+/40` static recall required to clear `85/100`—directly motivating GPU `Boltz-2` co-folding + `OpenMM AMBER ff14SB` induced-fit relaxation in heavy production campaigns.
+> **Rigorous Interpretation, Confounders & Relationship to Official Leaderboard**:
+> - **Search Budget & Prompt Scope Disclosure**: Because `PepPilotAgent` allows parallel tool calls within its 8-turn cap, `Arm 4` executed `275` total 3D builds across the 8 model×task runs (`19–48` builds/run) compared with `32` builds (`4`/run) in `Arm 3`, and the task prompt explicitly documented internal-Cys lariat syntax as part of the allowed design space. Thus `Arm 4` selects high-scoring `D`-AA and internal-Cys lariat candidates *within a specified grammar under larger build budgets* rather than inventing new chemistry from scratch. (Truncating both `Arm 3` and `Arm 4` post-hoc to their first 4 builds yields local proxy means of `12.00` vs `14.33`, motivating strictly call-budget-matched `4/8/16/32`-build multi-seed experiments across unseen targets next.)
+> - **Official Leaderboard Gap (`>= 85 / 100` Pass Threshold)**: The full official AnewDesignBench Cyclic Peptide track comprises `10` tasks graded on **40 static points + 60 cloud `AnewMD` 10 ns MD points** (`Pass >= 85/100`, where 5 of 7 evaluated frontier models scored `0.0%` pass rate). Even with perfect `60/60` MD persistence, our highest offline static score (`20.00 / 40.0` via fast CPU rigid-body conformer placement) would cap at `80.0 / 100` (`0%` binary pass)—motivating Bounty #1 (GPU `Boltz-2` induced-fit co-folding + `OpenMM` MD refinement) in [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ---
 

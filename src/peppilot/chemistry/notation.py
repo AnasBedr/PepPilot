@@ -288,6 +288,9 @@ def compile_biln(
     if tokens[0].lower() in {"ac", "[ac]"}:
         n_terminus = "acetylated"
         tokens = tokens[1:]
+    elif tokens[0].lower() in {"clac", "[clac]"}:
+        n_terminus = "chloroacetylated"
+        tokens = tokens[1:]
     if tokens and tokens[-1].lower() in {"nh2", "am", "[am]", "[nh2]"}:
         c_terminus = "primary_amide"
         tokens = tokens[:-1]
@@ -318,10 +321,37 @@ def compile_biln(
         for g_id, arm_idx in c_anchors:
             anchor_groups.setdefault(g_id, []).append((cname, arm_idx, 3))
 
+    if shorthand_linker is not None and shorthand_linker[0] == "THIOETHER":
+        _, positions = shorthand_linker
+        if len(positions) != 2 or positions[0] != 1 or not (2 <= positions[1] <= len(monomers)):
+            raise ValueError(
+                f"@thioether(1,k) requires N-terminal position 1 and a Cys position k in 2..{len(monomers)}, got {positions}"
+            )
+        cys_pos = positions[1]
+        if monomers[cys_pos - 1].base_aa != "C":
+            raise ValueError(f"@thioether(1,{cys_pos}) requires residue {cys_pos} to be Cys ('C'), got '{monomers[cys_pos - 1].raw}'")
+        if n_terminus not in {"free", "chloroacetylated"}:
+            raise ValueError(f"Thioether N-chloroacetyl closure conflicts with n_terminus='{n_terminus}'")
+        n_terminus = "chloroacetylated"
+        gid = max(anchor_groups.keys(), default=0) + 1
+        anchor_groups[gid] = [("PEP", 1, 1), ("PEP", cys_pos, 3)]
+        monomers[0] = MonomerToken(
+            index=monomers[0].index, raw=monomers[0].raw, base_aa=monomers[0].base_aa,
+            stereo=monomers[0].stereo, n_methyl=monomers[0].n_methyl, nnaa_code=monomers[0].nnaa_code,
+            anchors=monomers[0].anchors + ((gid, 1),),
+        )
+        old_c = monomers[cys_pos - 1]
+        monomers[cys_pos - 1] = MonomerToken(
+            index=old_c.index, raw=old_c.raw, base_aa=old_c.base_aa,
+            stereo=old_c.stereo, n_methyl=old_c.n_methyl, nnaa_code=old_c.nnaa_code,
+            anchors=old_c.anchors + ((gid, 3),),
+        )
+        shorthand_linker = None
+
     if shorthand_linker is not None:
         cname, positions = shorthand_linker
         if cname not in CROSSLINK_COMPONENTS:
-            raise ValueError(f"Unsupported crosslinker '{cname}'. Registered: {sorted(CROSSLINK_COMPONENTS)}")
+            raise ValueError(f"Unsupported crosslinker '{cname}'. Registered: {sorted([*CROSSLINK_COMPONENTS, 'THIOETHER'])}")
         expected_arms = CROSSLINK_COMPONENTS[cname]["arms"]
         if len(positions) != expected_arms or len(set(positions)) != len(positions):
             raise ValueError(f"{cname} requires {expected_arms} distinct residue positions, got {positions}")
@@ -393,11 +423,14 @@ def compile_helm(
     if pep_tokens_raw and pep_tokens_raw[0].lower() in {"[ac]", "ac"}:
         n_terminus = "acetylated"
         pep_tokens_raw = pep_tokens_raw[1:]
+    elif pep_tokens_raw and pep_tokens_raw[0].lower() in {"[clac]", "clac"}:
+        n_terminus = "chloroacetylated"
+        pep_tokens_raw = pep_tokens_raw[1:]
     if pep_tokens_raw and pep_tokens_raw[-1].lower() in {"[am]", "[nh2]", "am", "nh2"}:
         c_terminus = "primary_amide"
         pep_tokens_raw = pep_tokens_raw[:-1]
 
-    offset = 1 if n_terminus == "acetylated" else 0
+    offset = 1 if n_terminus in {"acetylated", "chloroacetylated"} else 0
     monomers = [_parse_monomer_code(tok, idx) for idx, tok in enumerate(pep_tokens_raw, start=1)]
 
     anchor_groups: dict[int, list[tuple[str, int, int]]] = {}
@@ -418,11 +451,16 @@ def compile_helm(
                 raise ValueError(f"Invalid HELM attachment pair '{pair}'")
             p1, r1, p2, r2 = int(m.group(1)), int(m.group(2)), int(m.group(3)), int(m.group(4))
             if src.startswith("PEPTIDE") and dst.startswith("PEPTIDE"):
-                idx1, idx2 = p1 - offset, p2 - offset
-                if {r1, r2} == {1, 2} and ({idx1, idx2} == {1, len(monomers)}):
-                    head_to_tail = True
+                if n_terminus == "chloroacetylated" and p1 == 1 and r2 == 3:
+                    anchor_groups[gid] = [("PEP", 1, 1), ("PEP", p2 - offset, 3)]
+                elif n_terminus == "chloroacetylated" and p2 == 1 and r1 == 3:
+                    anchor_groups[gid] = [("PEP", 1, 1), ("PEP", p1 - offset, 3)]
                 else:
-                    anchor_groups[gid] = [("PEP", idx1, r1), ("PEP", idx2, r2)]
+                    idx1, idx2 = p1 - offset, p2 - offset
+                    if {r1, r2} == {1, 2} and ({idx1, idx2} == {1, len(monomers)}):
+                        head_to_tail = True
+                    else:
+                        anchor_groups[gid] = [("PEP", idx1, r1), ("PEP", idx2, r2)]
             elif src.startswith("PEPTIDE") and dst in chem_map:
                 idx1 = p1 - offset
                 cname = chem_map[dst]
@@ -488,6 +526,7 @@ def _assemble_compiled_peptide(
     sulfonium_residues: set[int] = set()
     disulfide_pairs: list[tuple[int, int]] = []
     lactam_pairs: list[tuple[int, int]] = []
+    thioether_pairs: list[tuple[int, int]] = []
     head_to_tail = head_to_tail_flag
 
     for cname, c_anchors in linker_specs:
@@ -539,6 +578,20 @@ def _assemble_compiled_peptide(
                     )
                 else:
                     raise ValueError(f"Unsupported sidechain-sidechain cyclization between {aa1}{p1} and {aa2}{p2}")
+            elif n_terminus == "chloroacetylated" and (
+                (p1 == 1 and r1 == 1 and r2 == 3 and monomers[p2 - 1].base_aa == "C")
+                or (p2 == 1 and r2 == 1 and r1 == 3 and monomers[p1 - 1].base_aa == "C")
+            ):
+                cys_pos = p2 if (p1 == 1 and r1 == 1) else p1
+                thioether_pairs.append((1, cys_pos))
+                connections.append(
+                    {
+                        "connection_id": f"n_chloroacetyl_thioether_1_{cys_pos}",
+                        "atom1": "CAP:N_ACETYL:C2",
+                        "atom2": f"PEP:{cys_pos}:SG",
+                        "bond_order": 1,
+                    }
+                )
             else:
                 raise ValueError(f"Unsupported peptide-peptide BILN R-group pairing: {endpoints}")
         else:
@@ -584,6 +637,7 @@ def _assemble_compiled_peptide(
 
     lactam_flat = {p for pair in lactam_pairs for p in pair}
     disulfide_flat = {p for pair in disulfide_pairs for p in pair}
+    thioether_cys_flat = {c_pos for _, c_pos in thioether_pairs}
     total_charge = 0
 
     if not head_to_tail:
@@ -614,7 +668,7 @@ def _assemble_compiled_peptide(
                 }
             )
             continue
-        if m.index in lactam_flat or m.index in disulfide_flat:
+        if m.index in lactam_flat or m.index in disulfide_flat or m.index in thioether_cys_flat:
             continue
 
         if m.nnaa_code in {"Orn", "Dab"}:
@@ -711,6 +765,8 @@ def _assemble_compiled_peptide(
         topology_class = "head_to_tail_cyclic"
     elif disulfide_pairs:
         topology_class = "disulfide_cyclic"
+    elif thioether_pairs:
+        topology_class = "thioether_lariat_cyclic" if any(c < N for _, c in thioether_pairs) else "thioether_cyclic"
     elif lactam_pairs:
         topology_class = "lactam_cyclic"
     else:
@@ -728,6 +784,7 @@ def _assemble_compiled_peptide(
         head_to_tail=head_to_tail,
         disulfide_pairs=disulfide_pairs,
         lactam_pairs=lactam_pairs,
+        thioether_pairs=thioether_pairs,
         linker_specs=linker_specs,
         anchor_groups=anchor_groups,
     )
@@ -808,6 +865,7 @@ def _format_canonical_notations(
     head_to_tail: bool,
     disulfide_pairs: list[tuple[int, int]],
     lactam_pairs: list[tuple[int, int]],
+    thioether_pairs: list[tuple[int, int]] = (),
     linker_specs: list[tuple[str, list[tuple[int, int]]]],
     anchor_groups: dict[int, list[tuple[str, int, int]]],
 ) -> tuple[str, str]:
@@ -815,7 +873,7 @@ def _format_canonical_notations(
     res_anchors: dict[int, list[str]] = {}
     comp_parts: list[str] = []
     helm_conns: list[str] = []
-    offset = 1 if n_terminus == "acetylated" else 0
+    offset = 1 if n_terminus in {"acetylated", "chloroacetylated"} else 0
     gid_counter = 1
 
     if head_to_tail:
@@ -834,6 +892,12 @@ def _format_canonical_notations(
         res_anchors.setdefault(k_pos, []).append(f"({gid_counter},3)")
         res_anchors.setdefault(de_pos, []).append(f"({gid_counter},3)")
         helm_conns.append(f"PEPTIDE1,PEPTIDE1,{k_pos + offset}:R3-{de_pos + offset}:R3")
+        gid_counter += 1
+
+    for n_pos, cys_pos in sorted(thioether_pairs):
+        res_anchors.setdefault(n_pos, []).append(f"({gid_counter},1)")
+        res_anchors.setdefault(cys_pos, []).append(f"({gid_counter},3)")
+        helm_conns.append(f"PEPTIDE1,PEPTIDE1,1:R1-{cys_pos + offset}:R3")
         gid_counter += 1
 
     helm_chems: list[str] = []
@@ -859,6 +923,9 @@ def _format_canonical_notations(
     if n_terminus == "acetylated":
         biln_tokens.append("ac")
         helm_tokens.append("[ac]")
+    elif n_terminus == "chloroacetylated":
+        biln_tokens.append("clac")
+        helm_tokens.append("[clac]")
     for m in monomers:
         base_tok = m.raw
         biln_tokens.append(base_tok + "".join(res_anchors.get(m.index, [])))
@@ -883,6 +950,7 @@ def build_rdkit_smiles_from_compiled(
     head_to_tail: bool,
     disulfide_pairs: list[tuple[int, int]],
     lactam_pairs: list[tuple[int, int]],
+    thioether_pairs: list[tuple[int, int]] = (),
     linker_specs: list[tuple[str, list[tuple[int, int]]]],
     anchor_groups: dict[int, list[tuple[str, int, int]]],
     pH: float = 7.4,
@@ -912,6 +980,13 @@ def build_rdkit_smiles_from_compiled(
         t = alloc_ring()
         lactam_tags[k_pos] = t
         lactam_tags[de_pos] = t
+
+    thioether_n_tag = ""
+    thioether_cys_tags: dict[int, str] = {}
+    for _, cys_pos in thioether_pairs:
+        t = alloc_ring()
+        thioether_n_tag = t
+        thioether_cys_tags[cys_pos] = t
 
     linker_arm_tags: dict[int, str] = {}
     linker_smiles_fragments: list[str] = []
@@ -948,6 +1023,9 @@ def build_rdkit_smiles_from_compiled(
                 n_str = f"[NH2+]{p_ring}" if pH <= 8.0 else f"N{p_ring}"
             elif is_first and not head_to_tail and n_terminus == "acetylated":
                 n_str = f"CC(=O)N{p_ring}"
+            elif is_first and not head_to_tail and n_terminus == "chloroacetylated":
+                cap_prefix = f"C{thioether_n_tag}C(=O)" if thioether_n_tag else "ClCC(=O)"
+                n_str = f"{cap_prefix}N{p_ring}"
             elif is_first and head_to_tail:
                 n_str = f"N{h2t_tag}{p_ring}"
             else:
@@ -961,6 +1039,9 @@ def build_rdkit_smiles_from_compiled(
             if is_first and not head_to_tail:
                 if n_terminus == "acetylated":
                     n_str = f"CC(=O)N{me_branch}"
+                elif n_terminus == "chloroacetylated":
+                    cap_prefix = f"C{thioether_n_tag}C(=O)" if thioether_n_tag else "ClCC(=O)"
+                    n_str = f"{cap_prefix}N{me_branch}"
                 else:
                     if pH <= 8.0:
                         n_str = "[NH2+](C)" if m.n_methyl else "[NH3+]"
@@ -976,7 +1057,7 @@ def build_rdkit_smiles_from_compiled(
                 pH=pH,
                 disulfide_tag=disulfide_tags.get(m.index),
                 lactam_tag=lactam_tags.get(m.index),
-                linker_tag=linker_arm_tags.get(m.index),
+                linker_tag=linker_arm_tags.get(m.index) or thioether_cys_tags.get(m.index),
                 is_sulfonium=(m.index in sulfonium_set),
             )
             core = f"{n_str}{ca_str}"

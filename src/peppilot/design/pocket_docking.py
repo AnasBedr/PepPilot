@@ -18,9 +18,18 @@ import random
 import re
 from typing import Any
 
-import numpy as np
-from rdkit import Chem
-from rdkit.Chem import AllChem
+
+def _require_rdkit():
+    try:
+        import numpy as np
+        from rdkit import Chem
+        from rdkit.Chem import AllChem
+
+        return np, Chem, AllChem
+    except ImportError as exc:
+        raise RuntimeError(
+            "3D macrocycle pocket docking requires optional scientific dependencies (`pip install 'peppilot[peptide]'`)."
+        ) from exc
 
 STD_AA20 = set("ACDEFGHIKLMNPQRSTVWY")
 STD_AA3 = {
@@ -99,6 +108,7 @@ def parse_macrocycle_tokens(notation_or_seq: str) -> list[dict[str, Any]]:
 
 
 def format_tokens_biln(tokens: list[dict[str, Any]]) -> str:
+    np, Chem, AllChem = _require_rdkit()
     parts = []
     for t in tokens:
         tok = ("me" if t["n_methyl"] else "") + ("d" if t["is_d"] else "") + t["base"]
@@ -111,6 +121,7 @@ def build_thioether_macrocycle_mol(notation_or_seq: str) -> tuple[Chem.Mol, str,
 
     Returns `(mol_with_explicit_Hs, normalized_biln, closure_cys_1based_pos)`.
     """
+    np, Chem, AllChem = _require_rdkit()
     tokens = parse_macrocycle_tokens(notation_or_seq)
     if len(tokens) < 4:
         raise ValueError(f"Peptide sequence too short ({len(tokens)} aa; need >= 4 aa)")
@@ -231,6 +242,7 @@ def write_maestro_mae(
     title: str = "candidate",
 ) -> Path:
     """Export an explicit-hydrogen 3D RDKit molecule with PDB residue info to Maestro `.mae` format."""
+    np, Chem, AllChem = _require_rdkit()
     out_path = Path(path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     mol_cp = Chem.Mol(mol)
@@ -315,6 +327,7 @@ def write_maestro_mae(
 # ---------------------------------------------------------------------------
 def protonate_physiological_pH(mol: Chem.Mol) -> Chem.Mol:
     """Apply standard pH 7.4 side-chain ionization (`Lys/Arg +1`, `Asp/Glu/C-term -1`) for salt-bridge detection."""
+    np, Chem, AllChem = _require_rdkit()
     m = Chem.Mol(mol)
     for (index,) in m.GetSubstructMatches(Chem.MolFromSmarts(PHYSIOLOGICAL_CHARGE_SMARTS["amine"])):
         atom = m.GetAtomWithIdx(index)
@@ -342,6 +355,7 @@ def protonate_physiological_pH(mol: Chem.Mol) -> Chem.Mol:
 
 def load_receptor_structure(receptor_path: str | Path) -> tuple[Chem.Mol, Any, np.ndarray, np.ndarray]:
     """Load a `.mae` or `.pdb` receptor structure into RDKit + ProLIF with heavy-atom VdW arrays."""
+    np, Chem, AllChem = _require_rdkit()
     import prolif
     from prolif.exceptions import FragmentedResidueError
     from prolif.io import MoleculeStandardizer
@@ -386,6 +400,7 @@ def load_receptor_structure(receptor_path: str | Path) -> tuple[Chem.Mol, Any, n
 
 def count_nonproline_cis_amides(mol: Chem.Mol) -> int:
     """Count non-proline cis-amide bonds (`|omega| < 90 deg`) on a 3D conformer."""
+    np, Chem, AllChem = _require_rdkit()
     m = Chem.RemoveHs(Chem.Mol(mol))
     conf = m.GetConformer()
     pat = Chem.MolFromSmarts("[CX4][CX3](=[OX1])[NX3;H1][CX4]")
@@ -401,6 +416,7 @@ def count_nonproline_cis_amides(mol: Chem.Mol) -> int:
 
 def check_intramolecular_geometry_ok(mol: Chem.Mol) -> bool:
     """Verify covalent bond ratios in `(0.62, 1.48)` and absence of severe intramolecular VdW overlap (`>= 0.56`)."""
+    np, Chem, AllChem = _require_rdkit()
     m = Chem.RemoveHs(Chem.Mol(mol))
     pt = Chem.GetPeriodicTable()
     xyz = m.GetConformer().GetPositions()
@@ -419,6 +435,7 @@ def check_intramolecular_geometry_ok(mol: Chem.Mol) -> bool:
 
 
 def receptor_clash_diagnostics(mol: Chem.Mol, rec_xyz: np.ndarray, rec_vdw: np.ndarray) -> dict[str, Any]:
+    np, Chem, AllChem = _require_rdkit()
     pt = Chem.GetPeriodicTable()
     conf = mol.GetConformer()
     lig_xyz, lig_vdw = [], []
@@ -451,6 +468,7 @@ def clear_receptor_clashes(
     *,
     max_steps: int = 28,
 ) -> Chem.Mol:
+    np, Chem, AllChem = _require_rdkit()
     m = Chem.Mol(mol)
     pt = Chem.GetPeriodicTable()
     conf = m.GetConformer()
@@ -492,6 +510,7 @@ def compute_prolif_interaction_recall(
     target_interactions: list[tuple[str, int, str, str]],
 ) -> tuple[float, list[tuple[str, int, str, str]], list[tuple[str, int, str, str]]]:
     """Compute physiological-pH ProLIF interaction recall (including salt bridges & 4.5 A hydrophobics)."""
+    np, Chem, AllChem = _require_rdkit()
     import prolif
 
     try:
@@ -528,6 +547,7 @@ def extract_pocket_geometry(
     *,
     top_k_cavities: int = 10,
 ) -> tuple[np.ndarray, dict[tuple[str, int], np.ndarray], list[str], list[np.ndarray]]:
+    np, Chem, AllChem = _require_rdkit()
     conf = rec_mol.GetConformer()
     wanted = {(ch, int(num)) for ch, num, _, _ in target_interactions}
     res_atoms: dict[tuple[str, int], list[list[float]]] = {}
@@ -595,6 +615,7 @@ def extract_pocket_geometry(
 
 
 def _random_rot(rng: random.Random) -> np.ndarray:
+    np, Chem, AllChem = _require_rdkit()
     u1, u2, u3 = rng.random(), rng.random(), rng.random()
     x = math.sqrt(1 - u1) * math.sin(2 * math.pi * u2)
     y = math.sqrt(1 - u1) * math.cos(2 * math.pi * u2)
@@ -611,6 +632,7 @@ def _random_rot(rng: random.Random) -> np.ndarray:
 
 
 def _transform_mol(mol: Chem.Mol, rot: np.ndarray, target_center: np.ndarray) -> Chem.Mol:
+    np, Chem, AllChem = _require_rdkit()
     m = Chem.Mol(mol)
     conf = m.GetConformer()
     pts = conf.GetPositions()
@@ -636,6 +658,7 @@ def sample_and_dock_macrocycle_in_pocket(
     n_poses: int = 128,
 ) -> tuple[Chem.Mol, dict[str, Any]]:
     """Embed 3D macrocycle conformers (`ETKDGv3` + `MMFF94s`) and optimize clash-free pocket orientation."""
+    np, Chem, AllChem = _require_rdkit()
     rng = random.Random(seed)
     m_work = Chem.Mol(mol_base)
     params = AllChem.ETKDGv3()
@@ -773,6 +796,7 @@ def build_and_dock_pocket_macrocycle(
     seed: int = 42,
 ) -> dict[str, Any]:
     """High-level native PepPilot tool: build 3D thioether/lariat/D-AA/N-Me macrocycle, dock into pocket & export `.mae`/`.sdf`."""
+    np, Chem, AllChem = _require_rdkit()
     rec_mol, plf_prot, rec_xyz, rec_vdw = load_receptor_structure(receptor_path)
     targets: list[tuple[str, int, str, str]] = []
     if target_interactions_json:

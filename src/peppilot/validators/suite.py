@@ -451,6 +451,11 @@ def md_stability_validator(spec: dict[str, Any]):
             try:
                 if not replica_files:
                     raise ValueError("missing_replica_summaries")
+                norm_rels = [Path(r).as_posix() for r in replica_files]
+                if len(set(norm_rels)) != len(norm_rels):
+                    raise ValueError("duplicate_md_replica_path_rejected")
+                seen_resolved_paths: set[Path] = set()
+                seen_replica_sha256: set[str] = set()
                 rep_passed = 0
                 rep_details: list[dict[str, Any]] = []
                 for rel in replica_files:
@@ -458,6 +463,15 @@ def md_stability_validator(spec: dict[str, Any]):
                     if len(matches) != 1:
                         raise ValueError(f"missing_md_summary_artifact:{rel}")
                     path = verify_reference(root, matches[0], identity)
+                    resolved_p = path.resolve()
+                    if resolved_p in seen_resolved_paths:
+                        raise ValueError(f"duplicate_md_replica_resolved_file:{rel}")
+                    seen_resolved_paths.add(resolved_p)
+                    rep_sha = matches[0].get("sha256") or ""
+                    if rep_sha and rep_sha in seen_replica_sha256:
+                        raise ValueError(f"duplicate_md_replica_identical_sha256:{rel}")
+                    if rep_sha:
+                        seen_replica_sha256.add(rep_sha)
                     series = _load_replica_series(path)
                     if len(series) < 2:
                         raise ValueError(f"insufficient_md_segments:{rel}")

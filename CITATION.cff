@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+title: "PepPilot: A Physics-Gated Representation, Verification, and Traceable Computation Toolkit for Macrocyclic and Crosslinked Bicyclic Peptides"
+message: "If you use PepPilot in your research, please cite this software repository."
+type: software
+authors:
+  - name: "PepPilot Contributors"
+repository-code: "https://github.com/YuyangSunshine/PepPilot"
+license: MIT
+version: "0.3.1"
+date-released: "2026-12-29"
+keywords:
+  - cyclic-peptides
+  - bicyclic-peptides
+  - macrocycles
+  - helm
+  - biln
+  - model-context-protocol
+  - computational-chemistry

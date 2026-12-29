@@ -112,7 +112,13 @@ class PepPilotMCPServer:
         self.journal = ScientificJournal(self.workspace_dir / "mcp_journal.jsonl", run_id="peppilot-mcp")
         self.lineage = LineageGraph(experiment_id="peppilot-mcp")
         self.epistemic = EpistemicEngine(journal=self.journal, lineage=self.lineage)
+        self.memory_path = self.workspace_dir / "causal_memory.json"
         self.memory = CausalFourLayerMemory(journal=self.journal, lineage=self.lineage, epistemic=self.epistemic)
+        if self.memory_path.is_file():
+            try:
+                self.memory.load(self.memory_path)
+            except Exception:
+                pass
         self.skill_runtime = SkillRuntime(registry=self.skills, journal=self.journal, lineage=self.lineage)
         self.registry_path = str(registry_path or os.environ.get("PEPPILOT_REGISTRY") or "")
         self.job_root = str(job_root or os.environ.get("PEPPILOT_JOB_ROOT") or "")
@@ -370,6 +376,8 @@ class PepPilotMCPServer:
                         },
                         "note": {"type": "string"},
                         "experience_id": {"type": "string"},
+                        "round_index": {"type": "integer"},
+                        "logged_propensity": {"type": "number"},
                         "treated": {"type": "boolean"},
                         "outcome": {"type": "number"},
                         "covariates": {"type": "array", "items": {"type": "number"}},
@@ -514,6 +522,7 @@ class PepPilotMCPServer:
 
         if name == "peppilot_query_public_db":
             db = args["database"].lower()
+            inc_demo = bool(args.get("include_bundled_examples", False))
             if db == "cycpeptmpdb":
                 return query_cycpeptmpdb(
                     min_length=int(args.get("min_length", 4)),
@@ -524,15 +533,22 @@ class PepPilotMCPServer:
                     require_d_aa=bool(args.get("require_d_aa", False)),
                     motif_query=str(args.get("query", "")),
                     limit=int(args.get("limit", 10)),
+                    include_bundled_examples=inc_demo,
                 )
             if db == "dbaasp":
                 return query_dbaasp(
                     motif_query=str(args.get("query", "")),
                     max_length=int(args.get("max_length", 40)),
+                    require_cyclic_or_disulfide=bool(args.get("require_cyclic", False)),
                     limit=int(args.get("limit", 10)),
+                    include_bundled_examples=inc_demo,
                 )
             if db == "chembl":
-                return query_chembl_peptides(str(args.get("query", "cyclosporin")), limit=int(args.get("limit", 8)))
+                return query_chembl_peptides(
+                    str(args.get("query", "cyclosporin")),
+                    limit=int(args.get("limit", 8)),
+                    include_bioactivities=bool(args.get("include_bioactivities", True)),
+                )
             raise ValueError(f"Unsupported public database: {db}")
 
         if name == "peppilot_assess_target_pdb":
@@ -651,7 +667,7 @@ class PepPilotMCPServer:
 
         if name == "peppilot_epistemic_claim":
             act = args["action"]
-            if act == "register":
+            if act in {"register", "register_claim"}:
                 cid = args["claim_id"]
                 stmt = args.get("statement", cid)
                 contract = ClaimContract(
@@ -670,17 +686,42 @@ class PepPilotMCPServer:
 
                 rid = str(args.get("round_id", "r1"))
                 val = float(args.get("effect_value", 0.0))
-                ev_id = f"ev_{rid}_{len(self.epistemic.evidence_order) + 1}"
-                sha = _hl.sha256(f"{ev_id}:{val}".encode()).hexdigest()
+                metric_name = str(args.get("metric", "effect"))
+                cand_id = str(args.get("candidate_id") or f"cand_{rid}")
+                rep_id = str(args.get("replicate_id") or "rep_1")
+                c_flag = args.get("censor_flag")
+                explicit_sha = str(args.get("source_receipt_sha256") or "").strip()
+                identity_key = json.dumps(
+                    {
+                        "claim_id": args.get("claim_id"),
+                        "round_id": rid,
+                        "candidate_id": cand_id,
+                        "replicate_id": rep_id,
+                        "metric": metric_name,
+                        "value": val,
+                        "censor_flag": c_flag,
+                        "source_sha": explicit_sha,
+                    },
+                    sort_keys=True,
+                )
+                sha = explicit_sha or _hl.sha256(identity_key.encode("utf-8")).hexdigest()
+                ev_id = str(args.get("evidence_id") or f"ev_{sha[:16]}")
+                if ev_id in self.epistemic.evidence_packets:
+                    # Idempotent network retry replay: return existing state without re-multiplying e-values!
+                    return {
+                        "status": "idempotent_replay_ignored",
+                        "evidence_id": ev_id,
+                        "claims": {k: v.to_dict() for k, v in self.epistemic.claims.items()},
+                    }
                 pkt = EvidencePacket(
                     evidence_id=ev_id,
                     source_receipt_sha256=sha,
                     observations=[
                         EvidenceObservation(
-                            candidate_id=f"cand_{rid}",
-                            metric=str(args.get("metric", "effect")),
+                            candidate_id=cand_id,
+                            metric=metric_name,
                             value=val,
-                            censor_flag=args.get("censor_flag"),
+                            censor_flag=c_flag,
                         )
                     ],
                     assumptions={rid},
@@ -689,32 +730,57 @@ class PepPilotMCPServer:
                 return {k: v.to_dict() for k, v in res.items()}
             if act == "rollback":
                 rid = str(args.get("round_id", "r1"))
-                return self.epistemic.invalidate_assumption(rid, reason="contaminated_or_invalidated_round")
-            return self.epistemic.summary()
+                out_rb = self.epistemic.invalidate_assumption(rid, reason="contaminated_or_invalidated_round")
+                self.memory.rollback_contaminated_assumption(rid, reason="contaminated_or_invalidated_round")
+                self.memory.save(self.memory_path)
+                return out_rb
+            if act == "summary":
+                return self.epistemic.summary()
+            raise ValueError(f"Unsupported epistemic action: {act}")
 
         if name == "peppilot_causal_memory":
             act = args["action"]
             if act == "record_note":
                 self.memory.record_working_note(str(args.get("note", "")))
+                self.memory.save(self.memory_path)
                 return {"status": "recorded", "working": self.memory.working.to_dict()}
             if act == "flush_working":
-                return self.memory.flush_working_to_episodic()
+                res_fl = self.memory.flush_working_to_episodic()
+                self.memory.save(self.memory_path)
+                return res_fl
             if act == "record_episode":
+                import re as _re_num
+
                 exp_id = str(args.get("experience_id", "exp_default"))
                 rid = str(args.get("round_id", "r1"))
+                if "round_index" in args and args["round_index"] is not None:
+                    r_idx = int(args["round_index"])
+                else:
+                    m_r = _re_num.search(r"(\d+)", rid)
+                    r_idx = int(m_r.group(1)) if m_r else 1
+                raw_prop = args.get("logged_propensity")
+                prop_val = None if raw_prop is None else float(raw_prop)
+                tup_id = str(args.get("tuple_id") or f"tup_{rid}_{len(self.memory.causal_engine.tuples) + 1}")
                 tup = CausalObservationTuple(
-                    tuple_id=f"tup_{len(self.memory.causal_engine.tuples) + 1}",
+                    tuple_id=tup_id,
                     experience_id=exp_id,
-                    round_index=1,
+                    round_index=r_idx,
                     covariates=[float(x) for x in (args.get("covariates") or [1.0])],
                     treatment=1 if args.get("treated", True) else 0,
-                    logged_propensity=0.5,
+                    logged_propensity=prop_val,
                     outcome=float(args.get("outcome", 0.0)),
                     context=dict(args.get("context") or {}),
                     assumptions={rid},
                 )
                 self.memory.record_causal_episode(tup)
-                return {"status": "recorded_causal_tuple", "tuple_id": tup.tuple_id}
+                self.memory.save(self.memory_path)
+                return {
+                    "status": "recorded_causal_tuple",
+                    "tuple_id": tup.tuple_id,
+                    "round_index": r_idx,
+                    "logged_propensity": prop_val,
+                    "propensity_note": "unrecorded_observational_propensity_estimated_via_ridge" if prop_val is None else "explicit_logged_propensity",
+                }
             if act == "evaluate_experience":
                 est = self.memory.causal_engine.evaluate_experience(str(args["experience_id"]))
                 return est.to_dict()
@@ -821,7 +887,7 @@ class PepPilotMCPServer:
                 "result": {
                     "protocolVersion": negotiated,
                     "capabilities": {"tools": {"listChanged": False}, "resources": {"listChanged": False}},
-                    "serverInfo": {"name": "peppilot-mcp", "version": "0.3.0"},
+                    "serverInfo": {"name": "peppilot-mcp", "version": "0.3.1"},
                 },
             }
         if method == "tools/list":

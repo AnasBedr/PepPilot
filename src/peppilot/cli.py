@@ -60,13 +60,13 @@ def _doctor_report(repo_root: Path) -> dict[str, Any]:
         if not found and (env_bin / b).is_file():
             found = str(env_bin / b)
         if not found and b == "boltzgen":
-            alt = Path("/env_1/guoyiyuan/conda-envs/monocyclic-boltzgen/bin/boltzgen")
-            if alt.is_file():
-                found = str(alt)
+            env_bg = shutil.which(str(__import__("os").environ.get("PEPPILOT_BOLTZGEN_BIN", "")))
+            if env_bg:
+                found = env_bg
         if not found and b == "p2rank":
-            alt_p2 = Path("/env_1/guoyiyuan/tools/p2rank/prank")
-            if alt_p2.is_file():
-                found = str(alt_p2)
+            env_p2 = shutil.which(str(__import__("os").environ.get("PEPPILOT_P2RANK_BIN", "")))
+            if env_p2:
+                found = env_p2
         binaries[b] = found
 
     tools = domain_catalog(repo_root)
@@ -81,12 +81,13 @@ def _doctor_report(repo_root: Path) -> dict[str, Any]:
     exec_skills = [s for s in all_skills if s.get("entrypoint")]
     dbs = list_public_databases()
     return {
-        "peppilot_version": "0.3.0",
+        "peppilot_version": "0.3.1",
         "agent_runtimes": ["openai-codex-cli (MCP 2025-11-25)", "peppilot-native-python-agent (any OpenAI-compatible LLM)"],
         "python_executable": sys.executable,
         "python_version": sys.version.split()[0],
         "repo_root": str(repo_root),
-        "agents_md_present": (repo_root / "AGENTS.md").is_file(),
+        "install_mode": "source_checkout" if (repo_root / "skills" / "native").is_dir() else "wheel_package",
+        "agents_md_present": (repo_root / "AGENTS.md").is_file() or (Path(__file__).resolve().parent / "assets" / "AGENTS.md").is_file(),
         "registered_domain_tools": len(tools),
         "mounted_skills_total": len(all_skills),
         "executable_heavy_cli_skills": len(exec_skills),
@@ -135,6 +136,7 @@ def main(argv: list[str] | None = None) -> int:
     p_ag.add_argument("--env-file", default=None, help="Optional .env file path")
     p_ag.add_argument("--work-dir", default=".peppilot_runs/default")
     p_ag.add_argument("--max-steps", type=int, default=10)
+    p_ag.add_argument("--allow-cloud-fallback", action="store_true", help="Explicitly permit failing over to secondary cloud API keys on error")
 
     p_syn = sub.add_parser("synthesis", help="Recommend SPPS coupling/cleavage/cyclization routes + literature precedents")
     p_syn.add_argument("notation", help="BILN / HELM / sequence")
@@ -220,6 +222,7 @@ def main(argv: list[str] | None = None) -> int:
             base_url=args.base_url,
             api_key_env=args.api_key_env,
             env_file=args.env_file,
+            allow_fallback=bool(args.allow_cloud_fallback),
         )
         agent = PepPilotAgent(llm_client=client, work_dir=args.work_dir, repo_root=default_root, max_steps=args.max_steps)
         res = agent.run(args.query)

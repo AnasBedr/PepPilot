@@ -9,3 +9,6 @@
    Runs the 4-arm Apples-to-Apples live LLM evaluation on [`AnewLabs/AnewDesignBench`](https://huggingface.co/datasets/AnewLabs/AnewDesignBench) thioether macrocyclic peptide tasks (`cp-core-o60885-p3--thioether` & `cp-core-p01584-p1--thioether`) using the unmodified official `tests/runtime/scorer.py::measure` blind verifier.
 3. **[`results/anewdesignbench_peptide_ablation.json`](results/anewdesignbench_peptide_ablation.json)**:
    Sanitized 4-model (`DeepSeek-V4-Pro`, `GLM-5.4`, `Kimi-K3.1-Pro`, `DeepSeek-V4.1-Flash`) × 4-arm evaluation scorecard.
+
+4. **[`recompute_ablation_table.py`](recompute_ablation_table.py)**: Zero-dependency, read-only verifier that audits and recomputes all multi-model table statistics directly from the published JSON.
+5. **[`aggregate_anewdesignbench_results.py`](aggregate_anewdesignbench_results.py)**: Combines single-model JSON outputs into a sanitized multi-model scorecard.

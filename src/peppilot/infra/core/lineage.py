@@ -33,7 +33,7 @@ class LineageGraph:
         payload: Any = None,
         sha256: str | None = None,
         parents: list[str] | None = None,
-        metadata: dict[str, Any] | None = None,
+        metadata: dict[str, Any] = None,
     ) -> LineageNode:
         if node_id in self.nodes:
             raise ValueError(f"Duplicate lineage node: {node_id}")
@@ -141,5 +141,41 @@ class LineageGraph:
     def save(self, path: str | Path) -> Path:
         target = Path(path)
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(json.dumps(self.to_dict(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        tmp = target.with_suffix(target.suffix + ".tmp")
+        tmp.write_text(json.dumps(self.to_dict(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        tmp.replace(target)
         return target
+
+    @classmethod
+    def from_dict(cls, raw: dict[str, Any]) -> "LineageGraph":
+        exp_id = str(raw.get("experiment_id") or "peppilot-lineage")
+        g = cls(experiment_id=exp_id)
+        nodes_raw = list(raw.get("nodes") or [])
+        for item in nodes_raw:
+            nid = str(item["node_id"])
+            if nid in g.nodes:
+                raise ValueError(f"Duplicate node_id in serialized lineage: {nid}")
+            g.nodes[nid] = LineageNode(
+                node_id=nid,
+                kind=str(item["kind"]),
+                sha256=str(item["sha256"]),
+                parents=[str(p) for p in (item.get("parents") or [])],
+                metadata=dict(item.get("metadata") or {}),
+            )
+        expected_sha = raw.get("graph_sha256")
+        integrity = g.verify_integrity()
+        if not integrity["verified"]:
+            raise ValueError(
+                f"Corrupted lineage DAG (acyclic={integrity['acyclic']}, missing={integrity['missing_parent_refs']})"
+            )
+        if expected_sha and integrity["graph_sha256"] != expected_sha:
+            raise ValueError("Lineage graph_sha256 mismatch (tampered lineage file)")
+        return g
+
+    @classmethod
+    def load(cls, path: str | Path) -> "LineageGraph":
+        p = Path(path)
+        raw = json.loads(p.read_text(encoding="utf-8"))
+        if not isinstance(raw, dict):
+            raise ValueError("Invalid lineage JSON root")
+        return cls.from_dict(raw)

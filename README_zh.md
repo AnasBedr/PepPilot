@@ -4,39 +4,64 @@
 
 # PepPilot（多肽领航员）
 
-**面向多肽、大环肽与交联双环肽发现的开源证据驱动科学智能体操作系统（双开源底座 × 全模型自由切换 × 11 大开源生态融合）**
+**面向环肽与交联双环肽的化学表示、物理门控结构核验与可追溯计算工具包（支持 CLI · Python SDK · MCP）**
 
+[![CI](https://github.com/YuyangSunshine/PepPilot/actions/workflows/peppilot-ci.yml/badge.svg)](https://github.com/YuyangSunshine/PepPilot/actions/workflows/peppilot-ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)](#快速上手)
+[![Version](https://img.shields.io/badge/版本-v0.3.1_Research_Preview-teal.svg)](CITATION.cff)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)](#30-秒快速上手与-fail-closed-拦截演示)
 [![MCP 2025-11-25](https://img.shields.io/badge/MCP-2025--11--25_25_Tools-00A67E.svg)](#完整底层工具矩阵14-大原子级计算引擎--25-个-mcp-工具)
-[![Agent Base](https://img.shields.io/badge/Agent底座-开源_Codex_CLI_%7C_原生_Python_Agent-FF6B35.svg)](#双引擎开源-agent-底座与-100-底层-llm-自由切换)
-[![LLM Agnostic](https://img.shields.io/badge/底层模型-DeepSeek_%7C_Qwen本地vLLM_%7C_Claude_%7C_GPT-purple.svg)](#如何自由切换底层-llm零厂商锁定)
 [![Skills](https://img.shields.io/badge/多肽技能库-25_个统一标准模块_(10_原生引擎_+_5_协议适配)-9B59B6.svg)](#统一标准三级分层技能库诚实分级与源码溯源)
 
-[**English (`README.md`)**](README.md) · [**协同共建与悬赏课题 (`CONTRIBUTING.md`)**](CONTRIBUTING.md) · [**智能体宪章 (`AGENTS.md`)**](AGENTS.md) · [**30 秒零门槛示例**](examples/quickstart_pipeline.py) · [**原子级计算契约**](docs/peptide/README.md) · [**可复现容器规范**](containers/peppilot/Dockerfile)
+[**English (`README.md`)**](README.md) · [**30 秒离线示例**](examples/quickstart_pipeline.py) · [**评分卡只读复算器**](examples/recompute_ablation_table.py) · [**协同共建与悬赏课题 (`CONTRIBUTING.md`)**](CONTRIBUTING.md) · [**引用规范 (`CITATION.cff`)**](CITATION.cff)
 
 </div>
 
 ---
 
-## 🌟 为什么选择 PepPilot？
+## ⚡ 30 秒快速上手与 Fail-Closed 拦截演示
 
-多数生信/多肽大模型智能体只是“用 Prompt 串联脚本”，把 **`exit_code == 0` 等同于科学结论成立**——裸写环肽 SMILES 极易翻转 $L/D$ 手性中心、突变扫描会误伤双环肽交联锚点、把噬菌体展示丰度或对接打分混同于平衡解离常数 $K_d$、且在遇到湿实验 `<`/`>` 检测限删失（Censoring）或固相合成（SPPS）困难序列时束手无策。
+PepPilot 将 **程序执行（`execution_status`）**、**产物哈希身份（`artifact_validation_status`）** 与 **独立物理化学核验（`scientific_validation_status`）** 严格分作三层验收——手性翻转、误突交联锚点或重复伪造 MD 复本均会直接拒绝交付（`deliverable: false`）。
 
-**PepPilot** (`peppilot`) 是一套**零商业绑定、集齐开源社区 11 大顶尖多肽/蛋白工具生态、并以物理化学独立校验和因果记忆兜底的多肽发现操作系统**：
+```bash
+# 同时支持标准纯 Wheel 安装（`pip install .`）与源码可编辑安装（`pip install -e .`），无需云端密钥
+git clone https://github.com/YuyangSunshine/PepPilot.git
+cd PepPilot
+pip install ".[peptide,dev]"
 
-1. **双开源 Agent 运行时（100% 自由切换任意底层 LLM）**：
-   - 既可作为 **开源 OpenAI Codex CLI**（Apache-2.0 本地终端 Agent 框架，绝非闭源商业黑盒）与 **Claude Code** 的原生 **MCP `2025-11-25` 内核**；
-   - 也内置**纯 Python 独立智能体 `PepPilotAgent`（`peppilot agent "..."`）**，支持一行命令直连 **DeepSeek-V3/V4/R1（官方或火山引擎 Ark）、纯内网 vLLM/SGLang/Ollama 部署的 Qwen3/Llama-3.3、Claude 或 GPT**。
-2. **因果四层记忆与防篡改证据闭环内核**（`PepPilot` 自研原生内核，100% 纯 Python 标准库）：
-   - 防篡改 SHA-256 哈希链账本 `ScientificJournal` + 有向无环谱系回溯 `LineageGraph`；
-   - **四层因果科学记忆**（`Working → Episodic → Semantic → Procedural`，带双重稳健 Catoni-AIPW 因果经验晋升门禁）；
-   - **Anytime-Valid Tobit 序贯 $e$-值假设检验** + 污染实验轮次 **ATMS 自动依赖回滚** + 支持 `<`/`>` 删失观测的**异方差 Tobit-EI 高斯过程**。
-3. **全生命周期多肽/大环/双环化学引擎 + 11 大开源多肽生态深度整合**：
-   - **正向 BILN ↔ HELM v2 确定性编译**（整合勃林格殷格翰 **`pyPept` 322 种官方单体库** + **TBMB/TATA/DBMB 三臂交联双环肽**）与 **逆向环肽 SMILES → 氨基酸单体/成环图拆解**（整合 DFW Lab **`cyclicpeptide`**）；
-   - **靶点条件从头生成协议**：打通 MIT **`BoltzGen`**、**`BindCraft`**、**`Rosetta GenKIC`** 与 Adaptyv Bio **`RFdiffusion / LigandMPNN / Chai-1 / Protein-QC`**；
-   - **多步组合药化优化与固相合成方案规划**：结合 **Tobit-EI GP**、**MCTS 蒙特卡洛树搜索**（MacromNex **`highplay_mcp`** 架构，支持 2–4 步组合 N-甲基化 + D-氨基酸 + NNAA 搜索）、阿斯利康 **`PepINVENT` CHUCKLES 掩码单体填补**，以及 MIT **`ndharms/peptide-agent`（980 条真实文献合成/自组装数据库）+ Fmoc-SPPS 缩合/切割/大环化路线诊断**；
-   - **14 大底层物理化学计算引擎**（`RDKit`、`Boltz-2`、`GFN2-xTB`、`P2Rank`、`DiffDock`、`AMBER ff14SB/TLEaP + OpenMM`、`Vina`、`CPMP`）+ **四阶段确定性物理化学 Validator**。
+# 1. 通过案例：编译 TBMB 三臂交联双环肽 & 内部第 7 位 Cys 硫醚套索大环肽（BILN <-> HELM v2 无损往返）
+peppilot compile "ac-G-M-A-R-M-K-V-M-nh2@TBMB(2,5,8)" --pH 7.4 --developability
+peppilot compile "clac-W-dF-E-Q-Y-D-C-T-W-D-S@thioether(1,7)" --pH 7.4 --developability
+
+# 2. 被正确拒绝的负例：将 TBMB 交联臂错误挂在非 Met/Cys 残基（第 2 位 Ala）上，当场 Fail-Closed 拦截并给出明确原因
+python -c "
+import peppilot
+try:
+    peppilot.parse_notation('ac-G-A-R-M-K-V-M-nh2@TBMB(2,4,7)')
+except ValueError as err:
+    print('FAIL-CLOSED 拒绝原因:', err)
+"
+
+# 3. 运行 30 秒端到端离线流水线 & 一键复算已公开的基准测试评分表
+python examples/quickstart_pipeline.py
+python examples/recompute_ablation_table.py
+```
+
+---
+
+## 🌟 核心定位与设计原则
+
+与侧重多肽序列转换的 [`pyPept`](https://github.com/Boehringer-Ingelheim/pyPept) 及演示 MCP 多目标迭代的 [`Pepti-Agent`](https://github.com/houxuc-rgb/AgentPeptide) 相比，**PepPilot**（研究预览版 `v0.3.1`）首先定位为**可独立复核的复杂环肽与交联双环肽计算工具包**——确保分子跨工具处理后外部用户仍能精确核对分子拓扑身份、拒绝原因与证据谱系，并在此基础上提供可自由切换 LLM 的闭环研究底座：
+
+1. **可无损往返的复杂大环/套索/双环多肽表示层（`src/peppilot/chemistry/notation.py`）**：
+   - 支持 **首尾酰胺大环**、**二硫键环**、**侧链内酰胺环**、**$N$-氯乙酰-半胱氨酸硫醚环（`clac-...@thioether(1,k)`，含全环及内部 Cys 套索环 Lariat）** 与 **`TBMB / TATA / DBMB` 三臂交联双环肽** 的 **`BILN ↔ HELM v2` 双向确定性编译** 及 RDKit 原子图/生理 pH 电荷核验。
+   - **明确标记 322 条单体支持范围**：内置 `322` 条 `pyPept` 单体表（`assets/pypept_monomers.csv`）支持目录检索与 `PepINVENT` CHUCKLES 掩码生成；原生 `BILN/HELM` 解析与 RDKit 全原子拓扑/微态电荷建图完整覆盖 `20` 种天然 L/D 氨基酸、全部主链 $N$-甲基化变体（`meX` / `medX`）、`8` 种高频药化非天然单体（`Aib, Nle, Orn, Dab, Hyp, Cha, Nal, hSer`）及 `4` 类共价成环/交联化学。
+2. **三层解耦物理验收与跨进程可对账谱系（`src/peppilot/jobs/` & `src/peppilot/infra/`）**：
+   - `exit_code == 0` 绝不等同于科学有效：受控作业独立验证 `graph/1.0`、`conformer_geometry/1.0`、`complex_interface/1.0` 与 `md_stability/1.0`（强制去重 MD 复本路径与文件 SHA-256，防止重复文件刷高通过数）。
+   - SHA-256 防篡改事件日志 `ScientificJournal` + 支持跨进程重启回溯的 `LineageGraph`（`lineage.json`）+ 幂等防重放的序贯 $e$-值认识论账本与 **ATMS 污染轮次依赖回滚**。
+3. **默认本地隐私隔离的双开源智能体底座（`src/peppilot/agent/` & `src/peppilot/mcp/`）**：
+   - 支持挂载至 **OpenAI Codex CLI / Claude Code**（25 个标准 MCP `2025-11-25` 工具）或直接运行纯 Python `PepPilotAgent`。
+   - **默认零静默跨云外传**：配置本地模型（如 `http://127.0.0.1:8000/v1`）时，超时或限流**绝不静默转发至云端备用 API**（除非显式开启 `--allow-cloud-fallback`）；未安装 `rdkit` 等三维可选依赖的最小环境（`pip install .`）亦可正常启动 `peppilot doctor`、`peppilot dbs` 与 MCP 服务。
 
 ---
 
@@ -78,7 +103,7 @@ PepPilot 采用**唯一一套干净透明的 `skills/` 目录标准**（彻底�
 | **`pocket-macrocycle-docking`** | [`src/peppilot/design/pocket_docking.py`](src/peppilot/design/pocket_docking.py) *(35.6 KB，PepPilot 自研)* | 三维硫醚大环与内部 Cys 套索环构建（支持 `L/D`、`N-Me`、pH 7.4 电离）+ 128 空腔网格避碰旋转与 `ProLIF` 相互作用精修 |
 | **`biln-helm-compiler`** | [`src/peppilot/chemistry/notation.py`](src/peppilot/chemistry/notation.py) *(44.5 KB，融合勃林格殷格翰 [`pyPept`](https://github.com/Boehringer-Ingelheim/pyPept) 322 单体)* | `BILN ↔ HELM v2` 双向确定性编译，支持 L/D、N-甲基化、NNAA、大环与 `TBMB/TATA/DBMB` 双环肽 → RDKit 权威拓扑与 bRo5 |
 | **`four-stage-physics-validator`** | [`src/peppilot/validators/suite.py`](src/peppilot/validators/suite.py) *(27.4 KB，PepPilot 自研)* | `RDKit` 确定性手性保持、共价键长、反式酰胺平面（$\omega$）、重原子碰撞、界面接触与 MD 稳定性四阶段门控 |
-| **`pareto-lead-optimization`** | [`src/peppilot/design/generators.py`](src/peppilot/design/generators.py) & [`gaussian_process.py`](src/peppilot/infra/world_model/gaussian_process.py) *(61 KB)* | 双环交联锚点锁死保护的单体改构枚举 + 支持 `<`/`>` 删失实验数据的异方差 **Tobit-EI 高斯过程**多目标推荐 |
+| **`pareto-lead-optimization`** | [`src/peppilot/design/generators.py`](src/peppilot/design/generators.py) & [`gaussian_process.py`](src/peppilot/infra/world_model/gaussian_process.py) *(61 KB)* | 双环交联锚点锁死保护的单体改构枚举 + 支持 `<`/`>` 删失标记的启发式异方差 GP 多目标排序 *(采用伪目标偏移与额外方差膨胀近似)* |
 | **`esm2-local-scorer`** | [`skills/native/esm2-local-scorer/scripts/score_esm2.py`](skills/native/esm2-local-scorer/scripts/score_esm2.py) *(8.2 KB，Meta `ESM-2`)* | 本地 GPU/CPU `ESM-2` 伪对数似然（$\Delta\text{LL}$）零样本突变演化适应度打分 |
 | **`peptide-biophysics-gate`** | [`skills/native/peptide-biophysics-gate/scripts/screen_peptides.py`](skills/native/peptide-biophysics-gate/scripts/screen_peptides.py) *(6.4 KB)* | 零外部依赖 CPU 净电荷、Eisenberg 两亲螺旋疏水矩、胰蛋白酶/糜蛋白酶切位点与溶血风险快筛 |
 | **`cyclicpeptide-graph-analyzer`** | [`src/peppilot/ecosystem.py`](src/peppilot/ecosystem.py) *(融合 DFW Lab [`cyclicpeptide`](https://github.com/dfwlab/cyclicpeptide))* | 逆向环肽/分支肽 SMILES → 氨基酸单体边界、N-甲基化位点、CIP 手性中心与大环环尺寸图拆解 |
@@ -130,8 +155,8 @@ PepPilot 采用**唯一一套干净透明的 `skills/` 目录标准**（彻底�
 
 ## 🗄️ 12 大公开多肽数据库与社区权威评测集对接
 
-### 1. 12 大公开多肽数据库语义与防混用护栏（`peppilot dbs`）
-内置 **`CycPeptMPDB`（8,466 条实测大环肽透膜库）**、**`DBAASP v3`（22,000+ 抗菌/溶血活性库）**、**`GRAMPA`**、**`ChEMBL_Peptide`（在线 REST）**、**`PepBDB`**、**`Propedia v2.3`**、**`BioLiP2`**、**`CyclicPepedia`**、**`BDB`（噬菌体展示富集库，强制标注 `E4` 严禁混充 `E5` $K_d$）**、**`THPdb2`**、**`BIOPEP-UWM`** 与 **`RCSB/UniProt`**。
+### 1. 12 大公开多肽数据库防混用契约与检索挂载说明（`peppilot dbs`）
+`peppilot_list_public_dbs` 维护 **12 大公开多肽专库**的单位与实验层级防混用契约（例如强制将 `BDB` 噬菌体展示标注为 `E4` 富集读数，严禁混充 `E5` 平衡 $K_d$）；其中 **`peppilot_query_public_db` 当前支持 3 个库的统一检索**：**`CycPeptMPDB`**（需配置 `PEPPILOT_CYCPEPTMPDB_CSV`）、**`DBAASP`**（需配置 `PEPPILOT_DBAASP_DIR`）与 **`ChEMBL_Peptide`**（在线 REST 实时检索分子条目及带 `<`/`>`/`=` 关系的 $K_d/K_i/IC_{50}$ 测定记录）。本地未挂载的数据集默认严格返回 `status="unmounted"` 与 `0` 命中，绝不将示例数据混充本次查询命中。
 
 ### 2. 无损对接社区公认多肽评测基准（Zero Synthetic Toy Benchmarks）
 PepPilot 不制造脱离实际的玩具榜单，其无损测量契约与防家族泄漏切分器（`src/peppilot/jobs/data.py` `measurement` & `check_split`）直接兼容社区主流公开基准：
@@ -139,25 +164,24 @@ PepPilot 不制造脱离实际的玩具榜单，其无损测量契约与防家�
 - **靶点-多肽复合物结构恢复与从头 Binder 评测**：[`PepBDB`](http://huanglab.phys.hust.edu.cn/pepbdb/)、[`Propedia v2.3`](http://bioinfo.dcc.ufmg.br/propedia2/)、`BoltzGen` 环肽复合物基准与 [`AnewDesignBench`](https://huggingface.co/datasets/AnewLabs/AnewDesignBench) 环肽任务；
 - **抗菌活性 × 溶血毒性 × 溶解度多目标优化评测**：[`GRAMPA`](https://github.com/zswitten/Antimicrobial-Peptides)、[`DBAASP v3`](https://dbaasp.org/) 与 CMU `Pepti-Agent` 多目标任务。
 
-### 3. 官方 `AnewDesignBench` 硫醚大环肽任务：4 模型 × 4 实验臂零泄漏全公平消融实测（含官方榜单客观复盘）
+### 3. 两项公开 `AnewDesignBench` 硫醚大环肽任务的探索性离线静态评分消融
 
-依托 PepPilot **100% 自由切换底层大模型**的架构优势，我们在 [`AnewLabs/AnewDesignBench`](https://huggingface.co/datasets/AnewLabs/AnewDesignBench) 公开的全部 **2 个硫醚（`C–S–C`）交联大环肽任务**上，对 **4 款主流国产满血旗舰与轻量模型（`DeepSeek-V4-Pro`、`GLM-5.4`、`Kimi-K3.1-Pro`、`DeepSeek-V4.1-Flash`）** 开展了**严格零泄漏、同三维摆姿态器（Apples-to-Apples）的 4 臂受控消融评测**，全部候选统一由 **AnewLabs 官方未修改的 `tests/runtime/scorer.py::measure` 盲评器**裁决（`RDKit` + `ProLIF 2.2.3`，**离线静态接触满分 `40.0` 分**；复现脚本：[`examples/evaluate_anewdesignbench_peptides.py`](examples/evaluate_anewdesignbench_peptides.py)，4 模型 × 4 实验臂完整评分卡：[`examples/results/anewdesignbench_peptide_ablation.json`](examples/results/anewdesignbench_peptide_ablation.json)）：
+为检验物理反馈闭环在不同底层模型上的行为，我们在 [`AnewLabs/AnewDesignBench`](https://huggingface.co/datasets/AnewLabs/AnewDesignBench) 公开释放的 **2 道硫醚（`C–S–C`）大环肽题目**（`cp-core-o60885-p3--thioether` [BRD4] 与 `cp-core-p01584-p1--thioether` [IL-1$\beta$]）上对比了 **4 款大模型底座**，统一由 **AnewLabs 未修改的官方 `tests/runtime/scorer.py::measure` 离线静态评分器**裁决（满分 `40.0` 分；单模型运行器：[`examples/evaluate_anewdesignbench_peptides.py`](examples/evaluate_anewdesignbench_peptides.py)，多模型汇总器：[`examples/aggregate_anewdesignbench_results.py`](examples/aggregate_anewdesignbench_results.py)，零依赖只读复算脚本：[`examples/recompute_ablation_table.py`](examples/recompute_ablation_table.py)，公开评分卡：[`examples/results/anewdesignbench_peptide_ablation.json`](examples/results/anewdesignbench_peptide_ablation.json)）：
 
-- **绝对公平与零数据泄漏保证（Zero-Leakage Apples-to-Apples Protocol）**：
-  - **零参考结构泄漏 & 零测试集挑优泄漏**：全程设立运行时物理隔离墙（访问 `tests/` 或 `solution/` 直接抛 `PermissionError`）；多采样组 `Arm 3 (Best-of-4)` 与 `Arm 4 (PepPilot Agent)` **严格仅凭本地 `environment/data/` 物理反馈选出唯一最终 `candidate.mae`**，最后统一送交官方 `scorer.py::measure` 盲评 **1 次**。
-  - **同三维摆姿态器严格剥离对照（`Arm 2` vs `Arm 3` vs `Arm 4`）**：`Arm 2`（单轮 LLM）、`Arm 3`（4 次独立无反馈盲采 `Best-of-4`）与 `Arm 4`（原装 25 工具 `PepPilot Closed-Loop Agent`，`max_steps=8`）**共享分毫不差的同一个生理 pH 7.4 三维大环构象采样与口袋避碰摆姿态器**（`src/peppilot/design/pocket_docking.py`，原生支持 L/D 手性、N-甲基化与内部 Cys 套索硫醚环），100% 纯粹剥离出 `PepPilot` 多轮因果物理反馈与拓扑工程推理的净增益！
+- **实验设计与跨模块可复核性**：
+  - `Arm 1` 为无姿态优化质心直放；`Arm 2`（单轮同工具）、`Arm 3`（`Best-of-4` 无反馈采样）与 `Arm 4`（`PepPilot` 闭环智能体，`max_steps=8`）均调用同一个生理 pH 三维大环与口袋摆姿态模块（`src/peppilot/design/pocket_docking.py`），并严格按本地 `environment/data/` 估分选出首个最高分候选提交官方静态评分器。公开评分卡中 `Arm 3` 与 `Arm 4` 的**全部 16 条入选 `clac-...@thioether(1,k)` 序列均已纳入回归测试（`tests/test_review_01_to_07_regressions.py`），100% 可由 `peppilot_compile_notation` 与 `HELM v2` 无损往返读回**。
 
-| 可自由切换的底层 LLM 底座 | `Arm 1`: 裸模型质心直放<br/>*(无 3D 旋转避碰)* | `Arm 2`: 单轮 LLM +<br/>**相同 3D 摆姿态器** | `Arm 3`: Best-of-4 +<br/>**相同 3D 摆姿态器** | **`Arm 4`: `PepPilot` 闭环智能体（均分 / 40）**<br/>*(BRD4 · IL-1$\beta$ · 平均接触恢复率)* |
+| 可自由切换的底层 LLM 底座 | `Arm 1`: 质心直放<br/>*(无姿态优化)* | `Arm 2`: 单轮 +<br/>**相同 3D 摆姿态器** | `Arm 3`: Best-of-4 +<br/>**相同 3D 摆姿态器** *(4 次构建/题)* | **`Arm 4`: `PepPilot` 闭环（均分 / 40）**<br/>*(BRD4 [构建数] · IL-1$\beta$ [构建数] · 接触恢复率)* |
 | :--- | :---: | :---: | :---: | :---: |
-| **`DeepSeek-V4-Pro`** *(官方 API `deepseek-v4-pro`)* | `0.00 / 40.0`<br/>*(100% 合规 · 碰撞 `-1880`)* | `10.67 / 40.0`<br/>*(26.7% 恢复 · `0.0` 碰撞)* | `10.67 / 40.0`<br/>*(26.7% 恢复 · `0.0` 碰撞)* | **`18.00 / 40.0`** 🏆 *(较 Arm 3 **`+68.8%`** · `0.0` 碰撞)*<br/>*(BRD4 **`20.00`** [6/12] · IL-1$\beta$ **`16.00`** 🏆 [6/15 套索环] · **45.0% 恢复**)* |
-| **`GLM-5.4`** *(火山引擎 Ark `glm-5-4-261123`)* | `0.00 / 40.0`<br/>*(100% 合规 · 碰撞 `-2170`)* | `10.33 / 40.0`<br/>*(25.8% 恢复 · `0.0` 碰撞)* | `8.33 / 40.0`<br/>*(30.8% 恢复 · `-10` 碰撞)* | **`15.00 / 40.0`** *(较 Arm 3 **`+80.0%`** · 较 Arm 2 **`+45.2%`** · `0.0` 碰撞)*<br/>*(BRD4 `16.67` [5/12 套索环] · IL-1$\beta$ **`13.33`** [5/15] · **37.5% 恢复**)* |
-| **`Kimi-K3.1-Pro`** *(火山引擎 Ark `kimi-k3-1-pro`)* | `0.00 / 40.0`<br/>*(100% 合规 · 碰撞 `-2245`)* | `12.00 / 40.0`<br/>*(30.0% 恢复 · `0.0` 碰撞)* | `10.33 / 40.0`<br/>*(38.3% 恢复 · `-5` 碰撞)* | **`13.00 / 40.0`** *(较 Arm 3 **`+25.8%`** · **45.0% 恢复**)*<br/>*(BRD4 **`20.00`** 🏆 [6/12] · IL-1$\beta$ `6.00`* [6/15 套索环，1 对边缘碰撞])* |
-| **`DeepSeek-V4.1-Flash`** *(火山 Ark `deepseek-v4-1-flash`)* | `0.00 / 40.0`<br/>*(100% 合规 · 碰撞 `-2430`)* | `14.33 / 40.0`<br/>*(35.8% 恢复 · `0.0` 碰撞)* | `10.00 / 40.0`<br/>*(37.5% 恢复 · `-5` 碰撞)* | **`12.67 / 40.0`** *(较 Arm 3 **`+26.7%`** · **44.2% 恢复**)*<br/>*(BRD4 `16.67` [5/12] · IL-1$\beta$ `8.67`* [**7/15 = 46.7%** 接触，1 对边缘碰撞])* |
+| **`DeepSeek-V4-Pro`** *(官方 API)* | `0.00 / 40.0` | `10.67 / 40.0`<br/>*(`13.33` / `8.00`)* | `10.67 / 40.0`<br/>*(`13.33` / `8.00`)* | **`18.00 / 40.0`** *(`0.0` 碰撞)*<br/>*(BRD4 **`20.00`** [30次] · IL-1$\beta$ **`16.00`** [40次, Cys7套索] · **45.0% 恢复**)* |
+| **`GLM-5.4`** *(火山引擎 Ark)* | `0.00 / 40.0` | `10.33 / 40.0`<br/>*(`10.00` / `10.67`)* | `8.33 / 40.0`<br/>*(`16.67` / `0.00`)* | **`15.00 / 40.0`** *(`0.0` 碰撞)*<br/>*(BRD4 `16.67` [48次, Cys7套索] · IL-1$\beta$ `13.33` [32次] · **37.5% 恢复**)* |
+| **`Kimi-K3.1-Pro`** *(火山引擎 Ark)* | `0.00 / 40.0` | `12.00 / 40.0`<br/>*(`13.33` / `10.67`)* | `10.33 / 40.0`<br/>*(`20.00` / `0.67`)* | **`13.00 / 40.0`** *(`-5.0` 平均碰撞)*<br/>*(BRD4 **`20.00`** [25次] · IL-1$\beta$ `6.00`* [19次, 6/15套索, `-10`碰撞] · **45.0% 恢复**)* |
+| **`DeepSeek-V4.1-Flash`** *(火山 Ark)* | `0.00 / 40.0` | `14.33 / 40.0`<br/>*(`23.33` / `5.33`)* | `10.00 / 40.0`<br/>*(`16.67` / `3.33`)* | **`12.67 / 40.0`** *(`-5.0` 平均碰撞)*<br/>*(BRD4 `16.67` [39次] · IL-1$\beta$ `8.67`* [42次, 7/15接触, `-10`碰撞] · **44.2% 恢复**)* |
+| **8 组（4 模型 × 2 靶点）等权均值** | **`0.00 / 40.0`** | **`11.83 / 40.0`** | **`9.83 / 40.0`** *(共 32 次构建)* | **`14.67 / 40.0`** *(共 275 次构建 · 较 Arm 3 **5胜3平0负**；较 Arm 2 **6胜2负**)* |
 
-> **对标 `AnewDesignBench` 官方公开排行榜的诚实复盘与核心科学发现（Radical Honesty）**：
-> - **为什么裸模型（`Arm 1`）全为 `0.00` 且无反馈盲采 `Best-of-4`（`Arm 3`）停滞不前**：在 Anew Labs 官方公布的完整 Harbor 排行榜（总分 `100` 分 = `40` 静态接触分 + `60` 私有云 `AnewMD` 10 ns 轨迹保持分，总分 **`>= 85/100` 才计为 Pass**）上，**7 个受测顶尖通用模型中有 5 个（含裸 `DeepSeek V4.1` [`0.0%`]、`GPT-6 Astra` [`0.0%`]、`Claude Opus 5` [`0.0%`]、`Qwen4 Max` [`0.0%`]）在大环肽赛道通过率为 `0.0%`**（仅 `Gemini 4 Neon` [`30.0%`] 与 `Kimi K3.1` [`10.0%`] 破零）。更重要的是，我们的 `Arm 3` 证明：**哪怕给裸模型配上完全相同的 3D 口袋摆姿态器，没有多轮物理反馈地盲猜 4 次（`8.33–10.67 / 40.0`）也完全无法稳定超越单轮生成**。
-> - **多轮闭环自主解锁“D-氨基酸 + 内部 Cys 套索环（Lariat）”拓扑突破（`Arm 4`）**：在全部 4 款模型底座上，`PepPilot` 闭环智能体均取得**全场最高的靶点关键相互作用恢复率（`37.5%–45.0%`）**，总分全面超越同工具 `Best-of-4` 达 **`+25.8%` 至 `+80.0%`**！其中满血推理旗舰 **`DeepSeek-V4-Pro`（均分 `18.00 / 40.0`，`0.0` 碰撞、`0.0` 顺式酰胺，领先轻量 `Flash` `+42.1%`）** 根据逐轮缺失盐桥/氢键物理反馈，在 BRD4 上自主设计出含双 D-氨基酸的 9 肽 `clac-W-L-Y-dK-N-dQ-F-V-C@thioether(1,9)`（**`20.00 / 40.0`**），更在最难的分散界面靶点 **IL-1$\beta$** 上自主跳出首尾大环定势、发明**第 7 位内部 Cys 闭环 + 4 残基双酸性套索侧尾的 11 肽 `clac-W-dF-E-Q-Y-D-C-T-W-D-S@thioether(1,7)`**，一举把接触数从 `3/15` 翻倍至 **`6/15`（`16.00 / 40.0`，同工具对照组 `8.00` 的整整 `2.0×` 倍！）**。
-> - **与官方 `>= 85/100` 通关线的客观差距与下一步方向**：本评测中的 `peppilot_build_pocket_macrocycle` 仅使用**纯 CPU 快速 RDKit `ETKDGv3` 刚体构象采样**（不含官方非公开的 `AnewMD` 云端 60 分模拟，亦未开启多小时 GPU 诱导契合柔性精修），`18.00 / 40.0`（`45.0%` 静态接触恢复）距离冲击 `>= 85/100` 通关线所需的 `~34+/40` 静态分仍有显著距离；在重度生产任务中串联 PepPilot 受控作业内的 GPU `Boltz-2 / Chai-1` 柔性共折叠 + `OpenMM AMBER ff14SB` 口袋诱导契合松弛，是冲击 SOTA 通关率的核心演进方向。
+> **实验变量透明说明与官方榜单客观边界**：
+> - **搜索调用预算与提示空间说明**：由于单轮 Agent 回复可并行发起多次工具调用，`Arm 4` 在 8 轮上限内共记录 `275` 次三维构建（每题 `19–48` 次），高于 `Arm 3` 的 `32` 次（每题固定 `4` 次）；且任务提示中已明确说明允许使用 `D`-氨基酸与内部 `Cys` 套索环语法。因此更准确的表述是：**闭环流程在已给定的修饰与拓扑设计空间及更高构建吞吐下，利用逐轮缺失接触反馈稳定选出了高分 `D`-氨基酸与套索环候选**（若事后截取 `Arm 3` 与 `Arm 4` 各自前 4 次构建的最高本地代理分，均值为 `12.00` vs `14.33`；严格按 `4 / 8 / 16 / 32` 固定构建调用预算及更多未见靶点的多随机种子配对实验是下一阶段核心检验计划）。
+> - **与官方完整榜单（`>= 85 / 100` 通关线）的关系**：AnewDesignBench 完整环肽榜单共 `10` 道题，总分由 **40 分静态接触 + 60 分私有云 `AnewMD` 10 ns 轨迹稳定性**构成，总分 **`>= 85` 才计为 Pass**（7 款受测通用大模型中有 5 款在环肽赛道通过率为 `0.0%`）。当前公开的 `2` 道题静态最高得分为 `20.00 / 40.0`（纯 CPU 刚体构象放置）——若静态得分不变，即便动态项拿满 60 分上界也仅为 `80.0 / 100`（按二值通关率仍为 `0%`），这直接明确了 [`CONTRIBUTING.md`](CONTRIBUTING.md) Bounty #1（串联 GPU `Boltz-2` 柔性诱导契合 + `OpenMM` 10 ns MD 精修）的工程攻关靶心。
 
 ---
 
