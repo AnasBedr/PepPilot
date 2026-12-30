@@ -47,7 +47,7 @@ from .generators import (
     score_macrocycle_developability,
 )
 
-SUPPORTED_ROLLOUT_MODES = ("heuristic", "rdkit_3d", "pocket_docking", "cpmp", "gp_surrogate", "hybrid")
+SUPPORTED_ROLLOUT_MODES = ("heuristic", "rdkit_3d", "chameleonic_3d", "pocket_docking", "cpmp", "gp_surrogate", "hybrid")
 SUPPORTED_SELECTION_POLICIES = ("puct", "ucb1")
 
 
@@ -319,6 +319,71 @@ def evaluate_rdkit_3d_physics(
             break
     assert best_any is not None
     return best_valid or best_any
+
+
+# ---------------------------------------------------------------------------
+# 1b. Dual-Solvent 3D-PSA Chameleonicity Evaluator (Open Research Track #6)
+# ---------------------------------------------------------------------------
+def evaluate_chameleonic_3d_physics(
+    compiled: CompiledPeptide,
+    *,
+    seed: int = 42,
+    num_conformers: int = 4,
+    energy_window_kcal: float = 5.0,
+    backend: str = "rdkit_mmff_dielectric",
+    apolar_solvent: str = "chcl3",
+    include_hexane: bool = False,
+) -> dict[str, Any]:
+    """Evaluate dual-solvent 3D-PSA chameleonicity (water vs CHCl3) + developability for a compiled peptide."""
+    from ..chemistry.chameleonicity import compute_macrocycle_chameleonicity
+
+    dev_r, dev = _heuristic_reward(compiled)
+    if not compiled.isomeric_smiles:
+        raise ValueError("chameleonic_3d rollout requires compiled isomeric_smiles (verify_rdkit=True).")
+
+    det_seed = _deterministic_seed(seed, compiled.chemical_hash)
+    n_conf = max(2, int(num_conformers))
+    cham = compute_macrocycle_chameleonicity(
+        compiled.isomeric_smiles,
+        num_conformers=n_conf,
+        energy_window_kcal=energy_window_kcal,
+        random_seed=det_seed,
+        backend=backend,
+        apolar_solvent=apolar_solvent,
+        include_hexane=include_hexane,
+    )
+    proxy = float(cham["physics_score"]["chameleonicity_proxy_score"])
+    delta_psa = float(cham["delta_3d_psa_A2"])
+    closed_psa = float(cham["3d_psa_closed_A2"])
+    polar_frac_closed = float(cham.get("polar_sasa_fraction_closed", 0.25))
+    amide_shielded = float(cham.get("effective_total_amide_shielded_fraction_closed", 0.5))
+    f_delta = _clamp01(0.5 + 0.5 * math.tanh((delta_psa - 15.0) / 12.0))
+    f_closed = _clamp01(0.5 + 0.5 * math.tanh((180.0 - closed_psa) / 45.0))
+    f_pfrac = _clamp01(0.5 + 0.5 * math.tanh((0.24 - polar_frac_closed) / 0.06))
+    chameleonic_reward = _clamp01(
+        0.35 * proxy + 0.25 * f_pfrac + 0.15 * f_closed + 0.10 * f_delta + 0.05 * amide_shielded + 0.10 * dev_r
+    )
+    return {
+        "chameleonic_reward": round(chameleonic_reward, 5),
+        "chameleonicity_proxy_score": round(proxy, 5),
+        "3d_psa_open_A2": cham["3d_psa_open_A2"],
+        "3d_psa_closed_A2": cham["3d_psa_closed_A2"],
+        "3d_psa_min_A2": cham["3d_psa_min_A2"],
+        "psa_3d_span_A2": cham["psa_3d_span_A2"],
+        "delta_3d_psa_A2": cham["delta_3d_psa_A2"],
+        "polar_sasa_fraction_closed": cham["polar_sasa_fraction_closed"],
+        "imhb_switch_count": cham["imhb_switch_count"],
+        "imhb_switch_ratio": cham["imhb_switch_ratio"],
+        "delta_imhb_mean": cham["delta_imhb_mean"],
+        "exposed_amide_nh_closed_mean": cham["exposed_amide_nh_closed_mean"],
+        "effective_total_amide_shielded_fraction_closed": cham["effective_total_amide_shielded_fraction_closed"],
+        "radius_of_gyration_open_A": cham["radius_of_gyration_open_A"],
+        "radius_of_gyration_closed_A": cham["radius_of_gyration_closed_A"],
+        "hexane_3d_psa_A2": cham.get("hexane_3d_psa_A2"),
+        "solvation_backend": cham["backend"],
+        "num_conformers": n_conf,
+        "developability": dev,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -812,6 +877,8 @@ def run_physics_mcts_macrocycle_optimization(
         active_evaluators = ["heuristic_developability"]
     elif mode == "rdkit_3d":
         active_evaluators = ["rdkit_3d_etkdg_mmff94s"]
+    elif mode == "chameleonic_3d":
+        active_evaluators = ["chameleonic_3d_psa"]
     elif mode == "pocket_docking":
         active_evaluators = ["pocket_docking"]
     elif mode == "cpmp":
@@ -847,6 +914,20 @@ def run_physics_mcts_macrocycle_optimization(
             p3d = evaluate_rdkit_3d_physics(comp, seed=seed, num_conformers=num_conformers)
             dev = p3d.pop("developability")
             return {"reward": p3d["physics_reward"], "gp_uncertainty": 0.0, "developability": dev, "physics_metrics": p3d}
+
+        if mode == "chameleonic_3d":
+            cham_out = evaluate_chameleonic_3d_physics(
+                comp,
+                seed=seed,
+                num_conformers=num_conformers,
+            )
+            dev = cham_out.pop("developability")
+            return {
+                "reward": cham_out["chameleonic_reward"],
+                "gp_uncertainty": 0.0,
+                "developability": dev,
+                "physics_metrics": cham_out,
+            }
 
         if mode == "pocket_docking":
             assert receptor_path is not None
@@ -1116,8 +1197,12 @@ def benchmark_mcts_vs_baselines(
     num_conformers: int = 4,
     batch_size: int = 2,
     max_workers: int = 2,
+    rollout_mode: str = "rdkit_3d",
 ) -> dict[str, Any]:
-    """Compare Physics-Rollout MCTS (`puct` + `rdkit_3d`) vs Random Search & Greedy under a matched budget."""
+    """Compare Physics-Rollout MCTS (`puct` + `rdkit_3d` or `chameleonic_3d`) vs Random Search & Greedy under a matched budget."""
+    mode = rollout_mode.strip().lower()
+    if mode not in ("rdkit_3d", "chameleonic_3d"):
+        raise ValueError(f"benchmark_mcts_vs_baselines supports 'rdkit_3d' or 'chameleonic_3d', got {rollout_mode!r}.")
     budget = max(8, int(eval_budget))
     root_comp = parse_notation(parent_notation, pH=pH, verify_rdkit=True)
     locked = set(detect_crosslink_anchors(root_comp)) | set(fixed_positions or [])
@@ -1125,8 +1210,14 @@ def benchmark_mcts_vs_baselines(
     if not mutable_pos:
         raise ValueError("No mutable non-anchor positions available for benchmark.")
 
-    root_phys = evaluate_rdkit_3d_physics(root_comp, seed=seed, num_conformers=num_conformers)
-    parent_r = float(root_phys["physics_reward"])
+    def _eval_phys(comp_obj: CompiledPeptide) -> tuple[float, dict[str, Any]]:
+        if mode == "chameleonic_3d":
+            ev = evaluate_chameleonic_3d_physics(comp_obj, seed=seed, num_conformers=num_conformers)
+            return float(ev["chameleonic_reward"]), ev
+        ev = evaluate_rdkit_3d_physics(comp_obj, seed=seed, num_conformers=num_conformers)
+        return float(ev["physics_reward"]), ev
+
+    parent_r, _root_phys = _eval_phys(root_comp)
 
     # 1. Physics-Rollout MCTS (PUCT + batched parallel evaluation)
     t_mcts = time.perf_counter()
@@ -1138,7 +1229,7 @@ def benchmark_mcts_vs_baselines(
         pH=pH,
         fixed_positions=fixed_positions,
         seed=seed,
-        rollout_mode="rdkit_3d",
+        rollout_mode=mode,
         selection_policy="puct",
         batch_size=batch_size,
         max_workers=max_workers,
@@ -1173,13 +1264,14 @@ def benchmark_mcts_vs_baselines(
             edits.append(tag)
         if cur_c.chemical_hash == root_comp.chemical_hash or cur_c.chemical_hash in rand_archive:
             continue
-        p3d = evaluate_rdkit_3d_physics(cur_c, seed=seed, num_conformers=num_conformers)
+        cand_r, p3d = _eval_phys(cur_c)
         rand_archive[cur_c.chemical_hash] = {
             "canonical_biln": cur_c.canonical_biln,
-            "mcts_reward": p3d["physics_reward"],
-            "geometry_valid": p3d["geometry_valid"],
-            "imhb_count": p3d["imhb_count"],
-            "nonproline_cis_amides": p3d["nonproline_cis_amides"],
+            "mcts_reward": cand_r,
+            "geometry_valid": bool(p3d.get("geometry_valid", True)),
+            "imhb_count": p3d.get("imhb_count", p3d.get("imhb_switch_count", 0)),
+            "nonproline_cis_amides": p3d.get("nonproline_cis_amides", 0),
+            "physics_metrics": p3d,
             "edits": edits,
         }
     rand_time = round(time.perf_counter() - t_rand, 4)
@@ -1214,18 +1306,19 @@ def benchmark_mcts_vs_baselines(
                 break
             if cand_c.chemical_hash in greedy_archive:
                 continue
-            p3d = evaluate_rdkit_3d_physics(cand_c, seed=seed, num_conformers=num_conformers)
+            cand_r, p3d = _eval_phys(cand_c)
             step_edits = [*cur_best_edits, tag]
             greedy_archive[cand_c.chemical_hash] = {
                 "canonical_biln": cand_c.canonical_biln,
-                "mcts_reward": p3d["physics_reward"],
-                "geometry_valid": p3d["geometry_valid"],
-                "imhb_count": p3d["imhb_count"],
-                "nonproline_cis_amides": p3d["nonproline_cis_amides"],
+                "mcts_reward": cand_r,
+                "geometry_valid": bool(p3d.get("geometry_valid", True)),
+                "imhb_count": p3d.get("imhb_count", p3d.get("imhb_switch_count", 0)),
+                "nonproline_cis_amides": p3d.get("nonproline_cis_amides", 0),
+                "physics_metrics": p3d,
                 "edits": step_edits,
             }
-            if p3d["physics_reward"] > improved_r:
-                improved_r = p3d["physics_reward"]
+            if cand_r > improved_r:
+                improved_r = cand_r
                 improved_c = cand_c
                 improved_edits = step_edits
         if improved_c is None:
@@ -1288,6 +1381,7 @@ __all__ = [
     "SUPPORTED_ROLLOUT_MODES",
     "SUPPORTED_SELECTION_POLICIES",
     "benchmark_mcts_vs_baselines",
+    "evaluate_chameleonic_3d_physics",
     "evaluate_rdkit_3d_physics",
     "run_physics_mcts_macrocycle_optimization",
 ]

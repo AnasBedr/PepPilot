@@ -499,7 +499,7 @@ class PepPilotMCPServer:
                         "seed": {"type": "integer", "default": 42},
                         "rollout_mode": {
                             "type": "string",
-                            "enum": ["heuristic", "rdkit_3d", "pocket_docking", "cpmp", "gp_surrogate", "hybrid"],
+                            "enum": ["heuristic", "rdkit_3d", "chameleonic_3d", "pocket_docking", "cpmp", "gp_surrogate", "hybrid"],
                             "default": "heuristic",
                         },
                         "selection_policy": {"type": "string", "enum": ["puct", "ucb1"], "default": "ucb1"},
