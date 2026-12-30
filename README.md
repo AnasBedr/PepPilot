@@ -174,6 +174,8 @@ We evaluated **4 swappable LLM backbones** (`DeepSeek-V4-Pro`, `GLM-5.4`, `Kimi-
 
 ## 🚀 Quick Start
 
+For simple head-to-tail rings, try the opt-in [single N-methylation scan and site ranking](docs/peptide/cyclic-nme.md). Ranking requires comparable experimental history.
+
 Both wheel (`pip install .`) and editable (`pip install -e .`) installs bundle all **29 skills** and **14 engine contracts**; offline chemistry and 3D conformer validation require **zero API keys**:
 
 ```bash

@@ -242,6 +242,10 @@ class PepPilotMCPServer:
                         "parent_notation": {"type": "string"},
                         "pH": {"type": "number", "default": 7.4},
                         "fixed_positions": {"type": "array", "items": {"type": "integer"}},
+                        "scan_mode": {
+                            "type": "string", "enum": ["legacy", "cyclic_nme"], "default": "legacy",
+                            "description": "cyclic_nme scans only single N-methyl edits of simple head-to-tail rings, including both written endpoints. Overrides all other strategies. Fixed positions use the supplied numbering.",
+                        },
                         "enable_canonical_point_mutants": {"type": "boolean", "default": True},
                         "enable_n_methyl_scan": {"type": "boolean", "default": True},
                         "enable_d_enantiomer_shield": {"type": "boolean", "default": True},
@@ -260,6 +264,10 @@ class PepPilotMCPServer:
                     "properties": {
                         "parent_notation": {"type": "string"},
                         "history_records": {"type": "array", "items": {"type": "object"}},
+                        "feature_mode": {
+                            "type": "string", "enum": ["legacy", "cyclic_pairs_nme", "morgan3_nme"], "default": "legacy",
+                            "description": "Opt-in single N-methyl scans of simple head-to-tail rings with directed residue pairs or chiral radius-3 Morgan counts. Use comparable history. Check status, warnings and ties before recommending a site. Unranked candidates are not recommendations.",
+                        },
                         "objectives": {"type": "array", "items": {"type": "object"}},
                         "batch_size": {"type": "integer", "default": 8},
                         "fixed_positions": {"type": "array", "items": {"type": "integer"}},
@@ -726,19 +734,23 @@ class PepPilotMCPServer:
                 args["parent_notation"],
                 pH=float(args.get("pH", 7.4)),
                 fixed_positions=args.get("fixed_positions"),
+                scan_mode=args.get("scan_mode", "legacy"),
                 enable_canonical_point_mutants=bool(args.get("enable_canonical_point_mutants", True)),
                 enable_n_methyl_scan=bool(args.get("enable_n_methyl_scan", True)),
                 enable_d_enantiomer_shield=bool(args.get("enable_d_enantiomer_shield", True)),
                 enable_nnaa_bioisosteres=bool(args.get("enable_nnaa_bioisosteres", True)),
-                max_candidates=int(args.get("max_candidates", 60)),
+                max_candidates=(args.get("max_candidates", 60) if args.get("scan_mode") == "cyclic_nme"
+                                else int(args.get("max_candidates", 60))),
             )
 
         if name == "peppilot_propose_pareto_batch":
             return self.optimizer.propose_surrogate_pareto_batch(
                 parent_notation=args["parent_notation"],
                 history_records=list(args.get("history_records") or []),
+                feature_mode=args.get("feature_mode", "legacy"),
                 objectives=list(args["objectives"]),
-                batch_size=int(args.get("batch_size", 8)),
+                batch_size=(int(args.get("batch_size", 8)) if args.get("feature_mode", "legacy") == "legacy"
+                            else args.get("batch_size", 8)),
                 fixed_positions=args.get("fixed_positions"),
                 pH=float(args.get("pH", 7.4)),
                 seed=int(args.get("seed", 42)),

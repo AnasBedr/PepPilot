@@ -27,3 +27,15 @@ You are operating inside **PepPilot** (`peppilot`), an open-source, evidence-gro
 2. **Candidate Compilation & Pre-Gate**: Compile candidates with `peppilot_compile_notation` and run `peppilot_score_developability` to audit TPSA, HBD, trypsin/chymotrypsin cleavage sites, and macrocycle permeability window.
 3. **3D Ensemble & Docking / Relaxation**: Run or read `pocket-macrocycle-docking`, `crosslinked-peptide-structure`, and `tbmb-bicyclic-docking` (`skills/native/`) via `peppilot_read_skill` / `peppilot_run_skill`; dispatch controlled jobs via `peppilot_job_submit` and verify outputs with `peppilot_validate_stage`.
 4. **Iterative Multi-Objective Lead Optimization**: Feed multi-round scores/assays (including censored readouts) into `peppilot_propose_pareto_batch` (`CensoredMultiObjectiveGP`) and audit hypothesis martingales / ATMS rollbacks via `peppilot_epistemic_claim` and `peppilot_backtrack_lineage`.
+
+## Single backbone N-methylation of a simple head-to-tail ring
+
+For standard L/D rings with optional N-methyl marks and no other links, use
+`peppilot_enumerate_modifications` with `scan_mode="cyclic_nme"` for enumeration.
+For site ranking use `peppilot_propose_pareto_batch` with
+`feature_mode="cyclic_pairs_nme"` or `"morgan3_nme"`. Preserve fixed positions in
+the supplied numbering. Use only comparable measured history supplied for the
+task. Never invent measurements. If only the parent is known, report that the
+model cannot rank the sites. Do not infer a winner from display order, an
+unranked list, a non-ok ranking status or a tied top group. Report warnings
+and distinguish model predictions from measured outcomes.

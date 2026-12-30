@@ -285,6 +285,11 @@ def _canonical_digest(payload: dict[str, Any]) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
+# Only aliases checked against CycPeptMPDB isomeric graphs. Do not fold case
+# or guess the chemistry of other noncanonical HELM monomers.
+CYCPEPT_HELM_ALIASES = {"Me_dA": "medA", "Me_dL": "medL"}
+
+
 def _parse_monomer_code(code: str, index: int, anchors: list[tuple[int, int]] | None = None) -> MonomerToken:
     token = code.strip()
     if token.startswith("[") and token.endswith("]"):
@@ -292,8 +297,8 @@ def _parse_monomer_code(code: str, index: int, anchors: list[tuple[int, int]] | 
     anc = tuple(anchors or ())
 
     n_me = False
-    work = token
-    if work.startswith("me") and len(work) >= 3 and work.lower() != "met":
+    work = CYCPEPT_HELM_ALIASES.get(token, token)
+    if work.startswith("me") and len(work) >= 3 and work != "met":
         n_me = True
         work = work[2:]
     elif work.startswith("NMe-") or work.startswith("NMe"):

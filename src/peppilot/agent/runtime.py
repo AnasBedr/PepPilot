@@ -19,6 +19,22 @@ from ..infra.core.llm import LLMConfig, ResilientLLMClient, build_provider_confi
 from ..mcp.server import PepPilotMCPServer
 
 
+def _site_abstention(trace: list[dict[str, Any]]) -> str | None:
+    """Guard only single-parent, ranking-only sessions with no supported result."""
+    if not trace or trace[-1].get("ranking_status") in (None, "ok"):
+        return None
+    parent = trace[-1]["arguments"].get("parent_notation")
+    for call in trace:
+        if (
+            call["tool"] != "peppilot_propose_pareto_batch"
+            or call["arguments"].get("parent_notation") != parent
+            or call["arguments"].get("feature_mode") not in ("cyclic_pairs_nme", "morgan3_nme")
+            or (call["ok"] and call.get("ranking_status") in (None, "ok"))
+        ):
+            return None
+    return trace[-1]["ranking_status"]
+
+
 def build_flexible_llm_client(
     *,
     model: str | None = None,
@@ -229,8 +245,19 @@ class PepPilotAgent:
                 )
                 last_node = t_node
                 self.memory.record_working_tool_receipt({"step": step, "tool": tc["name"], "ok": ok})
+                # An abstention is a successful tool call without a site recommendation.
+                rank_receipt = {}
+                if (tc["name"] == "peppilot_propose_pareto_batch" and isinstance(out, dict)
+                        and "feature_mode" in out and "objective_support" in out):
+                    rank_receipt = {
+                        "ranking_status": out["status"],
+                        "feature_mode": out["feature_mode"],
+                        "top_tie_count": out.get("top_tie_count"),
+                        "ranking_warnings": out.get("warnings", []),
+                    }
                 tool_trace.append(
                     {
+                        **rank_receipt,
                         "step": step,
                         "tool": tc["name"],
                         "ok": ok,
@@ -258,10 +285,26 @@ class PepPilotAgent:
         else:
             run_status = "completed"
 
+        # Even a model that called the right tool can misread candidate display
+        # order as a recommendation. Leave mixed workflows and legacy runs alone.
+        guard = _site_abstention(tool_trace)
+        delivery = {}
+        if guard:
+            delivery = {"ranking_abstention": guard}
+            zh = any("\u4e00" <= ch <= "\u9fff" for ch in query)
+            if zh:
+                final_answer = f"本次未得到有效的位点排序（{guard}）。不能据此推荐修饰位点。"
+            else:
+                final_answer = f"No supported site ranking ({guard}). No site is recommended."
+            warnings = tool_trace[-1].get("ranking_warnings", [])
+            if warnings:
+                final_answer += "\n" + "\n".join(warnings)
+
         self.journal.append(
             "agent_query_finished",
             {
                 "status": run_status,
+                **delivery,
                 "tool_calls_total": len(tool_trace),
                 "tool_calls_succeeded": succeeded_calls,
                 "tool_calls_failed": failed_calls,
@@ -270,6 +313,7 @@ class PepPilotAgent:
         dag_check = self.lineage.verify_integrity()
         return {
             "status": run_status,
+            **delivery,
             "answer": final_answer,
             "tool_calls_count": len(tool_trace),
             "tool_calls_succeeded": succeeded_calls,
