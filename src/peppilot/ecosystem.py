@@ -30,7 +30,7 @@ from pathlib import Path
 import random
 from typing import Any
 
-from .chemistry.notation import CANONICAL_AA, CompiledPeptide, parse_notation
+from .chemistry.notation import BETA_AA_MONOMERS, CANONICAL_AA, PEPTOID_MONOMERS, CompiledPeptide, parse_notation
 from .design.generators import (
     _rebuild_biln_with_replacement,
     detect_crosslink_anchors,
@@ -336,6 +336,8 @@ def recommend_synthesis_and_assembly_conditions(
     seq = comp.base_sequence
     n_me_cnt = sum(1 for m in comp.monomers if m.n_methyl)
     aib_cnt = sum(1 for m in comp.monomers if m.nnaa_code == "Aib")
+    peptoid_cnt = sum(1 for m in comp.monomers if m.nnaa_code in PEPTOID_MONOMERS)
+    beta_cnt = sum(1 for m in comp.monomers if m.nnaa_code in BETA_AA_MONOMERS)
 
     # 1. Deterministic Fmoc-SPPS & Cyclization / Crosslinking Synthesis Diagnostics
     beta_branched = sum(1 for m in comp.monomers if m.base_aa in {"V", "I", "T"})
@@ -343,9 +345,14 @@ def recommend_synthesis_and_assembly_conditions(
 
     spps_risks: list[str] = []
     coupling_reagent = "Standard HBTU/HOBt or DIC/Oxyma in DMF"
-    if n_me_cnt > 0 or aib_cnt > 0:
-        spps_risks.append(f"Sterically hindered secondary/alpha-dialkyl couplings ({n_me_cnt} N-Me, {aib_cnt} Aib): double-couple with HATU/HOAt/DIPEA or BTC/collidine.")
+    if n_me_cnt > 0 or aib_cnt > 0 or peptoid_cnt > 0:
+        spps_risks.append(
+            f"Sterically hindered secondary/alpha-dialkyl/peptoid couplings ({n_me_cnt} N-Me, {aib_cnt} Aib, {peptoid_cnt} peptoid): "
+            "double-couple with HATU/HOAt/DIPEA or BTC/collidine (or Zuckermann bromoacetic-acid/DIC + primary-amine submonomer cycle for peptoids)."
+        )
         coupling_reagent = "HATU / HOAt / DIPEA (double coupling, 60 min or 50 °C microwave)"
+    if beta_cnt > 0:
+        spps_risks.append(f"Contains {beta_cnt} beta-amino acid residue(s): use Fmoc-beta-AA building blocks with extended HATU/DIPEA coupling times.")
     if hydro_stretch >= 4 or beta_branched >= max(3, int(0.4 * comp.length)):
         spps_risks.append(f"On-resin beta-sheet aggregation risk (hydrophobic stretch={hydro_stretch}, beta-branched={beta_branched}): use low-loading Rink Amide / 2-ClTrt resin (<=0.35 mmol/g) and DMF/DMSO or pseudoproline dipeptides.")
 
@@ -360,6 +367,14 @@ def recommend_synthesis_and_assembly_conditions(
         cyclization_protocol = "Linear cleavage -> Aqueous buffer crosslinking (1.0 mM peptide + 1.2–1.5 eq TBMB/TATA in NH4HCO3/MeCN or H2O/MeCN/formic acid for sulfonium Met-TBMB, pH 7.8–8.0 for Cys-TBMB or acidic pH 2.5 for Met-TBMB sulfonium)"
     elif comp.topology_class == "disulfide_cyclic":
         cyclization_protocol = "Aqueous oxidative folding (0.2–0.5 mM peptide in 0.1 M NH4HCO3 pH 8.0 or DMSO/buffer co-solvent / GSSG-GSH redox buffer)"
+    elif comp.topology_class in {"hydrocarbon_stapled_cyclic", "multi_stapled_bicyclic"}:
+        cyclization_protocol = "On-resin Grubbs 1st-generation RuCl2(=CHPh)(PCy3)2 ring-closing metathesis (RCM, 20 mol% in degassed DCE, 2x2 h under N2) prior to TFA cleavage"
+    elif comp.topology_class == "dichloroacetone_stapled_cyclic":
+        cyclization_protocol = "Linear cleavage -> Aqueous/DMF Cys bis-alkylation with 1,3-dichloroacetone (1.5 eq DCA, 1 mM peptide, 50 mM NH4HCO3 pH 8.0 + TCEP)"
+    elif comp.topology_class == "thioacetal_stapled_cyclic":
+        cyclization_protocol = "Linear cleavage -> Methylene bis-thioacetal Cys stapling with diiodomethane (CH2I2, 5 eq) and Et3N/K2CO3 in degassed H2O/THF (reduction-resistant disulfide mimetic)"
+    elif comp.topology_class == "perfluoroaryl_stapled_cyclic":
+        cyclization_protocol = "Linear cleavage -> SNAr cysteine perfluoroarylation with hexafluorobenzene (HFB) or decafluorobiphenyl (DFB, 50 mM Tris/DMF pH 8.0)"
 
     # 2. Literature RAG over MIT `ndharms/peptide-agent` experimental corpus
     lit_hits: list[dict[str, Any]] = []

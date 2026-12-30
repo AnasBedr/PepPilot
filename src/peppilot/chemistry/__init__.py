@@ -1,1 +1,46 @@
-"""PepPilot module."""
+"""PepPilot chemistry module: BILN/HELM notation compiler, small-molecule utilities & crosslinker parameter bundles."""
+from .notation import (
+    BETA_AA_MONOMERS,
+    CANONICAL_AA,
+    CROSSLINK_COMPONENTS,
+    NNAA_MONOMERS,
+    PEPTOID_MONOMERS,
+    STAPLE_OLEFIN_MONOMERS,
+    CompiledPeptide,
+    MonomerToken,
+    compile_biln,
+    compile_helm,
+    parse_notation,
+)
+from .parameter_bundles import (
+    CROSSLINKER_PARAMETER_BUNDLES,
+    audit_bundle_charge_conservation,
+    export_amber_parameter_bundle,
+    get_parameter_bundle,
+    infer_parameter_bundles_for_peptide,
+    list_parameter_bundles,
+    render_amber_frcmod,
+    verify_crosslinked_3d_geometry,
+)
+
+__all__ = [
+    "BETA_AA_MONOMERS",
+    "CANONICAL_AA",
+    "CROSSLINKER_PARAMETER_BUNDLES",
+    "CROSSLINK_COMPONENTS",
+    "NNAA_MONOMERS",
+    "PEPTOID_MONOMERS",
+    "STAPLE_OLEFIN_MONOMERS",
+    "CompiledPeptide",
+    "MonomerToken",
+    "audit_bundle_charge_conservation",
+    "compile_biln",
+    "compile_helm",
+    "export_amber_parameter_bundle",
+    "get_parameter_bundle",
+    "infer_parameter_bundles_for_peptide",
+    "list_parameter_bundles",
+    "parse_notation",
+    "render_amber_frcmod",
+    "verify_crosslinked_3d_geometry",
+]
