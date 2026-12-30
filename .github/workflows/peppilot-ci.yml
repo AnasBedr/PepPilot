@@ -82,7 +82,7 @@ jobs:
           expected_total = len(list(skills_root.rglob("SKILL.md")))
           skills_res = srv.call_tool("peppilot_search_skills", {"limit": 200})
           assert skills_res["total_mounted"] == expected_total >= 29, skills_res
-          assert len(skills_res["skills"]) == expected_total, skills_res
+          assert len(skills_res["matches"]) == expected_total, skills_res
           run_res = srv.call_tool("peppilot_run_skill", {"skill_id": "biln-helm-compiler", "stdin_json": {"notation": "ac-G-M-A-R-M-K-V-M-nh2@TBMB(2,5,8)"}})
           assert run_res["ok"] is True and run_res["result"]["rdkit_verified"] is True, run_res
 
