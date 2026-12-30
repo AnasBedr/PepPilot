@@ -6,41 +6,21 @@ truncation use verified canonical isomeric SMILES, never the notation hash.
 
 from __future__ import annotations
 
-import re
 from collections import Counter, defaultdict
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from functools import lru_cache
 from math import isfinite, sqrt
 from typing import Any, NamedTuple
 
 from ..chemistry.notation import CompiledPeptide, parse_notation
 from ..infra.world_model.base import ObjectiveSpec
+from .edit_chain import compile_chain
 
 
 def compile_ring(notation: str, pH: float) -> CompiledPeptide:
-    """Disallow extra or mismatched HELM entities before they can be dropped."""
-    if not isinstance(notation, str) or not notation.strip():
-        raise ValueError("Expected a peptide notation string")
-    if "$" in notation:
-        polymers, connections, *_ = notation.strip().split("$")
-        block = re.fullmatch(r"(PEPTIDE[0-9]+)\{[^{}|]+\}", polymers)
-        endpoints = [x.strip() for x in connections.split(",")]
-        if (
-            block is None
-            or len(endpoints) != 3
-            or endpoints[:2] != [block[1], block[1]]
-            or "|" in connections
-        ):
-            raise ValueError(
-                "Expected a simple head-to-tail ring in a single HELM peptide block"
-            )
-    peptide = parse_notation(notation, pH=pH, verify_rdkit=True)
+    """Apply the same strict parsing rules before narrowing to standard rings."""
+    peptide = compile_chain(notation, pH)
     ring_graph(peptide)
-    if "$" in notation and endpoints[2] not in {
-        f"1:R1-{peptide.length}:R2",
-        f"{peptide.length}:R2-1:R1",
-    }:
-        raise ValueError("Expected a single N-to-C backbone closure")
     return peptide
 
 
@@ -174,7 +154,7 @@ def prepare_site_data(
     seen = set()
     for r in history:
         if not isinstance(r, dict):
-            raise ValueError("Each history record must be a mapping")
+            raise TypeError("Each history record must be a mapping")
         if (
             r.get("qc_status", "valid") != "valid"
             or r.get("qc_passed", True) is not True
@@ -203,6 +183,9 @@ def prepare_site_data(
                 values[key] = value
         # The world-model record calls this field censored, while the
         # monomer optimizer has historically accepted censoring.
+        for field in ("censored", "censoring"):
+            if r.get(field) is not None and not isinstance(r[field], Mapping):
+                raise ValueError(f"{field} must map metric names to censoring flags")
         flags = dict(r.get("censored") or {})
         for metric, flag in (r.get("censoring") or {}).items():
             if metric in flags and flags[metric] != flag:

@@ -78,7 +78,9 @@ def detect_crosslink_anchors(compiled: CompiledPeptide) -> list[int]:
     return sorted(anchors)
 
 
-def score_macrocycle_developability(compiled: CompiledPeptide, *, circular: bool = False) -> dict[str, Any]:
+def score_macrocycle_developability(
+    compiled: CompiledPeptide, *, circular: bool = False, normalize_sar: bool = False,
+) -> dict[str, Any]:
     """Deterministic atomistic & monomer-aware biophysical / bRo5 permeability / protease pre-gate."""
     n = compiled.length
     n_methyl_count = sum(1 for m in compiled.monomers if m.n_methyl)
@@ -100,7 +102,12 @@ def score_macrocycle_developability(compiled: CompiledPeptide, *, circular: bool
         if m.index in anchors or m.stereo == "D" or m.nnaa_code is not None:
             continue
         next_m = compiled.monomers[(idx + 1) % n] if circular or idx + 1 < n else None
-        next_shielded = bool(next_m and (next_m.base_aa == "P" or next_m.n_methyl or next_m.stereo == "D"))
+        # The single-edit path accepts both spellings of N-methylglycine.
+        # Keep the original default scoring convention for existing callers.
+        next_shielded = bool(next_m and (
+            next_m.base_aa == "P" or next_m.n_methyl or next_m.stereo == "D"
+            or (normalize_sar and next_m.nnaa_code == "Sar")
+        ))
         if m.base_aa in {"K", "R"} and not next_shielded:
             protease_liabilities.append({"residue": m.index, "token": m.raw, "enzyme": "trypsin"})
         elif m.base_aa in {"F", "W", "Y"} and not next_shielded:
@@ -209,9 +216,11 @@ _SIX_SPECS = [
     ParameterSpec(name="tpsa_norm", kind="continuous", low=0.1, high=2.5),
     ParameterSpec(name="clogp", kind="continuous", low=-8.0, high=8.0),
 ]
-def six_features(comp: CompiledPeptide, *, circular: bool = False) -> tuple[float, ...]:
+def six_features(
+    comp: CompiledPeptide, *, circular: bool = False, normalize_sar: bool = False,
+) -> tuple[float, ...]:
     """Original six GP coordinates, optionally scoring the closure as an ordinary bond."""
-    dev = score_macrocycle_developability(comp, circular=circular)
+    dev = score_macrocycle_developability(comp, circular=circular, normalize_sar=normalize_sar)
     rd = dev["rdkit_descriptors"]
     raw = {
         "charge": float(comp.total_charge),
@@ -229,7 +238,7 @@ def six_features(comp: CompiledPeptide, *, circular: bool = False) -> tuple[floa
 def edit_encoder(notation: str, pH: float, mode: str) -> Structure:
     if mode == "legacy":
         comp = compile_chain(notation, pH)
-        values = six_features(comp, circular=comp.topology_class == RING)
+        values = six_features(comp, circular=comp.topology_class == RING, normalize_sar=True)
         return Structure(validate_chain(comp), sequence(comp), tuple(enumerate(values)))
     return edit_structure(notation, pH, mode)
 
@@ -296,7 +305,7 @@ class MonomerOptimizationEngine:
         if any(p < 1 or p > parent.length for p in locked):
             raise ValueError(f"fixed_positions must be within 1..{parent.length}")
 
-        parent_dev = score_macrocycle_developability(parent, circular=circular)
+        parent_dev = score_macrocycle_developability(parent, circular=circular, normalize_sar=single)
         proposals: list[dict[str, Any]] = []
         seen_hashes: set[str] = {parent.chemical_hash}
 
@@ -310,7 +319,7 @@ class MonomerOptimizationEngine:
             if cand.chemical_hash in seen_hashes:
                 return
             seen_hashes.add(cand.chemical_hash)
-            dev = score_macrocycle_developability(cand, circular=circular)
+            dev = score_macrocycle_developability(cand, circular=circular, normalize_sar=single)
             proposals.append(
                 {
                     "candidate_id": f"mod_{len(proposals) + 1:03d}",
@@ -616,6 +625,12 @@ class MonomerOptimizationEngine:
         if guarded:
             # For equal scores the incoming order is isomeric graph order.
             report.update(tie_info(scored_pool, batch_size))
+            if single and report["top_tie_count"] > 1:
+                # A site alone is ambiguous when several replacements tie there.
+                report["top_tie_edits"] = [
+                    {k: c[k] for k in ("candidate_id", "edit_type", "edit", "equivalent_sites")}
+                    for _, c in scored_pool[:report["top_tie_count"]]
+                ]
             if report["score_ties"]:
                 report["warnings"].append("Within each score tie, display order has no ranking meaning.")
             flat = [

@@ -51,7 +51,7 @@ def _tool_text(out: Any, limit: int = 12000) -> str:
     preview = {**out, "preview_truncated": True, "omitted_counts": {}}
     # Do not surface an arbitrary prefix of a list the optimizer declined to rank.
     for key in ("unranked_candidates", "candidates", "proposed_candidates", "score_ties",
-                "feature_collisions", "top_tie_sites", "warnings", "objective_support"):
+                "feature_collisions", "top_tie_sites", "top_tie_edits", "warnings", "objective_support"):
         if not out.get(key):
             continue
         items = out[key]

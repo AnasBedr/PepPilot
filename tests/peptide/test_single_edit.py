@@ -293,3 +293,65 @@ def test_history_censoring_and_transfer(mode):
         )["status"]
         == "ok"
     )
+
+
+@pytest.mark.parametrize("template", ["cyclo(F-{}-A-L-P-G)", "ac-F-{}-A-L-P-G-nh2"])
+def test_sar_spelling_preserves_six_coordinate_control(template):
+    from peppilot.design.generators import edit_encoder
+
+    a, b = (template.format(token) for token in ("Sar", "meG"))
+    assert edit_encoder(a, 7.4, "legacy") == edit_encoder(b, 7.4, "legacy")
+    pools = [scan(s, edit_types=["d_inversion"]) for s in (a, b)]
+    assert graphs(pools[0]["candidates"]) == graphs(pools[1]["candidates"])
+    for pool in pools:
+        assert pool["parent"]["proteolytic_stability_index"] == 1.0
+        assert all(c["proteolytic_stability_index"] == 1.0 for c in pool["candidates"])
+    for s in (a, b):
+        r = rank([obs(s, 0), obs(s.replace("A-L", "V-L"), 1)], mode="legacy", text=s)
+        assert r["status"] == "all_tied"
+
+
+@pytest.mark.parametrize(
+    "s",
+    [
+        "A(1,2)-G-F(1,1)",
+        "cyclo(A--G-F)",
+        "cyclo(A(1,1)-G-F(1,2))",
+        "PEPTIDE1{[dA]G.F}$PEPTIDE1,PEPTIDE1,1:R1-3:R2$$$V2.0",
+        "PEPTIDE1{[dA]G.F}$$$$V2.0",
+    ],
+)
+def test_both_opt_in_scans_reject_invalid_or_ambiguous_residues(s):
+    with pytest.raises(ValueError):
+        scan(s)
+    with pytest.raises(ValueError):
+        engine.enumerate_medicinal_modifications(s, scan_mode="cyclic_nme")
+
+
+@pytest.mark.parametrize("key", ["censored", "censoring"])
+@pytest.mark.parametrize("bad", [False, [], "right", [["test_score", "left"]]])
+def test_bad_censoring_metadata_is_rejected(key, bad):
+    with pytest.raises(ValueError, match="must map"):
+        rank([{**obs(P, 0), key: bad}, obs("cyclo(F-L-G-A-L-A)", 1)])
+
+
+def test_top_tie_exposes_edits_even_when_batch_only_shows_one():
+    parent = "cyclo(A-L-V-K-F-W)"
+    result = rank(
+        [obs(parent, 0), obs("cyclo(A-G-V-K-F-W)", 1)],
+        text=parent,
+        edit_types=["canonical"],
+        canonical_subset="AFGDI",
+        batch_size=1,
+    )
+    assert result["status"] == "ok" and result["batch_splits_tie"]
+    assert result["top_tie_count"] == 4
+    assert {c["edit"] for c in result["top_tie_edits"]} == {
+        "L2->A",
+        "L2->I",
+        "L2->D",
+        "L2->F",
+    }
+    assert [c["candidate_id"] for c in result["top_tie_edits"]] == result["score_ties"][
+        0
+    ]
