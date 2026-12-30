@@ -15,7 +15,7 @@ if ROOT.is_dir() and str(ROOT) not in sys.path:
 def _describe() -> dict:
     return {
         "skill": "macrocycle-chameleonicity",
-        "version": "1.0.0",
+        "version": "1.1.0",
         "actions": ["chameleonicity", "benchmark_pampa"],
         "inputs": [
             "smiles",
@@ -27,7 +27,13 @@ def _describe() -> dict:
             "include_hexane",
             "csv_path",
             "metric",
+            "metrics",
             "max_records",
+            "max_workers",
+            "stratify_by",
+            "source_papers",
+            "exact_only",
+            "deduplicate_smiles",
         ],
         "backends": ["rdkit_mmff_dielectric", "xtb_gfn2_alpb", "auto"],
     }
@@ -64,22 +70,31 @@ def main() -> int:
         elif act == "benchmark_pampa":
             from peppilot.chemistry.chameleonicity import benchmark_pampa_correlation, load_pampa_dataset
 
-            csv_path = payload.get("csv_path")
-            if not csv_path:
-                raise ValueError("benchmark_pampa requires 'csv_path'.")
             if "records" in payload:
                 src = payload["records"]
             else:
-                src = load_pampa_dataset(csv_path, max_records=payload.get("max_records"))
+                csv_path = payload.get("csv_path")
+                if not csv_path:
+                    raise ValueError("benchmark_pampa requires 'csv_path' or 'records'.")
+                src = load_pampa_dataset(
+                    csv_path,
+                    max_records=payload.get("max_records"),
+                    source_papers=payload.get("source_papers"),
+                    exact_only=bool(payload.get("exact_only", False)),
+                    deduplicate_smiles=bool(payload.get("deduplicate_smiles", False)),
+                )
             out = benchmark_pampa_correlation(
                 src,
                 metric=str(payload.get("metric", "delta_3d_psa_A2")),
+                metrics=payload.get("metrics"),
                 num_conformers=int(payload.get("num_conformers", 8)),
                 energy_window_kcal=float(payload.get("energy_window_kcal", 5.0)),
                 random_seed=int(payload.get("random_seed", 20260401)),
                 backend=str(payload.get("backend", "rdkit_mmff_dielectric")),
                 apolar_solvent=str(payload.get("apolar_solvent", "chcl3")),
                 include_hexane=bool(payload.get("include_hexane", False)),
+                max_workers=int(payload.get("max_workers", 1)),
+                stratify_by=payload.get("stratify_by"),
             )
         else:
             raise ValueError(f"Unsupported action: {act}")

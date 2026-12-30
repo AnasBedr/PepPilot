@@ -179,13 +179,34 @@ def main(argv: list[str] | None = None) -> int:
     p_mcts.add_argument("notation", help="Parent BILN / HELM")
     p_mcts.add_argument("--depth", type=int, default=3)
     p_mcts.add_argument("--iterations", type=int, default=45)
-    p_mcts.add_argument("--rollout-mode", default="heuristic", choices=["heuristic", "rdkit_3d", "pocket_docking", "cpmp", "gp_surrogate", "hybrid"])
+    p_mcts.add_argument(
+        "--rollout-mode",
+        default="heuristic",
+        choices=["heuristic", "rdkit_3d", "chameleonic_3d", "pocket_docking", "cpmp", "gp_surrogate", "hybrid"],
+    )
     p_mcts.add_argument("--selection-policy", default="ucb1", choices=["puct", "ucb1"])
     p_mcts.add_argument("--batch-size", type=int, default=1)
     p_mcts.add_argument("--workers", type=int, default=1)
     p_mcts.add_argument("--receptor", default=None)
     p_mcts.add_argument("--target-interactions", default=None)
     p_mcts.add_argument("--seed", type=int, default=42)
+
+    p_cham = sub.add_parser(
+        "chameleonicity",
+        help="Compute dual-solvent 3D-PSA macrocycle chameleonicity (water vs CHCl3/hexane) or benchmark PAMPA CSV",
+    )
+    p_cham.add_argument("smiles", nargs="?", default=None, help="Isomeric or canonical SMILES (omit when using --pampa-csv)")
+    p_cham.add_argument("--num-conformers", type=int, default=16)
+    p_cham.add_argument("--energy-window-kcal", type=float, default=5.0)
+    p_cham.add_argument("--backend", default="rdkit_mmff_dielectric", choices=["rdkit_mmff_dielectric", "xtb_gfn2_alpb", "auto"])
+    p_cham.add_argument("--apolar-solvent", default="chcl3", choices=["chcl3", "hexane"])
+    p_cham.add_argument("--include-hexane", action="store_true")
+    p_cham.add_argument("--seed", type=int, default=20260401)
+    p_cham.add_argument("--pampa-csv", default=None, help="Optional CycPeptMPDB / CPMP PAMPA CSV or CSV.GZ for benchmark mode")
+    p_cham.add_argument("--metric", default="delta_3d_psa_A2")
+    p_cham.add_argument("--max-records", type=int, default=None)
+    p_cham.add_argument("--workers", type=int, default=1)
+    p_cham.add_argument("--stratify-by", default=None)
 
     p_rev = sub.add_parser("decompose", help="Reverse-decompose cyclic/modified peptide SMILES into monomers & ring graph")
     p_rev.add_argument("smiles", help="Isomeric or canonical SMILES")
@@ -291,6 +312,42 @@ def main(argv: list[str] | None = None) -> int:
             target_interactions_json=args.target_interactions,
             seed=args.seed,
         )
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+        return 0
+
+    if args.cmd == "chameleonicity":
+        from .chemistry.chameleonicity import (
+            benchmark_pampa_correlation,
+            compute_macrocycle_chameleonicity,
+            load_pampa_dataset,
+        )
+
+        if args.pampa_csv:
+            recs = load_pampa_dataset(args.pampa_csv, max_records=args.max_records)
+            res = benchmark_pampa_correlation(
+                recs,
+                metric=args.metric,
+                num_conformers=args.num_conformers,
+                energy_window_kcal=args.energy_window_kcal,
+                random_seed=args.seed,
+                backend=args.backend,
+                apolar_solvent=args.apolar_solvent,
+                include_hexane=bool(args.include_hexane),
+                max_workers=args.workers,
+                stratify_by=args.stratify_by,
+            )
+        else:
+            if not args.smiles:
+                parser.error("chameleonicity requires a SMILES positional argument or --pampa-csv.")
+            res = compute_macrocycle_chameleonicity(
+                args.smiles,
+                num_conformers=args.num_conformers,
+                energy_window_kcal=args.energy_window_kcal,
+                random_seed=args.seed,
+                backend=args.backend,
+                apolar_solvent=args.apolar_solvent,
+                include_hexane=bool(args.include_hexane),
+            )
         print(json.dumps(res, indent=2, ensure_ascii=False))
         return 0
 

@@ -5,34 +5,42 @@ Models the dynamic conformational switch of cyclic/bRo5 macrocycles between an
 apolar environment (chloroform / hexane)** by computing:
 
 - ``3d_psa_open_A2``   : solvent-accessible polar surface area (3D-PSA) of the polar (water) ensemble
-- ``3d_psa_closed_A2`` : 3D-PSA of the apolar (CHCl3) ensemble
+- ``3d_psa_closed_A2`` : 3D-PSA of the apolar (CHCl3 / hexane) ensemble
 - ``delta_3d_psa_A2``  : ``3d_psa_open_A2 - 3d_psa_closed_A2`` (chameleonic drop)
+- ``psa_3d_span_A2``   : conformational 3D-PSA dynamic range (``max - min`` across ensembles)
+- ``polar_sasa_fraction_closed`` : apolar-phase polar SASA / total SASA ratio
 - ``imhb_switch_count``: number of embedded conformers that gain at least one IMHB in the apolar phase
-- radius of gyration (Rg) in both phases, optional hexane phase
+- ``delta_imhb_mean``  : Boltzmann-weighted IMHB gain from polar to apolar phase
+- radius of gyration (Rg) in both phases, amide NH shielding, optional hexane phase
 
 Two backends are supported:
 
 1. **Deterministic CPU RDKit baseline** (default, zero external binaries): ETKDGv3 macrocycle
-   embedding followed by two independent MMFF94 minimisations of every conformer, one with a
+   embedding followed by independent MMFF94 minimisations of every conformer, one with a
    high dielectric constant (water, eps=78.4) and one with a low dielectric constant
    (CHCl3, eps=4.8; optional hexane eps=1.9). Boltzmann-weighted 3D-PSA / IMHB / Rg are
    computed per phase. Falls back to pure-steric UFF relaxation when MMFF94 parameters are
    unavailable for a molecule.
-2. **Optional GFN2-xTB ALPB backend** (``backend="xtb_gfn2_alpb"`` or ``"auto"``): single-point
-   ``xtb --gfn 2 --alpb water|chcl3|hexane`` energies on the UFF-relaxed conformer pool,
-   used for the Boltzmann weights of each phase. Requires the ``xtb`` binary on ``PATH``;
-   when explicitly requested and unavailable, the call fails closed.
+2. **Optional GFN2-xTB ALPB backend** (``backend="xtb_gfn2_alpb"`` or ``"auto"``): builds a
+   dual-dielectric MMFF94 conformer pool spanning both water-relaxed (open) and apolar-relaxed
+   (closed IMHB) basins (falling back to UFF if MMFF94 is unavailable), then scores every
+   pooled geometry with ``xtb --gfn 2 --alpb water|chcl3|hexane`` single-point calculations
+   and parses ALPB solvation components (``Gsolv``, ``Gelec``, ``Gsasa``, ``Ghb``) to obtain
+   Boltzmann phase ensembles, transfer free energy, and polar desolvation penalty
+   (``dg_polar_desolv_water_to_apolar_kcal``). Requires ``xtb`` on ``PATH``; when explicitly
+   requested and unavailable, fails closed with ``RuntimeError``.
 
-All heavy imports (RDKit, numpy for the benchmark statistics) are lazy, and invalid chemistry
-(SMILES parse failure, empty string, disconnected graph, exceeding the heavy-atom cap) fails
-closed with ``ValueError``.  No experimental permeability or ML affinity is fabricated: the
-``chameleonicity_proxy_score`` is a transparent physics-only proxy in [0, 1] and must never
-be reported as an experimental PAMPA/Caco-2 readout.
+All heavy imports (RDKit) are lazy, and invalid chemistry (SMILES parse failure, empty string,
+disconnected graph, exceeding the heavy-atom cap) fails closed with ``ValueError``. No
+experimental permeability or ML affinity is fabricated: the ``chameleonicity_proxy_score`` is
+a transparent physics-only proxy in [0, 1] and must never be reported as an experimental
+PAMPA/Caco-2 readout.
 """
 from __future__ import annotations
 
 import copy
 import csv
+import gzip
 import hashlib
 import json
 import math
@@ -43,11 +51,11 @@ import subprocess
 import tempfile
 import threading
 from collections import OrderedDict
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 DEFAULT_NUM_CONFORMERS = 16
 DEFAULT_ENERGY_WINDOW_KCAL = 5.0
 DEFAULT_RANDOM_SEED = 20260401
@@ -78,14 +86,38 @@ SASA_EXPOSED_H_THRESHOLD_A2 = 1.0
 EH_TO_KCAL = 627.509474
 RT_KCAL_MOL_298K = 0.0019872041 * 298.15
 
-# Physics-proxy thresholds (mirrored from the chameleonic 4D-IMHB reward definition).
+# Transparent physics-only proxy reference thresholds (Shrake-Rupley SASA scale).
 PROXY_DELTA_3D_PSA_MIN_A2 = 15.0
-PROXY_CLOSED_PSA_MAX_A2 = 140.0
+PROXY_CLOSED_PSA_MAX_A2 = 180.0
+PROXY_POLAR_FRAC_MAX = 0.24
 
 _XTB_ETOT_RE = re.compile(r"TOTAL ENERGY\s+([-0-9.]+)\s+Eh")
+_XTB_GSOLV_RE = re.compile(r"->\s*Gsolv\s+([-0-9.]+)\s+Eh")
+_XTB_GELEC_RE = re.compile(r"->\s*Gelec\s+([-0-9.]+)\s+Eh")
+_XTB_GSASA_RE = re.compile(r"->\s*Gsasa\s+([-0-9.]+)\s+Eh")
+_XTB_GHB_RE = re.compile(r"->\s*Ghb\s+([-0-9.]+)\s+Eh")
 
 _CACHE_LOCK = threading.Lock()
 _RESULT_CACHE: OrderedDict[tuple[Any, ...], dict[str, Any]] = OrderedDict()
+
+DEFAULT_BENCHMARK_METRICS = (
+    "delta_3d_psa_A2",
+    "3d_psa_closed_A2",
+    "3d_psa_open_A2",
+    "3d_psa_min_A2",
+    "psa_3d_span_A2",
+    "polar_sasa_fraction_closed",
+    "imhb_switch_count",
+    "imhb_count_closed_mean",
+    "delta_imhb_mean",
+    "exposed_amide_nh_closed_mean",
+    "effective_total_amide_shielded_fraction_closed",
+    "radius_of_gyration_closed_A",
+    "TPSA_2D_A2",
+    "chameleonicity_proxy_score",
+    "dg_transfer_water_to_apolar_kcal",
+    "dg_polar_desolv_water_to_apolar_kcal",
+)
 
 
 def _sigmoid(x: float) -> float:
@@ -100,9 +132,40 @@ def _resolve_xtb_bin() -> str | None:
     return shutil.which("xtb")
 
 
+def _parse_xtb_alpb_stdout(stdout: str) -> dict[str, float] | None:
+    """Parse GFN2-xTB ALPB total energy and solvation free-energy components (kcal/mol)."""
+    m_tot = _XTB_ETOT_RE.search(stdout)
+    if not m_tot:
+        return None
+    etot = float(m_tot.group(1)) * EH_TO_KCAL
+    if not math.isfinite(etot):
+        return None
+
+    def _opt(pat: re.Pattern[str]) -> float | None:
+        m = pat.search(stdout)
+        if not m:
+            return None
+        val = float(m.group(1)) * EH_TO_KCAL
+        return val if math.isfinite(val) else None
+
+    gsolv = _opt(_XTB_GSOLV_RE)
+    gelec = _opt(_XTB_GELEC_RE)
+    gsasa = _opt(_XTB_GSASA_RE)
+    ghb = _opt(_XTB_GHB_RE)
+    gpolar = (gelec + (ghb or 0.0)) if gelec is not None else None
+    return {
+        "etot_kcal": etot,
+        "gsolv_kcal": gsolv,
+        "gelec_kcal": gelec,
+        "gsasa_kcal": gsasa,
+        "ghb_kcal": ghb,
+        "gpolar_kcal": gpolar,
+    }
+
+
 def _xtb_gfn2_alpb_single_point(
     xtb_bin: str, mol: Any, conf_id: int, charge: int, solvent: str
-) -> tuple[float | None, float | None]:
+) -> dict[str, float] | None:
     """Run a deterministic single-point GFN2-xTB ALPB calculation in water / chcl3 / hexane."""
     if solvent not in SOLVENT_DIELECTRIC:
         raise ValueError(f"Unsupported ALPB solvent: {solvent!r}")
@@ -131,10 +194,8 @@ def _xtb_gfn2_alpb_single_point(
             check=False,
         )
         if proc.returncode != 0:
-            return None, None
-        m_tot = _XTB_ETOT_RE.search(proc.stdout)
-        e_tot = float(m_tot.group(1)) * EH_TO_KCAL if m_tot else None
-        return e_tot, None
+            return None
+        return _parse_xtb_alpb_stdout(proc.stdout)
 
 
 def _validate_inputs(
@@ -204,6 +265,8 @@ def _embed_uff_pool(
     mol_2d: Any,
     num_conformers: int,
     random_seed: int,
+    *,
+    num_threads: int = DEFAULT_THREADS,
 ) -> tuple[Any, list[int], bool]:
     """ETKDGv3 macrocycle embedding + pure-steric UFF relaxation (returns mol with Hs, conf ids)."""
     from rdkit import Chem
@@ -214,7 +277,7 @@ def _embed_uff_pool(
     params.useMacrocycleTorsions = True
     params.useBasicKnowledge = True
     params.randomSeed = random_seed
-    params.numThreads = DEFAULT_THREADS
+    params.numThreads = max(1, int(num_threads))
     params.pruneRmsThresh = -1.0
 
     conf_ids = list(AllChem.EmbedMultipleConfs(mol, numConfs=num_conformers, params=params))
@@ -226,7 +289,7 @@ def _embed_uff_pool(
     if not conf_ids:
         raise ValueError("RDKit ETKDGv3 failed to embed any 3D conformers for this molecule.")
 
-    uff_res = AllChem.UFFOptimizeMoleculeConfs(mol, numThreads=DEFAULT_THREADS, maxIters=150)
+    uff_res = AllChem.UFFOptimizeMoleculeConfs(mol, numThreads=max(1, int(num_threads)), maxIters=150)
     valid_cids = [
         int(cid)
         for cid, (not_conv, energy) in zip(conf_ids, uff_res)
@@ -395,10 +458,11 @@ def _prepare_conformer_context(mol: Any) -> dict[str, Any]:
     from rdkit import Chem
     from rdkit.Chem import rdFreeSASA, rdMolDescriptors
 
-    amide_n, n_subst_n, _n_me_n = _identify_amide_chemistry(mol)
+    amide_n, n_subst_n, n_me_n = _identify_amide_chemistry(mol)
     donors, acceptors = _identify_donors_and_acceptors(mol, amide_n)
     total_amide_n = len(amide_n)
     n_subst_count = len(n_subst_n)
+    n_me_count = len(n_me_n)
     total_amide_nh_h = sum(1 for _, _, is_amide in donors if is_amide)
     dist_mat = Chem.GetDistanceMatrix(mol)
     radii = list(rdFreeSASA.classifyAtoms(mol))
@@ -421,6 +485,7 @@ def _prepare_conformer_context(mol: Any) -> dict[str, Any]:
         "polar_atom_indices": polar_atom_indices,
         "total_amide_n": total_amide_n,
         "n_subst_count": n_subst_count,
+        "n_me_count": n_me_count,
         "total_amide_nh_h": total_amide_nh_h,
         "tpsa_2d": tpsa_2d,
     }
@@ -443,6 +508,11 @@ def _conformer_metrics(mol: Any, conf_id: int, ctx: dict[str, Any]) -> dict[str,
     )
 
 
+def _effective_free_energy(energies: list[float]) -> float:
+    e_min = min(energies)
+    return e_min - RT_KCAL_MOL_298K * math.log(sum(math.exp(-(e - e_min) / RT_KCAL_MOL_298K) for e in energies))
+
+
 def _boltzmann_phase_summary(
     entries: list[tuple[float, dict[str, Any]]],
     energy_window_kcal: float,
@@ -462,8 +532,17 @@ def _boltzmann_phase_summary(
     def _bm(key: str, digits: int = 3) -> float:
         return round(sum(w * m[key] for (_, m), w in zip(in_win, ws)), digits)
 
+    def _bm_opt(key: str, digits: int = 3) -> float | None:
+        vals = [(m.get(key), w) for (_, m), w in zip(in_win, ws) if m.get(key) is not None]
+        if not vals:
+            return None
+        wsum = sum(w for _, w in vals)
+        if wsum <= 1e-12:
+            return None
+        return round(sum(float(v) * w for v, w in vals) / wsum, digits)
+
     g_eff = _effective_free_energy([e for e, _ in entries])
-    return {
+    summary: dict[str, Any] = {
         "polar_sasa_A2": _bm("polar_sasa_A2", 2),
         "total_sasa_A2": _bm("total_sasa_A2", 2),
         "apolar_sasa_A2": _bm("apolar_sasa_A2", 2),
@@ -479,11 +558,11 @@ def _boltzmann_phase_summary(
         "num_in_window": len(in_win),
         "num_total": len(entries),
     }
-
-
-def _effective_free_energy(energies: list[float]) -> float:
-    e_min = min(energies)
-    return e_min - RT_KCAL_MOL_298K * math.log(sum(math.exp(-(e - e_min) / RT_KCAL_MOL_298K) for e in energies))
+    for opt_k in ("gsolv_kcal", "gpolar_kcal", "gsasa_kcal", "gelec_kcal", "ghb_kcal"):
+        val = _bm_opt(opt_k, 3)
+        if val is not None:
+            summary[opt_k] = val
+    return summary
 
 
 def _mmff_phase_ensemble(
@@ -491,22 +570,22 @@ def _mmff_phase_ensemble(
     conf_ids: list[int],
     dielectric: float,
     ctx: dict[str, Any],
-    max_iters: int = 250,
-) -> tuple[list[tuple[float, dict[str, Any]]], list[int]]:
+    max_iters: int = 300,
+) -> tuple[Any | None, list[tuple[float, dict[str, Any], int]], list[int]]:
     """Minimise every conformer in a fixed-dielectric MMFF94 phase and score its 3D metrics.
 
-    Returns ``(entries, imhb_per_conf)`` where ``entries`` is ``[(energy_kcal, metrics), ...]``
-    sorted by conformer order and ``imhb_per_conf`` aligns 1:1 with ``conf_ids``.
+    Returns ``(env_mol, entries, imhb_per_conf)`` where ``entries`` is
+    ``[(energy_kcal, metrics, conf_id), ...]`` in conformer order.
     """
     from rdkit import Chem
     from rdkit.Chem import AllChem
 
     env_mol = Chem.Mol(base_mol)
     props = AllChem.MMFFGetMoleculeProperties(env_mol, mmffVariant="MMFF94")
-    entries: list[tuple[float, dict[str, Any]]] = []
+    entries: list[tuple[float, dict[str, Any], int]] = []
     imhb_per_conf: list[int] = []
     if props is None:
-        return [], []
+        return None, [], []
 
     props.SetMMFFDielectricConstant(float(dielectric))
     for cid in conf_ids:
@@ -521,20 +600,20 @@ def _mmff_phase_ensemble(
         if not math.isfinite(e_val):
             continue
         metrics = _conformer_metrics(env_mol, cid, ctx)
-        entries.append((e_val, metrics))
+        entries.append((e_val, metrics, int(cid)))
         imhb_per_conf.append(int(metrics["imhb_count"]))
-    return entries, imhb_per_conf
+    return env_mol, entries, imhb_per_conf
 
 
 def _uff_phase_ensemble(
     base_mol: Any,
     conf_ids: list[int],
     ctx: dict[str, Any],
-) -> tuple[list[tuple[float, dict[str, Any]]], list[int]]:
+) -> tuple[list[tuple[float, dict[str, Any], int]], list[int]]:
     """Pure-steric UFF fallback ensemble (same geometry pool for both dielectrics)."""
     from rdkit.Chem import AllChem
 
-    entries: list[tuple[float, dict[str, Any]]] = []
+    entries: list[tuple[float, dict[str, Any], int]] = []
     imhb_per_conf: list[int] = []
     for cid in conf_ids:
         ff = AllChem.UFFGetMoleculeForceField(base_mol, confId=cid)
@@ -548,42 +627,61 @@ def _uff_phase_ensemble(
         if not math.isfinite(e_val):
             continue
         metrics = _conformer_metrics(base_mol, cid, ctx)
-        entries.append((e_val, metrics))
+        entries.append((e_val, metrics, int(cid)))
         imhb_per_conf.append(int(metrics["imhb_count"]))
     return entries, imhb_per_conf
 
 
-def _xtb_phase_ensemble(
+def _xtb_dual_pool_ensemble(
     xtb_bin: str,
-    base_mol: Any,
-    conf_ids: list[int],
+    mol_open: Any,
+    open_cids: list[int],
+    mol_closed: Any | None,
+    closed_cids: list[int],
     ctx: dict[str, Any],
     solvents: list[str],
+    *,
+    max_workers: int = DEFAULT_THREADS,
 ) -> dict[str, list[tuple[float, dict[str, Any]]]]:
-    """GFN2-xTB ALPB single-point energies per solvent on the shared UFF-relaxed pool.
+    """GFN2-xTB ALPB single-point energies per solvent over a dual-dielectric conformer pool.
 
-    Only conformers that produced a finite energy in *every* requested solvent are kept, so
-    the per-solvent entry lists stay aligned 1:1 (enabling paired IMHB switch counting).
+    By pooling both water-relaxed (open polar) and apolar-relaxed (closed IMHB) geometries and
+    evaluating every pooled geometry in *all* requested solvents, xTB ALPB can genuinely reweight
+    between open and closed conformational basins and compute physically consistent
+    ``dg_transfer`` and ``dg_polar_desolv`` contrasts.
     """
-    import copy as _copy
-
     from rdkit import Chem
 
-    charge = int(Chem.GetFormalCharge(base_mol))
-    jobs = [(cid, solv) for cid in conf_ids for solv in solvents]
-    with ThreadPoolExecutor(max_workers=min(DEFAULT_THREADS, max(1, len(jobs)))) as pool:
-        results = list(pool.map(lambda j: _xtb_gfn2_alpb_single_point(xtb_bin, base_mol, j[0], charge, j[1]), jobs))
+    pooled: list[tuple[Any, int]] = [(mol_open, cid) for cid in open_cids]
+    if mol_closed is not None:
+        pooled.extend((mol_closed, cid) for cid in closed_cids)
+
+    charge = int(Chem.GetFormalCharge(mol_open))
+    jobs = [(mol_obj, cid, solv) for (mol_obj, cid) in pooled for solv in solvents]
+    n_workers = min(max(1, int(max_workers)), max(1, len(jobs)))
+    if n_workers > 1:
+        with ThreadPoolExecutor(max_workers=n_workers) as pool:
+            results = list(
+                pool.map(lambda j: _xtb_gfn2_alpb_single_point(xtb_bin, j[0], j[1], charge, j[2]), jobs)
+            )
+    else:
+        results = [_xtb_gfn2_alpb_single_point(xtb_bin, j[0], j[1], charge, j[2]) for j in jobs]
+
     out: dict[str, list[tuple[float, dict[str, Any]]]] = {s: [] for s in solvents}
     n_solv = len(solvents)
-    for idx, cid in enumerate(conf_ids):
+    for idx, (mol_obj, cid) in enumerate(pooled):
         chunk = results[n_solv * idx : n_solv * (idx + 1)]
-        if not all(e is not None and math.isfinite(float(e)) for e, _ in chunk):
+        if not all(r is not None and math.isfinite(float(r["etot_kcal"])) for r in chunk):
             continue
-        # SASA writes per-atom "SASA" atom props; copy so each phase owns its own metrics dict
-        metrics = _conformer_metrics(base_mol, cid, ctx)
+        base_metrics = _conformer_metrics(mol_obj, cid, ctx)
         for s_idx, solv in enumerate(solvents):
-            e_val, _ = chunk[s_idx]
-            out[solv].append((float(e_val), _copy.deepcopy(metrics)))
+            parsed = chunk[s_idx]
+            assert parsed is not None
+            phase_m = copy.deepcopy(base_metrics)
+            for k in ("gsolv_kcal", "gelec_kcal", "gsasa_kcal", "ghb_kcal", "gpolar_kcal"):
+                if parsed.get(k) is not None:
+                    phase_m[k] = float(parsed[k])
+            out[solv].append((float(parsed["etot_kcal"]), phase_m))
     return out
 
 
@@ -592,12 +690,17 @@ def score_chameleonicity_physics(
     *,
     delta_min: float = PROXY_DELTA_3D_PSA_MIN_A2,
     closed_psa_max: float = PROXY_CLOSED_PSA_MAX_A2,
+    polar_frac_max: float = PROXY_POLAR_FRAC_MAX,
 ) -> dict[str, float]:
     """Transparent physics-only chameleonicity proxy score in [0, 1].
 
-    Mirrors the chameleonic axes of the cyclic-peptide 4D-IMHB reward (Delta-3D-PSA margin,
-    low-dielectric closed-state 3D-PSA shielding, and IMHB modulator) **without** any
-    permeability ML term.  This is a physics proxy, not an experimental PAMPA/Caco-2 claim.
+    Combines four interpretable physical terms (zero ML permeability leakage):
+    - ``f_delta_3d_psa``: chameleonic polar surface area drop from water to apolar solvent
+    - ``f_closed_psa_shielding``: absolute low-dielectric 3D-PSA shielding
+    - ``f_polar_fraction``: closed-state polar surface fraction (when available)
+    - ``f_imhb``: closed-state intramolecular H-bond modulator
+
+    This is a physics proxy, never an experimental PAMPA/Caco-2 claim.
     """
     delta = float(metrics.get("delta_3d_psa_A2", 0.0))
     if metrics.get("hexane_3d_psa_A2") is not None:
@@ -605,16 +708,28 @@ def score_chameleonicity_physics(
     else:
         closed_psa = float(metrics.get("3d_psa_closed_A2", 0.0))
     imhb_closed_max = float(metrics.get("imhb_max_closed", metrics.get("imhb_count_closed_mean", 0.0)))
+
     f_delta = _sigmoid((delta - float(delta_min)) / 6.0)
-    f_shield = _sigmoid((float(closed_psa_max) - closed_psa) / 20.0)
+    f_shield = _sigmoid((float(closed_psa_max) - closed_psa) / 25.0)
     f_imhb = 0.85 + 0.15 * min(1.0, max(0.0, imhb_closed_max) / 2.0)
-    score = (f_delta ** 0.35) * (f_shield ** 0.25) * f_imhb
-    return {
+
+    polar_frac_raw = metrics.get("polar_sasa_fraction_closed")
+    if polar_frac_raw is not None and math.isfinite(float(polar_frac_raw)):
+        f_pfrac = _sigmoid((float(polar_frac_max) - float(polar_frac_raw)) / 0.04)
+        score = (f_delta ** 0.25) * (f_shield ** 0.30) * (f_pfrac ** 0.25) * f_imhb
+    else:
+        f_pfrac = None
+        score = (f_delta ** 0.35) * (f_shield ** 0.30) * f_imhb
+
+    out: dict[str, float] = {
         "chameleonicity_proxy_score": round(float(min(1.0, max(0.0, score))), 4),
         "f_delta_3d_psa": round(float(f_delta), 4),
         "f_closed_psa_shielding": round(float(f_shield), 4),
         "f_imhb": round(float(f_imhb), 4),
     }
+    if f_pfrac is not None:
+        out["f_polar_fraction"] = round(float(f_pfrac), 4)
+    return out
 
 
 def _compute_uncached(
@@ -627,6 +742,7 @@ def _compute_uncached(
     backend: str,
     apolar_solvent: str,
     include_hexane: bool,
+    internal_threads: int = DEFAULT_THREADS,
 ) -> dict[str, Any]:
     from rdkit import Chem, rdBase
     from rdkit.Chem import rdMolDescriptors
@@ -635,7 +751,9 @@ def _compute_uncached(
     largest_ring = max(map(len, rings), default=0)
     is_macrocycle = largest_ring >= 8
 
-    mol_h, valid_cids, used_random_coords = _embed_uff_pool(mol_2d, num_conformers, random_seed)
+    mol_h, valid_cids, used_random_coords = _embed_uff_pool(
+        mol_2d, num_conformers, random_seed, num_threads=internal_threads
+    )
     ctx = _prepare_conformer_context(mol_h)
     tpsa_2d = float(rdMolDescriptors.CalcTPSA(mol_2d))
 
@@ -654,51 +772,83 @@ def _compute_uncached(
     if include_hexane and "hexane" not in solvents:
         solvents.append("hexane")
 
+    # Always run dual-dielectric MMFF94 relaxation first (fast on CPU) so BOTH the RDKit
+    # baseline AND the GFN2-xTB ALPB backend span genuine open (water) & closed (IMHB) basins.
+    mol_water, water_mmff, water_imhb = _mmff_phase_ensemble(mol_h, valid_cids, DIELECTRIC_WATER, ctx)
+    mol_apolar, apolar_mmff, apolar_imhb = _mmff_phase_ensemble(
+        mol_h, valid_cids, SOLVENT_DIELECTRIC[apolar_solvent], ctx
+    )
+    has_mmff_dual = bool(water_mmff and apolar_mmff and mol_water is not None and mol_apolar is not None)
+
     relaxation = "rdkit-mmff94-dielectric-minimisation"
     backend_label = "rdkit-mmff94-dielectric"
     phase_entries: dict[str, list[tuple[float, dict[str, Any]]]] = {}
-    phase_imhb: dict[str, list[int]] = {}
+    paired_water_imhb: list[int] = []
+    paired_apolar_imhb: list[int] = []
 
     if effective_backend == "xtb_gfn2_alpb":
         assert xtb_bin is not None
-        phase_entries = _xtb_phase_ensemble(xtb_bin, mol_h, valid_cids, ctx, solvents)
+        if has_mmff_dual:
+            # Cap dual-pool conformers per phase so xTB runtime scales predictably while
+            # preserving both lowest-energy open (water) and closed (apolar) basins.
+            per_phase_cap = num_conformers if num_conformers <= 4 else max(4, num_conformers // 2)
+            top_open_cids = [cid for _, _, cid in sorted(water_mmff, key=lambda x: x[0])[:per_phase_cap]]
+            top_closed_cids = [cid for _, _, cid in sorted(apolar_mmff, key=lambda x: x[0])[:per_phase_cap]]
+            phase_entries = _xtb_dual_pool_ensemble(
+                xtb_bin,
+                mol_water,
+                top_open_cids,
+                mol_apolar,
+                top_closed_cids,
+                ctx,
+                solvents,
+                max_workers=internal_threads,
+            )
+            paired_water_imhb = list(water_imhb)
+            paired_apolar_imhb = list(apolar_imhb)
+            relaxation = "dual-dielectric-mmff94-pool+xtb-gfn2-alpb-single-point"
+        else:
+            phase_entries = _xtb_dual_pool_ensemble(
+                xtb_bin,
+                mol_h,
+                valid_cids,
+                None,
+                [],
+                ctx,
+                solvents,
+                max_workers=internal_threads,
+            )
+            paired_water_imhb = [int(m["imhb_count"]) for _, m in phase_entries["water"]]
+            paired_apolar_imhb = [int(m["imhb_count"]) for _, m in phase_entries[apolar_solvent]]
+            relaxation = "uff-steric-relaxation+xtb-gfn2-alpb-single-point"
+
         if not phase_entries["water"] or not phase_entries[apolar_solvent]:
             raise RuntimeError("GFN2-xTB ALPB single-point scoring failed for all conformers.")
-        # Entry lists are aligned 1:1 across solvents (same conformer ordering & metrics)
-        for solv in solvents:
-            phase_imhb[solv] = [int(m["imhb_count"]) for _, m in phase_entries[solv]]
-        relaxation = "uff-steric-relaxation+xtb-gfn2-alpb-single-point"
         backend_label = "xtb-gfn2-alpb"
     else:
-        water_entries, water_imhb = _mmff_phase_ensemble(mol_h, valid_cids, DIELECTRIC_WATER, ctx)
-        apolar_entries, apolar_imhb = _mmff_phase_ensemble(
-            mol_h, valid_cids, SOLVENT_DIELECTRIC[apolar_solvent], ctx
-        )
-        if water_entries and apolar_entries:
-            phase_entries["water"] = water_entries
-            phase_imhb["water"] = water_imhb
-            phase_entries[apolar_solvent] = apolar_entries
-            phase_imhb[apolar_solvent] = apolar_imhb
+        if has_mmff_dual:
+            phase_entries["water"] = [(e, m) for e, m, _ in water_mmff]
+            phase_entries[apolar_solvent] = [(e, m) for e, m, _ in apolar_mmff]
+            paired_water_imhb = list(water_imhb)
+            paired_apolar_imhb = list(apolar_imhb)
         else:
-            # Pure-steric UFF fallback: identical geometry pool, no dielectric screening possible
             uff_entries, uff_imhb = _uff_phase_ensemble(mol_h, valid_cids, ctx)
             if not uff_entries:
                 raise ValueError("No valid conformer could be scored for this molecule.")
             for solv in solvents:
-                phase_entries[solv] = [(e, m) for e, m in uff_entries]
-                phase_imhb[solv] = list(uff_imhb)
+                phase_entries[solv] = [(e, m) for e, m, _ in uff_entries]
+            paired_water_imhb = list(uff_imhb)
+            paired_apolar_imhb = list(uff_imhb)
             relaxation = "uff-steric-relaxation"
             backend_label = "rdkit-uff-steric-fallback"
 
         if include_hexane and "hexane" in solvents and apolar_solvent != "hexane":
             if backend_label == "rdkit-mmff94-dielectric":
-                hex_entries, hex_imhb = _mmff_phase_ensemble(mol_h, valid_cids, DIELECTRIC_HEXANE, ctx)
+                _, hex_entries, _ = _mmff_phase_ensemble(mol_h, valid_cids, DIELECTRIC_HEXANE, ctx)
                 if hex_entries:
-                    phase_entries["hexane"] = hex_entries
-                    phase_imhb["hexane"] = hex_imhb
+                    phase_entries["hexane"] = [(e, m) for e, m, _ in hex_entries]
             elif "hexane" not in phase_entries:
                 phase_entries["hexane"] = list(phase_entries[apolar_solvent])
-                phase_imhb["hexane"] = list(phase_imhb[apolar_solvent])
 
     open_boltz = _boltzmann_phase_summary(phase_entries["water"], energy_window_kcal)
     closed_boltz = _boltzmann_phase_summary(phase_entries[apolar_solvent], energy_window_kcal)
@@ -707,27 +857,60 @@ def _compute_uncached(
     psa_closed = float(closed_boltz["polar_sasa_A2"])
     delta_psa = round(psa_open - psa_closed, 2)
 
-    # IMHB switch count: paired conformers (same embedded geometry index) where the apolar phase
-    # gains at least one IMHB relative to the polar phase.
-    n_pairs = min(len(phase_imhb["water"]), len(phase_imhb[apolar_solvent]))
+    all_psas = [
+        float(m["polar_sasa_A2"])
+        for entries in phase_entries.values()
+        for _, m in entries
+    ]
+    psa_min = round(min(all_psas), 2)
+    psa_max = round(max(all_psas), 2)
+    psa_span = round(psa_max - psa_min, 2)
+
+    # IMHB switch count: paired conformers (same embedded geometry index) where the apolar-relaxed
+    # geometry gains at least one IMHB relative to the water-relaxed geometry.
+    n_pairs = min(len(paired_water_imhb), len(paired_apolar_imhb))
     imhb_switch_count = sum(
-        1 for i in range(n_pairs) if phase_imhb[apolar_solvent][i] > phase_imhb["water"][i]
+        1 for i in range(n_pairs) if paired_apolar_imhb[i] > paired_water_imhb[i]
     )
     imhb_switch_ratio = round(imhb_switch_count / max(1, n_pairs), 4)
+    delta_imhb_mean = round(
+        float(closed_boltz["imhb_count_mean"]) - float(open_boltz["imhb_count_mean"]), 3
+    )
 
     hexane_psa = None
     delta_psa_hexane = None
+    hex_boltz = None
     if "hexane" in phase_entries:
         hex_boltz = _boltzmann_phase_summary(phase_entries["hexane"], energy_window_kcal)
         hexane_psa = float(hex_boltz["polar_sasa_A2"])
         delta_psa_hexane = round(psa_open - hexane_psa, 2)
-    else:
-        hex_boltz = None
 
-    dg_transfer = round(float(closed_boltz["effective_free_energy_kcal"]) - float(open_boltz["effective_free_energy_kcal"]), 3)
+    dg_transfer = round(
+        float(closed_boltz["effective_free_energy_kcal"]) - float(open_boltz["effective_free_energy_kcal"]),
+        3,
+    )
     dg_transfer_hexane = (
-        round(float(hex_boltz["effective_free_energy_kcal"]) - float(open_boltz["effective_free_energy_kcal"]), 3)
+        round(
+            float(hex_boltz["effective_free_energy_kcal"]) - float(open_boltz["effective_free_energy_kcal"]),
+            3,
+        )
         if hex_boltz is not None
+        else None
+    )
+
+    # Explicit ALPB polar desolvation penalty (available only for GFN2-xTB ALPB, never fabricated)
+    water_gsolv = open_boltz.get("gsolv_kcal")
+    apolar_gsolv = closed_boltz.get("gsolv_kcal")
+    water_gpolar = open_boltz.get("gpolar_kcal")
+    apolar_gpolar = closed_boltz.get("gpolar_kcal")
+    dg_polar_desolv = (
+        round(float(apolar_gpolar) - float(water_gpolar), 3)
+        if (water_gpolar is not None and apolar_gpolar is not None)
+        else None
+    )
+    dg_polar_desolv_hexane = (
+        round(float(hex_boltz["gpolar_kcal"]) - float(water_gpolar), 3)
+        if (hex_boltz is not None and hex_boltz.get("gpolar_kcal") is not None and water_gpolar is not None)
         else None
     )
 
@@ -736,6 +919,9 @@ def _compute_uncached(
     )
     rg_open = float(open_boltz["radius_of_gyration_A"])
     rg_closed = float(closed_boltz["radius_of_gyration_A"])
+    polar_frac_open = float(open_boltz["polar_sasa_fraction"])
+    polar_frac_closed = float(closed_boltz["polar_sasa_fraction"])
+    buried_polar_ratio_closed = round(1.0 - psa_closed / tpsa_2d, 4) if tpsa_2d > 1e-6 else 0.0
 
     body: dict[str, Any] = {
         "status": "ok",
@@ -750,12 +936,23 @@ def _compute_uncached(
         "apolar_solvent": apolar_solvent,
         "3d_psa_open_A2": round(psa_open, 2),
         "3d_psa_closed_A2": round(psa_closed, 2),
+        "3d_psa_min_A2": psa_min,
+        "3d_psa_max_A2": psa_max,
+        "psa_3d_span_A2": psa_span,
         "delta_3d_psa_A2": delta_psa,
+        "polar_sasa_fraction_open": round(polar_frac_open, 4),
+        "polar_sasa_fraction_closed": round(polar_frac_closed, 4),
+        "buried_polar_ratio_closed": buried_polar_ratio_closed,
         "imhb_switch_count": int(imhb_switch_count),
         "imhb_switch_ratio": imhb_switch_ratio,
         "imhb_count_open_mean": float(open_boltz["imhb_count_mean"]),
         "imhb_count_closed_mean": float(closed_boltz["imhb_count_mean"]),
+        "delta_imhb_mean": delta_imhb_mean,
         "imhb_max_closed": int(imhb_max_closed),
+        "exposed_amide_nh_closed_mean": float(closed_boltz["exposed_amide_nh_count_mean"]),
+        "effective_total_amide_shielded_fraction_closed": float(
+            closed_boltz["effective_total_amide_shielded_fraction"]
+        ),
         "radius_of_gyration_open_A": round(rg_open, 3),
         "radius_of_gyration_closed_A": round(rg_closed, 3),
         "delta_radius_of_gyration_A": round(rg_open - rg_closed, 3),
@@ -766,6 +963,12 @@ def _compute_uncached(
             "dg_transfer_water_to_apolar_kcal": dg_transfer,
             "dg_transfer_per_heavy_atom_kcal": round(dg_transfer / max(1, mol_2d.GetNumHeavyAtoms()), 4),
             "dg_transfer_water_to_hexane_kcal": dg_transfer_hexane,
+            "dg_polar_desolv_water_to_apolar_kcal": dg_polar_desolv,
+            "dg_polar_desolv_water_to_hexane_kcal": dg_polar_desolv_hexane,
+            "water_gsolv_kcal": water_gsolv,
+            "apolar_gsolv_kcal": apolar_gsolv,
+            "water_gpolar_kcal": water_gpolar,
+            "apolar_gpolar_kcal": apolar_gpolar,
             "water_phase_imhb_count_mean": float(open_boltz["imhb_count_mean"]),
             "apolar_phase_imhb_count_mean": float(closed_boltz["imhb_count_mean"]),
             "chameleonic_polar_sasa_drop_water_to_apolar_A2": delta_psa,
@@ -774,6 +977,10 @@ def _compute_uncached(
             "TPSA_2D_A2": round(tpsa_2d, 2),
             "HeavyAtomCount": int(mol_2d.GetNumHeavyAtoms()),
             "LargestSymmSSSRRingSize": int(largest_ring),
+            "TotalAmideNCount": int(ctx["total_amide_n"]),
+            "NSubstitutedAmideCount": int(ctx["n_subst_count"]),
+            "NMethylAmideCount": int(ctx["n_me_count"]),
+            "AmideNHDonorCount": int(ctx["total_amide_nh_h"]),
         },
         "open_state_boltzmann": open_boltz,
         "closed_state_boltzmann": closed_boltz,
@@ -787,6 +994,7 @@ def _compute_uncached(
             "num_valid": len(valid_cids),
             "num_scored_open": len(phase_entries["water"]),
             "num_scored_closed": len(phase_entries[apolar_solvent]),
+            "num_paired_imhb": int(n_pairs),
             "energy_window_kcal": energy_window_kcal,
             "include_hexane": bool(include_hexane),
         },
@@ -799,10 +1007,11 @@ def _compute_uncached(
             "imhb_definition": "H..A <= 2.5 A, D..A <= 3.5 A, D-H..A >= 120 deg, >= 3 graph bonds",
             "proxy_delta_3d_psa_min_A2": PROXY_DELTA_3D_PSA_MIN_A2,
             "proxy_closed_psa_max_A2": PROXY_CLOSED_PSA_MAX_A2,
+            "proxy_polar_frac_max": PROXY_POLAR_FRAC_MAX,
         },
         "limitations": [
             "Physically interpretable dual-dielectric / implicit-solvent conformer ensemble; not a direct experimental PAMPA/Caco-2 measurement.",
-            "RDKit baseline uses MMFF94 minimisation with constant dielectric screening; GFN2-xTB ALPB single points improve solvation energetics when xtb is installed.",
+            "RDKit baseline uses MMFF94 minimisation with constant dielectric screening (capturing intramolecular electrostatic strain, not cavity solvation); GFN2-xTB ALPB scores the dual-dielectric pool with full electrostatic + HB + SASA solvation free energy when xtb is installed.",
             "Implicit solvent models do not capture active efflux (P-gp), paracellular transport, or kinetic conformational barriers.",
         ],
     }
@@ -819,6 +1028,7 @@ def compute_macrocycle_chameleonicity(
     backend: str = "rdkit_mmff_dielectric",
     apolar_solvent: str = "chcl3",
     include_hexane: bool = False,
+    _internal_threads: int = DEFAULT_THREADS,
 ) -> dict[str, Any]:
     """Compute dual-solvent 3D-PSA chameleonicity descriptors for one cyclic/macrocyclic peptide.
 
@@ -879,6 +1089,7 @@ def compute_macrocycle_chameleonicity(
             backend=backend_s,
             apolar_solvent=apolar_s,
             include_hexane=inc_hex,
+            internal_threads=_internal_threads,
         )
         with _CACHE_LOCK:
             _RESULT_CACHE[cache_key] = copy.deepcopy(computed)
@@ -902,20 +1113,38 @@ compute_chameleonicity = compute_macrocycle_chameleonicity
 
 
 # ---------------------------------------------------------------------------
-# CycPeptMPDB PAMPA benchmark correlation (Spearman rho / R^2)
+# CycPeptMPDB PAMPA benchmark correlation (Spearman rho / R^2) + 4D-MD check
 # ---------------------------------------------------------------------------
-def load_pampa_dataset(csv_path: str | Path, *, max_records: int | None = None) -> list[dict[str, Any]]:
-    """Load SMILES + PAMPA log P_app records from CycPeptMPDB assay or CPMP split CSV files.
+def _open_csv_text(path: Path):
+    if path.suffix.lower() == ".gz":
+        return gzip.open(path, "rt", encoding="utf-8-sig", newline="")
+    return path.open("r", encoding="utf-8-sig", newline="")
+
+
+def load_pampa_dataset(
+    csv_path: str | Path,
+    *,
+    max_records: int | None = None,
+    source_papers: list[str] | set[str] | None = None,
+    assay_filter: str | None = "PAMPA",
+    exact_only: bool = False,
+    deduplicate_smiles: bool = False,
+) -> list[dict[str, Any]]:
+    """Load SMILES + PAMPA log P_app records from CycPeptMPDB or CPMP CSV / CSV.GZ files.
 
     Supports:
-    - ``CycPeptMPDB_Peptide_Assay_PAMPA.csv`` (columns ``SMILES`` and ``PAMPA``)
+    - ``CycPeptMPDB_Peptide_Assay_PAMPA.csv`` (columns ``SMILES`` and ``PAMPA``, optional ``Source``)
     - CPMP split files (``pampa_train/val/test.csv`` with columns ``smiles`` and ``y``)
+    - Curated CycPeptMPDB master files (``canonical_smiles`` and ``log_pe``, optional
+      ``assay``, ``is_exact_measurement``, ``source_paper``, and CycPeptMPDB-4D MD columns)
     """
     path = Path(csv_path)
     if not path.is_file():
         raise FileNotFoundError(f"PAMPA dataset not found: {path}")
+    wanted_sources = set(source_papers) if source_papers else None
+    seen_smiles: set[str] = set()
     records: list[dict[str, Any]] = []
-    with path.open("r", encoding="utf-8-sig", newline="") as fh:
+    with _open_csv_text(path) as fh:
         reader = csv.DictReader(fh)
         if reader.fieldnames is None:
             return []
@@ -924,12 +1153,40 @@ def load_pampa_dataset(csv_path: str | Path, *, max_records: int | None = None) 
             smiles_col, y_col = "SMILES", "PAMPA"
         elif "smiles" in fields and "y" in fields:
             smiles_col, y_col = "smiles", "y"
+        elif "canonical_smiles" in fields and "log_pe" in fields:
+            smiles_col, y_col = "canonical_smiles", "log_pe"
         else:
             raise ValueError(
-                f"Unrecognised PAMPA CSV schema in {path.name}: expected SMILES/PAMPA or smiles/y columns."
+                f"Unrecognised PAMPA CSV schema in {path.name}: expected SMILES/PAMPA, smiles/y, "
+                "or canonical_smiles/log_pe columns."
             )
-        id_col = next((c for c in ("CycPeptMPDB_ID", "id", "ID") if c in fields), None)
+        id_col = next((c for c in ("CycPeptMPDB_ID", "cycpeptmpdb_id", "record_id", "id", "ID") if c in fields), None)
+        src_col = next((c for c in ("Source", "source_paper", "source") if c in fields), None)
+        has_assay_col = "assay" in fields
+        has_exact_col = "is_exact_measurement" in fields
+        md_cols = [
+            c
+            for c in (
+                "water_3d_psa",
+                "hexane_3d_psa",
+                "delta_3d_psa_chameleonicity",
+                "water_desolv_free_energy",
+                "water_avg_rg",
+                "hexane_avg_rg",
+            )
+            if c in fields
+        ]
         for row in reader:
+            if assay_filter and has_assay_col:
+                if (row.get("assay") or "").strip().upper() != assay_filter.strip().upper():
+                    continue
+            if exact_only and has_exact_col:
+                raw_ex = (row.get("is_exact_measurement") or "").strip().lower()
+                if raw_ex not in ("1", "true", "yes"):
+                    continue
+            src_val = (row.get(src_col) or "").strip() if src_col is not None else ""
+            if wanted_sources is not None and src_val not in wanted_sources:
+                continue
             smi = (row.get(smiles_col) or "").strip()
             raw_y = (row.get(y_col) or "").strip()
             if not smi or not raw_y:
@@ -940,9 +1197,24 @@ def load_pampa_dataset(csv_path: str | Path, *, max_records: int | None = None) 
                 continue
             if not math.isfinite(y_val):
                 continue
+            if deduplicate_smiles:
+                if smi in seen_smiles:
+                    continue
+                seen_smiles.add(smi)
             rec: dict[str, Any] = {"smiles": smi, "pampa_log_papp": y_val}
             if id_col is not None:
                 rec["id"] = (row.get(id_col) or "").strip()
+            if src_col is not None and src_val:
+                rec["source_paper"] = src_val
+            for mc in md_cols:
+                raw_m = (row.get(mc) or "").strip()
+                if raw_m:
+                    try:
+                        mv = float(raw_m)
+                        if math.isfinite(mv):
+                            rec[mc] = mv
+                    except ValueError:
+                        pass
             records.append(rec)
             if max_records is not None and len(records) >= int(max_records):
                 break
@@ -986,10 +1258,67 @@ def _spearman_rho(xs: list[float], ys: list[float]) -> float | None:
     return _pearson_r(_average_ranks(xs), _average_ranks(ys))
 
 
+def _extract_metric_value(out: dict[str, Any], metric: str) -> float | None:
+    """Resolve a top-level or nested chameleonicity descriptor key to a finite float."""
+    val = out.get(metric)
+    if val is None and metric in (out.get("solvent_contrast") or {}):
+        val = out["solvent_contrast"].get(metric)
+    if val is None and metric in (out.get("descriptors_2d_ref") or {}):
+        val = out["descriptors_2d_ref"].get(metric)
+    if val is None and metric in (out.get("physics_score") or {}):
+        val = out["physics_score"].get(metric)
+    if val is None or isinstance(val, bool) or not isinstance(val, (int, float)):
+        return None
+    fval = float(val)
+    return fval if math.isfinite(fval) else None
+
+
+def _correlate_pairs(xs: list[float], ys: list[float]) -> dict[str, Any]:
+    pearson = _pearson_r(xs, ys)
+    spearman = _spearman_rho(xs, ys)
+    return {
+        "n": len(xs),
+        "spearman_rho": round(spearman, 4) if spearman is not None else None,
+        "pearson_r": round(pearson, 4) if pearson is not None else None,
+        "r2": round(pearson * pearson, 4) if pearson is not None else None,
+    }
+
+
+def _benchmark_eval_worker(
+    task: tuple[dict[str, Any], int, float, int, str, str, bool, int],
+) -> tuple[dict[str, Any], float | None, dict[str, Any] | None, str | None]:
+    rec, num_conformers, energy_window_kcal, random_seed, backend, apolar_solvent, include_hexane, n_threads = task
+    smi = rec.get("smiles")
+    y_raw = rec.get("pampa_log_papp", rec.get("y"))
+    if not smi or y_raw is None:
+        return rec, None, None, "missing_smiles_or_label"
+    try:
+        y_val = float(y_raw)
+    except (TypeError, ValueError):
+        return rec, None, None, "invalid_label"
+    if not math.isfinite(y_val):
+        return rec, None, None, "nonfinite_label"
+    try:
+        out = compute_macrocycle_chameleonicity(
+            str(smi),
+            num_conformers=num_conformers,
+            energy_window_kcal=energy_window_kcal,
+            random_seed=random_seed,
+            backend=backend,
+            apolar_solvent=apolar_solvent,
+            include_hexane=include_hexane,
+            _internal_threads=n_threads,
+        )
+        return rec, y_val, out, None
+    except (ValueError, RuntimeError) as exc:
+        return rec, y_val, None, f"{str(smi)[:40]}...: {exc}"
+
+
 def benchmark_pampa_correlation(
     records: list[dict[str, Any]] | str | Path,
     *,
     metric: str = "delta_3d_psa_A2",
+    metrics: list[str] | tuple[str, ...] | None = None,
     num_conformers: int = 8,
     energy_window_kcal: float = DEFAULT_ENERGY_WINDOW_KCAL,
     random_seed: int = DEFAULT_RANDOM_SEED,
@@ -997,23 +1326,34 @@ def benchmark_pampa_correlation(
     apolar_solvent: str = "chcl3",
     include_hexane: bool = False,
     max_records: int | None = None,
+    max_workers: int = 1,
+    stratify_by: str | None = None,
 ) -> dict[str, Any]:
-    """Benchmark one chameleonicity descriptor against CycPeptMPDB PAMPA log P_app.
+    """Benchmark chameleonicity descriptors against CycPeptMPDB PAMPA log P_app.
 
     Parameters
     ----------
     records:
         Either a list of ``{"smiles": ..., "pampa_log_papp": ...}`` dicts, or a path to a
-        CycPeptMPDB / CPMP PAMPA CSV file (parsed via :func:`load_pampa_dataset`).
+        CycPeptMPDB / CPMP PAMPA CSV (or CSV.GZ) file (parsed via :func:`load_pampa_dataset`).
     metric:
-        Chameleonicity output field to correlate (default ``delta_3d_psa_A2``; also e.g.
-        ``3d_psa_closed_A2``, ``3d_psa_open_A2``, ``imhb_switch_count``).
+        Primary chameleonicity output field reported at top level (default ``delta_3d_psa_A2``;
+        also supports nested fields such as ``polar_sasa_fraction_closed``, ``TPSA_2D_A2``,
+        ``dg_transfer_water_to_apolar_kcal``, ``dg_polar_desolv_water_to_apolar_kcal``).
+    metrics:
+        Optional list of descriptors to summarize simultaneously in ``all_metrics_summary``
+        (defaults to :data:`DEFAULT_BENCHMARK_METRICS` plus ``metric``).
+    max_workers:
+        Optional multi-process parallelism across molecules (default 1, deterministic ordering).
+    stratify_by:
+        Optional record metadata key (e.g. ``"source_paper"``) for per-series correlation tables.
 
     Returns
     -------
     dict with ``n_records``, ``n_scored``, ``n_failed``, ``metric``, ``spearman_rho``,
-    ``pearson_r``, ``r2`` (squared Pearson r of the single-descriptor linear fit), and
-    ``per_record`` samples.  Correlation is *not* an experimental claim for any single molecule.
+    ``pearson_r``, ``r2``, ``all_metrics_summary``, optional ``stratified`` and
+    ``md_4d_validation`` (when explicit-solvent 4D-MD columns are present in ``records``).
+    Correlation is *not* an experimental claim for any single molecule.
     """
     if isinstance(records, (str, Path)):
         recs = load_pampa_dataset(records, max_records=max_records)
@@ -1022,59 +1362,111 @@ def benchmark_pampa_correlation(
         if max_records is not None:
             recs = recs[: int(max_records)]
 
-    xs: list[float] = []
-    ys: list[float] = []
-    n_failed = 0
-    failed_examples: list[str] = []
-    for rec in recs:
-        smi = rec.get("smiles")
-        y_raw = rec.get("pampa_log_papp", rec.get("y"))
-        if not smi or y_raw is None:
-            n_failed += 1
-            continue
-        try:
-            y_val = float(y_raw)
-        except (TypeError, ValueError):
-            n_failed += 1
-            continue
-        try:
-            out = compute_macrocycle_chameleonicity(
-                str(smi),
-                num_conformers=num_conformers,
-                energy_window_kcal=energy_window_kcal,
-                random_seed=random_seed,
-                backend=backend,
-                apolar_solvent=apolar_solvent,
-                include_hexane=include_hexane,
-            )
-        except (ValueError, RuntimeError) as exc:
-            n_failed += 1
-            if len(failed_examples) < 5:
-                failed_examples.append(f"{str(smi)[:40]}...: {exc}")
-            continue
-        val = out.get(metric)
-        if val is None or not isinstance(val, (int, float)) or not math.isfinite(float(val)):
-            n_failed += 1
-            continue
-        xs.append(float(val))
-        ys.append(y_val)
+    metric_list: list[str] = []
+    for m in [metric, *(metrics if metrics is not None else DEFAULT_BENCHMARK_METRICS)]:
+        if m not in metric_list:
+            metric_list.append(m)
 
-    pearson = _pearson_r(xs, ys)
-    spearman = _spearman_rho(xs, ys)
-    r2 = round(pearson * pearson, 4) if pearson is not None else None
-    return {
+    workers = max(1, int(max_workers))
+    if workers > 1 and len(recs) > 1:
+        tasks = [
+            (r, num_conformers, energy_window_kcal, random_seed, backend, apolar_solvent, include_hexane, 1)
+            for r in recs
+        ]
+        try:
+            with ProcessPoolExecutor(max_workers=min(workers, len(recs))) as ex:
+                evaluated = list(ex.map(_benchmark_eval_worker, tasks))
+        except Exception:
+            with ThreadPoolExecutor(max_workers=min(workers, len(recs))) as ex:
+                evaluated = list(ex.map(_benchmark_eval_worker, tasks))
+    else:
+        tasks = [
+            (r, num_conformers, energy_window_kcal, random_seed, backend, apolar_solvent, include_hexane, DEFAULT_THREADS)
+            for r in recs
+        ]
+        evaluated = [_benchmark_eval_worker(t) for t in tasks]
+
+    scored_rows: list[tuple[dict[str, Any], float, dict[str, Any]]] = []
+    failed_examples: list[str] = []
+    n_failed_compute = 0
+    for rec, y_val, out, err in evaluated:
+        if out is None or y_val is None:
+            n_failed_compute += 1
+            if err and len(failed_examples) < 5:
+                failed_examples.append(err)
+            continue
+        scored_rows.append((rec, y_val, out))
+
+    def _summarize_rows(rows: list[tuple[dict[str, Any], float, dict[str, Any]]]) -> dict[str, dict[str, Any]]:
+        summary: dict[str, dict[str, Any]] = {}
+        for mname in metric_list:
+            mxs: list[float] = []
+            mys: list[float] = []
+            for _, y_v, out_d in rows:
+                val = _extract_metric_value(out_d, mname)
+                if val is not None:
+                    mxs.append(val)
+                    mys.append(y_v)
+            if mxs:
+                summary[mname] = _correlate_pairs(mxs, mys)
+        return summary
+
+    all_summary = _summarize_rows(scored_rows)
+    primary = all_summary.get(metric) or {"n": 0, "spearman_rho": None, "pearson_r": None, "r2": None}
+    n_primary_scored = int(primary["n"])
+    n_failed = len(recs) - n_primary_scored
+
+    result: dict[str, Any] = {
         "metric": metric,
         "n_records": len(recs),
-        "n_scored": len(xs),
+        "n_scored": n_primary_scored,
         "n_failed": int(n_failed),
-        "spearman_rho": round(spearman, 4) if spearman is not None else None,
-        "pearson_r": round(pearson, 4) if pearson is not None else None,
-        "r2": r2,
+        "spearman_rho": primary["spearman_rho"],
+        "pearson_r": primary["pearson_r"],
+        "r2": primary["r2"],
+        "all_metrics_summary": all_summary,
         "failed_examples": failed_examples,
         "backend": backend,
+        "apolar_solvent": apolar_solvent,
         "num_conformers": int(num_conformers),
         "limitations": [
             "Correlation against CycPeptMPDB PAMPA log P_app is a benchmark statistic, not a molecule-level experimental permeability claim.",
             "CycPeptMPDB PAMPA values are experimental log P_app (10^-6 cm/s); higher (less negative) is more permeable.",
         ],
     }
+
+    if stratify_by:
+        groups: dict[str, list[tuple[dict[str, Any], float, dict[str, Any]]]] = {}
+        for item in scored_rows:
+            gval = str(item[0].get(stratify_by) or "unknown")
+            groups.setdefault(gval, []).append(item)
+        result["stratified"] = {
+            g: {"n_scored": len(grows), "metrics": _summarize_rows(grows)}
+            for g, grows in sorted(groups.items())
+        }
+
+    # Optional validation against explicit-solvent 4D-MD observables when present on records
+    md_pairs = [
+        ("3d_psa_open_A2", "water_3d_psa"),
+        ("hexane_3d_psa_A2" if include_hexane or apolar_solvent == "hexane" else "3d_psa_closed_A2", "hexane_3d_psa"),
+        ("delta_3d_psa_water_minus_hexane_A2" if include_hexane else "delta_3d_psa_A2", "delta_3d_psa_chameleonicity"),
+        ("psa_3d_span_A2", "delta_3d_psa_chameleonicity"),
+        ("radius_of_gyration_open_A", "water_avg_rg"),
+        ("radius_of_gyration_closed_A", "hexane_avg_rg"),
+    ]
+    md_val: dict[str, dict[str, Any]] = {}
+    for pred_k, gt_k in md_pairs:
+        pxs: list[float] = []
+        gys: list[float] = []
+        for rec, _, out_d in scored_rows:
+            gv = rec.get(gt_k)
+            pv = _extract_metric_value(out_d, pred_k)
+            if gv is not None and pv is not None and math.isfinite(float(gv)):
+                pxs.append(pv)
+                gys.append(float(gv))
+        if len(pxs) >= 2:
+            md_val[f"{pred_k}_vs_{gt_k}"] = _correlate_pairs(pxs, gys)
+    if md_val:
+        result["md_4d_validation"] = md_val
+
+    return result
