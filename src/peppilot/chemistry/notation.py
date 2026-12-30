@@ -56,7 +56,7 @@ NNAA_MONOMERS: dict[str, dict[str, Any]] = {
     "Nle": {"base": "L", "three": "NLE", "ca": "[C@@H](CCCC)", "stereo": "L", "n_methyl": False, "charge_ph7": 0, "desc": "L-Norleucine (oxidation-resistant Met bioisostere)"},
     "Orn": {"base": "K", "three": "ORN", "ca": "[C@@H](CCC[NH3+])", "stereo": "L", "n_methyl": False, "charge_ph7": 1, "pka": 10.76, "ionizable": "base", "desc": "L-Ornithine"},
     "Dab": {"base": "K", "three": "DAB", "ca": "[C@@H](CC[NH3+])", "stereo": "L", "n_methyl": False, "charge_ph7": 1, "pka": 9.70, "ionizable": "base", "desc": "L-2,4-diaminobutyric acid"},
-    "Hyp": {"base": "P", "three": "HYP", "ca": "hyp_l", "stereo": "L", "n_methyl": False, "charge_ph7": 0, "is_pro": True, "desc": "4-hydroxy-L-proline"},
+    "Hyp": {"base": "P", "three": "HYP", "ca": "hyp_l", "stereo": "L", "n_methyl": False, "charge_ph7": 0, "is_pro": True, "desc": "(2S,4R)-4-hydroxy-L-proline"},
     "Cha": {"base": "F", "three": "CHA", "ca": "[C@@H](CC1CCCCC1)", "stereo": "L", "n_methyl": False, "charge_ph7": 0, "desc": "3-cyclohexyl-L-alanine"},
     "Nal": {"base": "W", "three": "NAL", "ca": "[C@@H](Cc1ccc2ccccc2c1)", "stereo": "L", "n_methyl": False, "charge_ph7": 0, "desc": "3-(2-naphthyl)-L-alanine"},
     "hSer": {"base": "S", "three": "HSE", "ca": "[C@@H](CCO)", "stereo": "L", "n_methyl": False, "charge_ph7": 0, "desc": "L-homoserine"},
@@ -1035,6 +1035,11 @@ def _assemble_compiled_peptide(
         "experimental_conditions": experimental_conditions or {"pH": float(pH)},
         "expected_components": 1,
     }
+    # Explicitly distinguish Hyp from the earlier 4S assignment in cached
+    # identities, including when the optional RDKit verification is disabled.
+    for entry in chemical_spec["noncanonical_monomers"]:
+        if entry["nnaa_code"] == "Hyp":
+            entry["sidechain_stereochemistry"] = "4R"
     chem_hash = _canonical_digest(chemical_spec)
 
     iso_smiles = None
@@ -1301,7 +1306,8 @@ def build_rdkit_smiles_from_compiled(
             else:
                 n_str = f"N{p_ring}"
             if m.nnaa_code == "Hyp":
-                core = f"{n_str}{ca_chir}(C[C@H](O)C{p_ring})"
+                # Traversal runs from C2 to C5, opposite the bundled Hyp template.
+                core = f"{n_str}{ca_chir}(C[C@@H](O)C{p_ring})"
             else:
                 core = f"{n_str}{ca_chir}(CCC{p_ring})"
         elif nnaa_meta.get("is_peptoid"):
