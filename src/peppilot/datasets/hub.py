@@ -31,6 +31,8 @@ from typing import Any
 import urllib.parse
 import urllib.request
 
+from ..chemistry.notation import CYCPEPT_HELM_ALIASES
+
 
 PUBLIC_PEPTIDE_DATABASES: list[dict[str, Any]] = [
     {
@@ -367,8 +369,13 @@ def query_cycpeptmpdb(
             if min_log_pe is not None and val < min_log_pe:
                 continue
             helm = str(row.get("HELM") or "")
-            n_me = len(re.findall(r"\[me[A-Za-z]", helm)) + helm.count("[Sar]")
-            d_cnt = len(re.findall(r"\[d[A-Z]", helm))
+            # Normalize known bracketed aliases for counting only. Keep the
+            # source HELM intact for display, motif search and provenance.
+            count_helm = helm
+            for alias, canonical in CYCPEPT_HELM_ALIASES.items():
+                count_helm = count_helm.replace(f"[{alias}]", f"[{canonical}]")
+            n_me = len(re.findall(r"\[me[A-Za-z]", count_helm)) + count_helm.count("[Sar]")
+            d_cnt = len(re.findall(r"\[d[A-Z]|\[med[ACDEFHIKLMNQRSTVWY]\]", count_helm))
             if require_n_methyl and n_me == 0:
                 continue
             if require_d_aa and d_cnt == 0:

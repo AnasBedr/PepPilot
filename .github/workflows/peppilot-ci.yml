@@ -50,14 +50,19 @@ jobs:
           /tmp/min_venv/bin/pip install .
           cd /tmp
           /tmp/min_venv/bin/python - <<'PY'
-          import json, subprocess
+          import json, os, subprocess
+          from pathlib import Path
+          skills_root = Path(os.environ["GITHUB_WORKSPACE"]) / "skills"
+          skill_mds = list(skills_root.rglob("SKILL.md"))
+          expected_total = len(skill_mds)
+          expected_exec = sum(1 for p in skill_mds if "entrypoint:" in p.read_text(encoding="utf-8"))
           doc = json.loads(subprocess.check_output(["/tmp/min_venv/bin/peppilot", "doctor"], text=True))
           print(json.dumps(doc, indent=2))
           assert doc["install_mode"] == "wheel_package", doc
           assert doc["agents_md_present"] is True, doc
           assert doc["registered_domain_tools"] == 14, doc
-          assert doc["mounted_skills_total"] == 29, f"Expected 25 wheel skills, got {doc['mounted_skills_total']}"
-          assert doc["executable_heavy_cli_skills"] == 19, f"Expected 15 executable wheel skills, got {doc['executable_heavy_cli_skills']}"
+          assert doc["mounted_skills_total"] == expected_total >= 29, f"Expected {expected_total} wheel skills, got {doc['mounted_skills_total']}"
+          assert doc["executable_heavy_cli_skills"] == expected_exec >= 19, f"Expected {expected_exec} executable wheel skills, got {doc['executable_heavy_cli_skills']}"
           PY
           /tmp/min_venv/bin/peppilot dbs
           /tmp/min_venv/bin/peppilot synthesis "ac-G-M-A-R-M-K-V-M-nh2@TBMB(2,5,8)"
@@ -73,8 +78,11 @@ jobs:
 
           ws = Path("/tmp/wheel_mcp_test")
           srv = PepPilotMCPServer(repo_root=Path("/tmp"), workspace_dir=ws)
-          skills_res = srv.call_tool("peppilot_search_skills", {"limit": 30})
-          assert skills_res["total_mounted"] == 29, skills_res
+          skills_root = Path(os.environ["GITHUB_WORKSPACE"]) / "skills"
+          expected_total = len(list(skills_root.rglob("SKILL.md")))
+          skills_res = srv.call_tool("peppilot_search_skills", {"limit": 200})
+          assert skills_res["total_mounted"] == expected_total >= 29, skills_res
+          assert len(skills_res["skills"]) == expected_total, skills_res
           run_res = srv.call_tool("peppilot_run_skill", {"skill_id": "biln-helm-compiler", "stdin_json": {"notation": "ac-G-M-A-R-M-K-V-M-nh2@TBMB(2,5,8)"}})
           assert run_res["ok"] is True and run_res["result"]["rdkit_verified"] is True, run_res
 

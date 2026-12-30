@@ -103,7 +103,10 @@ class _ScalarGP:
         sq = sum((u - v) ** 2 for u, v in zip(a, b))
         return math.exp(-0.5 * sq / (self.lengthscale * self.lengthscale))
 
-    def fit(self, xs: list[list[float]], ys: list[float], extra_vars: list[float] | None = None) -> None:
+    def fit(
+        self, xs: list[list[float]], ys: list[float], extra_vars: list[float] | None = None,
+        *, use_numpy: bool = False,
+    ) -> None:
         self.x_train = [list(x) for x in xs]
         if not ys:
             self.lower = []
@@ -115,6 +118,20 @@ class _ScalarGP:
         y_norm = [(y - self.y_mean) / self.y_std for y in ys]
 
         n = len(xs)
+        if use_numpy:
+            # The peptide extra includes NumPy. Keep the core model dependency-free.
+            import numpy as np
+
+            x = np.asarray(xs, dtype=float)
+            norms = np.einsum("ij,ij->i", x, x)
+            d2 = np.maximum(0.0, norms[:, None] + norms[None, :] - 2.0 * (x @ x.T))
+            gram = np.exp(-0.5 * d2 / self.lengthscale**2)
+            extra = np.asarray(extra_vars) if extra_vars is not None else 0.0
+            np.fill_diagonal(gram, 1.0 + np.maximum(self.noise + extra, 1e-5))
+            self.lower = np.linalg.cholesky(gram).tolist()
+            tmp = _solve_lower(self.lower, y_norm)
+            self.alpha = _solve_upper_from_lower(self.lower, tmp)
+            return
         k_mat = [[0.0] * n for _ in range(n)]
         for i in range(n):
             for j in range(i, n):

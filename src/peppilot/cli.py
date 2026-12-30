@@ -25,6 +25,9 @@ from .datasets.hub import (
     query_cycpeptmpdb,
     query_dbaasp,
 )
+from .design.edit_inputs import (
+    EDIT_TYPES, FILTERS, RANK_MODES, SCAN_MODES, enumerate_edits, is_single_edit_batch, rank_edits,
+)
 from .design.generators import MonomerOptimizationEngine, score_macrocycle_developability
 from .infra.bus.skill_loader import SkillRegistry
 from .jobs.broker import Broker
@@ -149,10 +152,16 @@ def main(argv: list[str] | None = None) -> int:
 
     p_opt = sub.add_parser("optimize", help="Enumerate anchor-protected monomer modifications or GP Pareto batch")
     p_opt.add_argument("notation", help="Parent BILN or HELM notation")
-    p_opt.add_argument("--pH", type=float, default=7.4)
-    p_opt.add_argument("--max-candidates", type=int, default=40)
-    p_opt.add_argument("--history-json", default=None)
-    p_opt.add_argument("--batch-size", type=int, default=8)
+    p_opt.add_argument("--pH", type=float, help="Override the history file pH (default 7.4)")
+    p_opt.add_argument("--max-candidates", type=int, help="Pool limit (default 120 for single_edit enumeration, 40 for other scans, 240 for single-edit ranking)")
+    p_opt.add_argument("--history-json", help="Rank using a JSON object with history or history_records and objectives")
+    p_opt.add_argument("--scan-mode", choices=SCAN_MODES, help="Enumeration only. Use single_edit for edit filters")
+    p_opt.add_argument("--feature-mode", choices=RANK_MODES, help="Ranking only. Use residue_pairs or morgan3 for single edits")
+    p_opt.add_argument("--edit-types", nargs="+", choices=EDIT_TYPES, help="Single-edit strategies (space separated)")
+    p_opt.add_argument("--canonical-subset", help="One-letter replacement targets, e.g. AF")
+    p_opt.add_argument("--nnaa-subset", nargs="+", help="Registered replacement codes, e.g. Aib Nle")
+    p_opt.add_argument("--fixed-positions", type=int, nargs="+", help="One-based positions in supplied notation")
+    p_opt.add_argument("--batch-size", type=int, help="Override the history file batch size (default 8)")
 
     p_dbs = sub.add_parser("dbs", help="List or query the 12 harmonized public peptide databases (CycPeptMPDB, DBAASP, ChEMBL)")
     p_dbs.add_argument("--query-db", choices=["cycpeptmpdb", "dbaasp", "chembl"], default=None)
@@ -249,17 +258,35 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "optimize":
         eng = MonomerOptimizationEngine()
+        options = {}
         if args.history_json:
-            hist_data = json.loads(Path(args.history_json).read_text(encoding="utf-8"))
-            res = eng.propose_surrogate_pareto_batch(
-                parent_notation=args.notation,
-                history_records=hist_data.get("history", []),
-                objectives=hist_data.get("objectives", [{"name": "score", "direction": "maximize"}]),
-                batch_size=args.batch_size,
-                pH=args.pH,
-            )
-        else:
-            res = eng.enumerate_medicinal_modifications(args.notation, pH=args.pH, max_candidates=args.max_candidates)
+            options = json.loads(Path(args.history_json).read_text(encoding="utf-8"))
+            if not isinstance(options, dict):
+                parser.error("--history-json must contain an object")
+            if "history" in options:
+                history = options.pop("history")
+                if "history_records" in options and history != options["history_records"]:
+                    parser.error("Conflicting history and history_records")
+                options["history_records"] = history
+            options.setdefault("objectives", [{"name": "score", "direction": "maximize"}])
+            if args.batch_size is not None:
+                options["batch_size"] = args.batch_size
+        # Preserve the complete ranking payload for shared validation. Apply
+        # only explicitly provided flags so defaults cannot mask file values.
+        options["parent_notation"] = args.notation
+        for key in (*FILTERS, "feature_mode", "scan_mode", "max_candidates", "fixed_positions", "pH"):
+            if getattr(args, key) is not None:
+                options[key] = getattr(args, key)
+        try:
+            if args.history_json:
+                # This CLI flag historically applied only to enumeration.
+                if not is_single_edit_batch(options) and options.get("feature_mode", "legacy") == "legacy":
+                    options.pop("max_candidates", None)
+                res = rank_edits(eng, options)
+            else:
+                res = enumerate_edits(eng, options, default_limit=40)
+        except (TypeError, ValueError) as exc:
+            parser.error(str(exc))
         print(json.dumps(res, indent=2, ensure_ascii=False))
         return 0
 

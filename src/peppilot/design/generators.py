@@ -28,6 +28,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+from functools import lru_cache
 import random
 import shutil
 import subprocess
@@ -45,6 +46,11 @@ from ..chemistry.parameter_bundles import infer_parameter_bundles_for_peptide
 from ..infra.sandbox.process_scope import ProcessScope
 from ..infra.world_model.base import ObjectiveSpec, ParameterSpec
 from ..infra.world_model.gaussian_process import _ScalarGP, _encode_candidate, _expected_improvement
+from .cyclic_nme import FEATURE_MODES, Structure, compile_ring, prepare_site_data, ring_edits, tie_info
+from .single_edit import (
+    EDIT_MODES, RING, compile_chain, edit_distance, edit_structure, generate,
+    sequence, validate_chain,
+)
 
 # Kyte-Doolittle hydropathy for rapid biophysical embedding
 _KD_HYDRO: dict[str, float] = {
@@ -72,7 +78,9 @@ def detect_crosslink_anchors(compiled: CompiledPeptide) -> list[int]:
     return sorted(anchors)
 
 
-def score_macrocycle_developability(compiled: CompiledPeptide) -> dict[str, Any]:
+def score_macrocycle_developability(
+    compiled: CompiledPeptide, *, circular: bool = False, normalize_sar: bool = False,
+) -> dict[str, Any]:
     """Deterministic atomistic & monomer-aware biophysical / bRo5 permeability / protease pre-gate."""
     n = compiled.length
     n_methyl_count = sum(1 for m in compiled.monomers if m.n_methyl)
@@ -80,7 +88,12 @@ def score_macrocycle_developability(compiled: CompiledPeptide) -> dict[str, Any]
     nnaa_count = sum(1 for m in compiled.monomers if m.nnaa_code is not None)
     peptoid_count = sum(1 for m in compiled.monomers if m.nnaa_code in PEPTOID_MONOMERS)
     beta_aa_count = sum(1 for m in compiled.monomers if m.nnaa_code in BETA_AA_MONOMERS)
-    anchors = set(detect_crosslink_anchors(compiled))
+    if circular:
+        validate_chain(compiled)
+        if compiled.topology_class != RING:
+            raise ValueError("Circular scoring requires a simple head-to-tail ring")
+    # The two ends of a written cycle are adjacent like any other residue pair.
+    anchors = set() if circular else set(detect_crosslink_anchors(compiled))
 
     # Protease susceptibility scan: Trypsin (L-K, L-R not followed by P and not N-methylated at P1')
     # and Chymotrypsin (L-F, L-W, L-Y, L-L unmodified)
@@ -88,8 +101,13 @@ def score_macrocycle_developability(compiled: CompiledPeptide) -> dict[str, Any]
     for idx, m in enumerate(compiled.monomers):
         if m.index in anchors or m.stereo == "D" or m.nnaa_code is not None:
             continue
-        next_m = compiled.monomers[idx + 1] if idx + 1 < n else None
-        next_shielded = bool(next_m and (next_m.base_aa == "P" or next_m.n_methyl or next_m.stereo == "D"))
+        next_m = compiled.monomers[(idx + 1) % n] if circular or idx + 1 < n else None
+        # The single-edit path accepts both spellings of N-methylglycine.
+        # Keep the original default scoring convention for existing callers.
+        next_shielded = bool(next_m and (
+            next_m.base_aa == "P" or next_m.n_methyl or next_m.stereo == "D"
+            or (normalize_sar and next_m.nnaa_code == "Sar")
+        ))
         if m.base_aa in {"K", "R"} and not next_shielded:
             protease_liabilities.append({"residue": m.index, "token": m.raw, "enzyme": "trypsin"})
         elif m.base_aa in {"F", "W", "Y"} and not next_shielded:
@@ -190,6 +208,41 @@ def _rebuild_biln_with_replacement(compiled: CompiledPeptide, pos_to_new_token: 
     return ".".join([rebuilt_chain, *ext_parts]) if ext_parts else rebuilt_chain
 
 
+_SIX_SPECS = [
+    ParameterSpec(name="charge", kind="continuous", low=-10.0, high=15.0),
+    ParameterSpec(name="mean_hydro", kind="continuous", low=-4.5, high=4.5),
+    ParameterSpec(name="perm_idx", kind="continuous", low=0.0, high=1.0),
+    ParameterSpec(name="stab_idx", kind="continuous", low=0.0, high=1.0),
+    ParameterSpec(name="tpsa_norm", kind="continuous", low=0.1, high=2.5),
+    ParameterSpec(name="clogp", kind="continuous", low=-8.0, high=8.0),
+]
+def six_features(
+    comp: CompiledPeptide, *, circular: bool = False, normalize_sar: bool = False,
+) -> tuple[float, ...]:
+    """Original six GP coordinates, optionally scoring the closure as an ordinary bond."""
+    dev = score_macrocycle_developability(comp, circular=circular, normalize_sar=normalize_sar)
+    rd = dev["rdkit_descriptors"]
+    raw = {
+        "charge": float(comp.total_charge),
+        "mean_hydro": float(dev["mean_hydropathy"]),
+        "perm_idx": float(dev["macrocycle_permeability_index"]),
+        "stab_idx": float(dev["proteolytic_stability_index"]),
+        "tpsa_norm": float(rd.get("tpsa_A2", 250.0)) / 400.0,
+        "clogp": float(rd.get("clogp", 0.0)),
+    }
+
+    return tuple(_encode_candidate(raw, _SIX_SPECS))
+
+
+@lru_cache(maxsize=4096)
+def edit_encoder(notation: str, pH: float, mode: str) -> Structure:
+    if mode == "legacy":
+        comp = compile_chain(notation, pH)
+        values = six_features(comp, circular=comp.topology_class == RING, normalize_sar=True)
+        return Structure(validate_chain(comp), sequence(comp), tuple(enumerate(values)))
+    return edit_structure(notation, pH, mode)
+
+
 class MonomerOptimizationEngine:
     """Anchor-protected monomer-level mutation & Laplace-Tobit GP Pareto proposal engine."""
 
@@ -203,32 +256,76 @@ class MonomerOptimizationEngine:
         enable_n_methyl_scan: bool = True,
         enable_d_enantiomer_shield: bool = True,
         enable_nnaa_bioisosteres: bool = True,
-        canonical_subset: str = "ADEFGHIKLNQRSTVWY",
+        canonical_subset: str | None = None,
         max_candidates: int = 120,
+        scan_mode: str = "legacy",
+        edit_types: list[str] | None = None,
+        nnaa_subset: list[str] | None = None,
     ) -> dict[str, Any]:
-        """Generate chemically verified monomer-level medicinal chemistry modifications in BILN/HELM."""
-        parent = parse_notation(parent_notation, pH=pH, verify_rdkit=True)
-        auto_anchors = set(detect_crosslink_anchors(parent))
+        """Generate verified BILN/HELM edits.
+
+        Opt-in cyclic_nme scans a simple head-to-tail ring only. It excludes
+        other strategies and keeps explicit fixed_positions in input coordinates.
+        single_edit supports independent edit_types and registered monomers.
+        """
+        if scan_mode not in ("legacy", "cyclic_nme", "single_edit"):
+            raise ValueError("Unknown scan_mode")
+        single = scan_mode == "single_edit"
+        if not single and (edit_types is not None or nnaa_subset is not None):
+            raise ValueError("Use scan_mode=single_edit for edit_types and nnaa_subset")
+        circular = scan_mode == "cyclic_nme"
+        if circular and not math.isfinite(pH):
+            raise ValueError("pH must be finite")
+        metadata = {}
+        if single:
+            parent = compile_chain(parent_notation, pH)
+            edits, metadata = generate(
+                parent, pH=pH, fixed=fixed_positions, limit=max_candidates,
+                edit_types=edit_types, canonical_subset=canonical_subset, nnaa_subset=nnaa_subset,
+                enabled={"canonical": enable_canonical_point_mutants, "d_inversion": enable_d_enantiomer_shield,
+                         "n_methyl": enable_n_methyl_scan, "nnaa": enable_nnaa_bioisosteres},
+            )
+            circular = parent.topology_class == RING
+        else:
+            parent = (compile_ring(parent_notation, pH) if circular else
+                      parse_notation(parent_notation, pH=pH, verify_rdkit=True))
+            if canonical_subset is None:
+                canonical_subset = "ADEFGHIKLNQRSTVWY"
+        if circular and not single:
+            if fixed_positions is not None and (
+                not isinstance(fixed_positions, (list, tuple))
+                or any(type(i) is not int or not 1 <= i <= parent.length for i in fixed_positions)
+            ):
+                raise ValueError(f"fixed_positions must be integer sites within 1..{parent.length}")
+            if not enable_n_methyl_scan or type(max_candidates) is not int or max_candidates <= 0:
+                raise ValueError("cyclic_nme requires N-methyl scanning and a positive max_candidates")
+            enable_canonical_point_mutants = enable_d_enantiomer_shield = enable_nnaa_bioisosteres = False
+        auto_anchors = set() if circular else set(detect_crosslink_anchors(parent))
         locked = auto_anchors | set(fixed_positions or [])
         if any(p < 1 or p > parent.length for p in locked):
             raise ValueError(f"fixed_positions must be within 1..{parent.length}")
 
-        parent_dev = score_macrocycle_developability(parent)
+        parent_dev = score_macrocycle_developability(parent, circular=circular, normalize_sar=single)
         proposals: list[dict[str, Any]] = []
         seen_hashes: set[str] = {parent.chemical_hash}
 
-        def _try_add(new_biln: str, strategy: str, rationale: str, edit_desc: str) -> None:
+        def _try_add(
+            new_biln: str | CompiledPeptide, strategy: str, rationale: str, edit_desc: str,
+            sites: list[int] | None = None, edit_type: str | None = None,
+        ) -> None:
             if len(proposals) >= max_candidates:
                 return
-            cand = parse_notation(new_biln, pH=pH, verify_rdkit=True)
+            cand = new_biln if isinstance(new_biln, CompiledPeptide) else parse_notation(new_biln, pH=pH, verify_rdkit=True)
             if cand.chemical_hash in seen_hashes:
                 return
             seen_hashes.add(cand.chemical_hash)
-            dev = score_macrocycle_developability(cand)
+            dev = score_macrocycle_developability(cand, circular=circular, normalize_sar=single)
             proposals.append(
                 {
                     "candidate_id": f"mod_{len(proposals) + 1:03d}",
                     "strategy": strategy,
+                    **({"edit_type": edit_type} if edit_type else {}),
+                    **({"site_index": sites[0], "equivalent_sites": sites} if sites else {}),
                     "edit": edit_desc,
                     "rationale": rationale,
                     "canonical_biln": cand.canonical_biln,
@@ -246,6 +343,18 @@ class MonomerOptimizationEngine:
                     "rdkit_descriptors": dev["rdkit_descriptors"],
                 }
             )
+
+        if single:
+            for edit in edits:
+                site = edit.sites[0]
+                before = parent.monomers[site - 1].raw
+                _try_add(edit.product, edit.strategy, "One residue edited; topology and termini preserved",
+                         f"{before}{site}->{edit.target}", edit.sites, edit.kind)
+            return {
+                "status": "ok", "engine_version": "peppilot-monomer-optimizer/1.0",
+                "parent": parent_dev, "locked_positions": sorted(locked),
+                "candidate_count": len(proposals), "candidates": proposals, **metadata,
+            }
 
         # 1. Protease & oxidation liability targeted NNAA / D-AA / N-methyl shielding (highest med-chem priority)
         if enable_nnaa_bioisosteres:
@@ -296,7 +405,14 @@ class MonomerOptimizationEngine:
                 )
 
         # 3. Backbone N-methylation scan (reduces HBD by 1 per amide to improve PAMPA permeability)
-        if enable_n_methyl_scan:
+        if circular:
+            for product, sites in ring_edits(parent, fixed_positions, pH):
+                m = parent.monomers[sites[0] - 1]
+                _try_add(product, "n_methyl_scan", "Single backbone N-methyl edit on a closed ring",
+                         f"{m.raw}{m.index}->me{m.raw}", sites)
+                if len(proposals) >= max_candidates:
+                    break
+        elif enable_n_methyl_scan:
             for m in parent.monomers:
                 if m.index in locked or m.n_methyl or m.base_aa == "P" or m.nnaa_code == "Hyp":
                     continue
@@ -333,6 +449,7 @@ class MonomerOptimizationEngine:
             "engine_version": "peppilot-monomer-optimizer/1.0",
             "parent": parent_dev,
             "locked_positions": sorted(locked),
+            **({"scan_mode": scan_mode} if circular else {}),
             "candidate_count": len(proposals),
             "candidates": proposals,
         }
@@ -347,43 +464,52 @@ class MonomerOptimizationEngine:
         fixed_positions: list[int] | None = None,
         pH: float = 7.4,
         seed: int = 42,
+        feature_mode: str = "legacy",
+        edit_types: list[str] | None = None,
+        canonical_subset: str | None = None,
+        nnaa_subset: list[str] | None = None,
+        max_candidates: int = 240,
     ) -> dict[str, Any]:
         """Rank & propose diverse next-round BILN candidates using CensoredMultiObjectiveGP over biophysical features.
 
         Supports real right/left-censored experimental observations (e.g. `Kd > 100 uM` -> `censoring="right"`).
+        Opt-in cyclic_pairs_nme and morgan3_nme use the same cyclic_nme pool.
+        residue_pairs, morgan3, or legacy with explicit edit_types use the
+        same registered, single-edit pool on simple rings and linear peptides.
+        Inspect status, warnings and top_tie_sites before interpreting the batch.
         """
+        if feature_mode not in ("legacy", *FEATURE_MODES, *EDIT_MODES):
+            raise ValueError("Unknown feature_mode")
+        single = feature_mode in EDIT_MODES or (feature_mode == "legacy" and edit_types is not None)
+        if not single and (edit_types is not None or canonical_subset is not None or
+                           nnaa_subset is not None or max_candidates != 240):
+            raise ValueError("Edit controls require residue_pairs, morgan3 or legacy with explicit edit_types")
+        if single:
+            if not isinstance(history_records, list) or not isinstance(objectives, list):
+                raise ValueError("history_records and objectives must be arrays")
+            if any(not isinstance(o, dict) or isinstance(o.get("weight"), bool)
+                   or not isinstance(o.get("weight", 1.0), (float, int)) for o in objectives):
+                raise ValueError("Expected objective mappings with numeric weights")
+        guarded = single or feature_mode in FEATURE_MODES
+        if guarded and (type(batch_size) is not int or batch_size < 1):
+            raise ValueError("batch_size must be a positive integer")
         pool_res = self.enumerate_medicinal_modifications(
             parent_notation,
             pH=pH,
             fixed_positions=fixed_positions,
-            max_candidates=240,
+            max_candidates=max_candidates,
+            scan_mode="single_edit" if single else ("cyclic_nme" if guarded else "legacy"),
+            edit_types=edit_types, canonical_subset=canonical_subset, nnaa_subset=nnaa_subset,
         )
         pool = pool_res["candidates"]
-        if not pool:
+        if not guarded and not pool:
             return {"status": "empty_pool", "proposed": []}
 
-        # Embed any BILN candidate into a smooth 6D physical descriptor vector for the GP surrogate
-        def _embed(biln_str: str) -> dict[str, float]:
-            comp = parse_notation(biln_str, pH=pH, verify_rdkit=True)
-            dev = score_macrocycle_developability(comp)
-            rd = dev["rdkit_descriptors"]
-            return {
-                "charge": float(comp.total_charge),
-                "mean_hydro": float(dev["mean_hydropathy"]),
-                "perm_idx": float(dev["macrocycle_permeability_index"]),
-                "stab_idx": float(dev["proteolytic_stability_index"]),
-                "tpsa_norm": float(rd.get("tpsa_A2", 250.0)) / 400.0,
-                "clogp": float(rd.get("clogp", 0.0)),
-            }
-
-        param_specs = [
-            ParameterSpec(name="charge", kind="continuous", low=-10.0, high=15.0),
-            ParameterSpec(name="mean_hydro", kind="continuous", low=-4.5, high=4.5),
-            ParameterSpec(name="perm_idx", kind="continuous", low=0.0, high=1.0),
-            ParameterSpec(name="stab_idx", kind="continuous", low=0.0, high=1.0),
-            ParameterSpec(name="tpsa_norm", kind="continuous", low=0.1, high=2.5),
-            ParameterSpec(name="clogp", kind="continuous", low=-8.0, high=8.0),
-        ]
+        if guarded and any(
+            not isinstance(o, dict) or not isinstance(o.get("metric") or o.get("name"), str)
+            for o in objectives
+        ):
+            raise ValueError("Each objective requires a metric name")
         obj_specs = [
             ObjectiveSpec(
                 metric=str(o.get("metric") or o["name"]),
@@ -395,18 +521,37 @@ class MonomerOptimizationEngine:
 
         observed_hashes: set[str] = set()
         valid_hist: list[dict[str, Any]] = []
-        for idx, row in enumerate(history_records):
-            if str(row.get("qc_status", "valid")) != "valid":
-                continue
-            not_str = row["notation"]
-            comp_h = parse_notation(not_str, pH=pH, verify_rdkit=True)
-            observed_hashes.add(comp_h.chemical_hash)
-            valid_hist.append(
-                {
-                    "vec": _encode_candidate(_embed(not_str), param_specs),
-                    "metrics": {str(k): float(v) for k, v in (row.get("objectives") or row.get("metrics") or {}).items()},
-                    "censoring": dict(row.get("censoring") or {}),
-                }
+        report: dict[str, Any] = {}
+        if guarded:
+            report, valid_hist, prepared = prepare_site_data(
+                parent_notation, pool, history_records, obj_specs, pH, feature_mode,
+                **({"encoder": edit_encoder, "distance": edit_distance} if single else {}),
+            )
+            if single:
+                for key in ("scan_mode", "edit_types", "total_unique_candidates", "max_candidates", "truncated"):
+                    report[key] = pool_res[key]
+                if report["truncated"]:
+                    report["warnings"].append("Candidate pool truncated before ranking and history exclusion.")
+            if not prepared:
+                return report
+        else:
+            for row in history_records:
+                if str(row.get("qc_status", "valid")) != "valid":
+                    continue
+                not_str = row["notation"]
+                comp_h = parse_notation(not_str, pH=pH, verify_rdkit=True)
+                observed_hashes.add(comp_h.chemical_hash)
+                valid_hist.append(
+                    {
+                        "vec": list(six_features(comp_h)),
+                        "metrics": {str(k): float(v) for k, v in (row.get("objectives") or row.get("metrics") or {}).items()},
+                        "censoring": dict(row.get("censoring") or {}),
+                    }
+                )
+
+            prepared = (
+                (cand, list(six_features(parse_notation(cand["canonical_biln"], pH=pH, verify_rdkit=True))))
+                for cand in pool if cand["chemical_hash"] not in observed_hashes
             )
 
         # Fit exact censoring-aware _ScalarGP per objective (pseudo-target shift + heteroscedastic censoring variance)
@@ -437,15 +582,13 @@ class MonomerOptimizationEngine:
                 ys.append(y_val)
             if xs:
                 sgp = _ScalarGP(lengthscale=0.45, noise=0.04)
-                sgp.fit(xs, ys, extra_vars=extra_vars)
+                sgp.fit(xs, ys, extra_vars=extra_vars, use_numpy=guarded)
                 gp_models[o.metric] = (sgp, max(ys))
 
         rng = random.Random(seed)
         scored_pool: list[tuple[float, dict[str, Any]]] = []
-        for cand in pool:
-            if cand["chemical_hash"] in observed_hashes:
-                continue
-            vec = _encode_candidate(_embed(cand["canonical_biln"]), param_specs)
+        raw_means: dict[str, list[float]] = {o.metric: [] for o in obj_specs}
+        for cand, vec in prepared:
             if gp_models:
                 acq = 0.0
                 cand_pred_summary: dict[str, Any] = {}
@@ -454,6 +597,8 @@ class MonomerOptimizationEngine:
                         continue
                     sgp, best_signed_y = gp_models[o.metric]
                     mu_signed, std = sgp.predict(vec)
+                    if guarded:
+                        raw_means[o.metric].append(mu_signed)
                     sign = 1.0 if o.direction == "maximize" else -1.0
                     ei = _expected_improvement(mu_signed, std, best_signed_y, xi=0.01)
                     acq += o.weight * (ei + 0.25 * mu_signed)
@@ -470,17 +615,49 @@ class MonomerOptimizationEngine:
                     + 1e-3 * rng.random()
                 )
                 cand["surrogate_posterior"] = None
+            if guarded and not math.isfinite(acq):
+                raise ValueError("Non-finite acquisition score")
             cand["acquisition_score"] = round(float(acq), 5)
             scored_pool.append((acq, cand))
 
         scored_pool.sort(key=lambda x: x[0], reverse=True)
+
+        if guarded:
+            # For equal scores the incoming order is isomeric graph order.
+            report.update(tie_info(scored_pool, batch_size))
+            if single and report["top_tie_count"] > 1:
+                # A site alone is ambiguous when several replacements tie there.
+                report["top_tie_edits"] = [
+                    {k: c[k] for k in ("candidate_id", "edit_type", "edit", "equivalent_sites")}
+                    for _, c in scored_pool[:report["top_tie_count"]]
+                ]
+            if report["score_ties"]:
+                report["warnings"].append("Within each score tie, display order has no ranking meaning.")
+            flat = [
+                key for key, means in raw_means.items()
+                if len(means) > 1 and max(means) - min(means) <= 1e-9
+            ]
+            report["flat_mean_objectives"] = flat
+            if flat:
+                report["warnings"].append(
+                    "Posterior means do not distinguish sites for " + ", ".join(flat)
+                    + ". An uncertainty difference does not imply a predicted gain."
+                )
+            tied = report["top_tie_count"] == len(scored_pool) > 1
+            if tied or len(flat) == len(obj_specs):
+                return {
+                    **report, "status": "all_tied" if tied else "flat_posterior_mean", "batch_size": 0,
+                    "evaluated_pool_size": len(scored_pool), "proposed_candidates": [],
+                    "unranked_candidates": [c for _, c in scored_pool],
+                }
 
         selected: list[dict[str, Any]] = []
         used_edits: set[str] = set()
         for _, cand in scored_pool:
             if len(selected) >= batch_size:
                 break
-            pos_tag = "".join(ch for ch in cand["edit"].split("->")[0] if ch.isdigit())
+            pos_tag = (str(cand["site_index"]) if single else
+                       "".join(ch for ch in cand["edit"].split("->")[0] if ch.isdigit()))
             key = f"{cand['strategy']}:{pos_tag}"
             if key in used_edits and len(scored_pool) > batch_size * 2:
                 continue
@@ -496,8 +673,16 @@ class MonomerOptimizationEngine:
                     selected.append(cand)
                     sel_hashes.add(cand["chemical_hash"])
 
+        if single:
+            # Site diversity can skip a tied option before the nominal cutoff.
+            selected_ids = {c["candidate_id"] for c in selected}
+            report["batch_splits_tie"] = any(
+                0 < len(selected_ids.intersection(group)) < len(group)
+                for group in report["score_ties"]
+            )
         return {
             "status": "ok",
+            **report,
             "surrogate_model": "CensoredMultiObjectiveGP(Heteroscedastic-Tobit-EI)",
             "history_count": len(valid_hist),
             "evaluated_pool_size": len(scored_pool),
