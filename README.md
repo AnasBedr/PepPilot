@@ -214,8 +214,62 @@ codex
 
 ---
 
-## 🤝 Contributing, Open Bounties & License
+## 🤝 Contributing & Open Bounties
 
 - **🔌 Drop-In Extensibility**: Add a new skill (`skills/native/<name>/SKILL.md` + `scripts/run.py`), register new non-natural monomers/crosslinkers (`src/peppilot/chemistry/notation.py`), or plug in external GPU models via `SubprocessWorldModelAdapter`.
-- **🏆 Open Co-Building Bounties ([`CONTRIBUTING.md`](CONTRIBUTING.md))**: Community bounties **#2** (Physics-Rollout MCTS) and **#3** (Stapled/Thioacetal/Peptoid Parameter Bundles) were completed by [`@yisuanwang`](https://github.com/yisuanwang) ([PR #4](https://github.com/YuyangSunshine/PepPilot/pull/4), [PR #5](https://github.com/YuyangSunshine/PepPilot/pull/5)). We welcome collaborators (including technical report co-authorship) on remaining bounties: GPU `Boltz-2 + OpenMM` induced-fit refinement and budget-matched multi-target benchmarks!
-- **📄 License & Citation**: Released under the **MIT License** ([`LICENSE`](LICENSE), third-party attributions in [`NOTICE`](NOTICE), citation metadata in [`CITATION.cff`](CITATION.cff)). Built upon open-source foundations from `Boehringer-Ingelheim/pyPept`, `dfwlab/cyclicpeptide`, `adaptyvbio/protein-design-skills`, `MolecularAI/PepINVENT`, `ndharms/peptide-agent`, `HannesStark/boltzgen`, `martinpacesa/BindCraft`, `MSDLLCpapers/PepThink-R1`, `houxuc-rgb/AgentPeptide`, and `MacromNex`.
+- **🏆 Open Co-Building Bounties ([`CONTRIBUTING.md`](CONTRIBUTING.md))**: Community bounties **#2** (Physics-Rollout MCTS) and **#3** (Stapled/Thioacetal/Peptoid Parameter Bundles) were completed by [`@yisuanwang`](https://github.com/yisuanwang) ([PR #4](https://github.com/YuyangSunshine/PepPilot/pull/4), [PR #5](https://github.com/YuyangSunshine/PepPilot/pull/5)). We welcome collaborators (including technical report co-authorship) on remaining bounties: GPU `Boltz-2 + OpenMM` induced-fit refinement, new native Tier-1 skills, and budget-matched multi-target benchmarks!
+
+---
+
+## ✨ Star History
+
+<a href="https://www.star-history.com/#YuyangSunshine/PepPilot&Date">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=YuyangSunshine/PepPilot&type=Date&theme=dark" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=YuyangSunshine/PepPilot&type=Date" />
+   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=YuyangSunshine/PepPilot&type=Date" width="100%" />
+ </picture>
+</a>
+
+---
+
+## 📝 Citing
+
+If you find **PepPilot** useful in your research, please consider citing this repository (see [`CITATION.cff`](CITATION.cff)):
+
+```bibtex
+@software{peppilot2026,
+  title   = {PepPilot: Autonomous Scientific Agent for Macrocyclic, Lariat & Crosslinked Bicyclic Peptide Design},
+  author  = {PepPilot Contributors},
+  year    = {2026},
+  version = {0.3.2},
+  url     = {https://github.com/YuyangSunshine/PepPilot},
+  license = {MIT}
+}
+```
+
+---
+
+## 👥 Community Contributors
+
+Thank you to everyone contributing code, chemistry benchmarks, and physics protocols to **PepPilot**!
+
+<a href="https://github.com/YuyangSunshine/PepPilot/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=YuyangSunshine/PepPilot" alt="PepPilot Community Contributors" />
+</a>
+
+<sub>Auto-updated from the GitHub <a href="https://github.com/YuyangSunshine/PepPilot/graphs/contributors">contributors graph</a>.</sub>
+
+---
+
+## 📄 License
+
+This project is released under the **MIT License** — see [`LICENSE`](LICENSE) for full terms.
+
+Third-party open-source attributions and upstream dataset/protocol notices (including `Boehringer-Ingelheim/pyPept`, `dfwlab/cyclicpeptide`, `adaptyvbio/protein-design-skills`, `MolecularAI/PepINVENT`, `ndharms/peptide-agent`, `HannesStark/boltzgen`, `martinpacesa/BindCraft`, `MSDLLCpapers/PepThink-R1`, `houxuc-rgb/AgentPeptide`, and `MacromNex`) are documented in [`NOTICE`](NOTICE).
+
+---
+
+<p align="center">
+  <sub><strong>PepPilot</strong> · Physics-gated autonomous scientific agent for peptide design · <a href="README_zh.md">简体中文</a> · <a href="CONTRIBUTING.md">Contributing</a> · <a href="LICENSE">MIT License</a></sub>
+</p>

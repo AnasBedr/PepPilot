@@ -214,8 +214,62 @@ codex
 
 ---
 
-## 🤝 协同共建、开放悬赏与开源协议
+## 🤝 协同共建与开放悬赏
 
 - **🔌 极速可扩展**：在 `skills/native/` 放入 `SKILL.md` + `scripts/run.py` 即可零侵入接入新技能；在 `src/peppilot/chemistry/notation.py` 添加 SMILES 模板即可扩展非天然单体或新型交联剂；通过 `SubprocessWorldModelAdapter` 热插拔任意外部 GPU 预测器。
-- **🏆 开放共建悬赏（[`CONTRIBUTING.md`](CONTRIBUTING.md)）**：悬赏课题 **#2**（三维物理驱动 MCTS）与 **#3**（订书肽/硫缩醛/拟肽参数包）已由 [`@yisuanwang`](https://github.com/yisuanwang) 率先高质量完成并合入（[PR #4](https://github.com/YuyangSunshine/PepPilot/pull/4)、[PR #5](https://github.com/YuyangSunshine/PepPilot/pull/5)）。诚邀更多研究者共同认领剩余悬赏：GPU `Boltz-2 + OpenMM` 诱导契合精修与等预算多靶点评测（实质贡献者可共同署名技术报告）！
-- **📄 开源协议与引用**：基于 **MIT License** 开源（见 [`LICENSE`](LICENSE)，第三方组件溯源见 [`NOTICE`](NOTICE)，引用元数据见 [`CITATION.cff`](CITATION.cff)），致谢 `Boehringer-Ingelheim/pyPept`、`dfwlab/cyclicpeptide`、`adaptyvbio/protein-design-skills`、`MolecularAI/PepINVENT`、`ndharms/peptide-agent`、`HannesStark/boltzgen`、`martinpacesa/BindCraft`、`MSDLLCpapers/PepThink-R1`、`houxuc-rgb/AgentPeptide` 及 `MacromNex` 等开源工作。
+- **🏆 开放共建悬赏（[`CONTRIBUTING.md`](CONTRIBUTING.md)）**：悬赏课题 **#2**（三维物理驱动 MCTS）与 **#3**（订书肽/硫缩醛/拟肽参数包）已由 [`@yisuanwang`](https://github.com/yisuanwang) 率先高质量完成并合入（[PR #4](https://github.com/YuyangSunshine/PepPilot/pull/4)、[PR #5](https://github.com/YuyangSunshine/PepPilot/pull/5)）。诚邀更多研究者共同认领剩余悬赏：GPU `Boltz-2 + OpenMM` 诱导契合精修、全新 Tier-1 原生技能与等预算多靶点评测（实质贡献者可共同署名技术报告）！
+
+---
+
+## ✨ Star History
+
+<a href="https://www.star-history.com/#YuyangSunshine/PepPilot&Date">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=YuyangSunshine/PepPilot&type=Date&theme=dark" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=YuyangSunshine/PepPilot&type=Date" />
+   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=YuyangSunshine/PepPilot&type=Date" width="100%" />
+ </picture>
+</a>
+
+---
+
+## 📝 引用方式 (Citing)
+
+如果 **PepPilot** 对您的科研工作有所帮助，欢迎引用本开源仓库（同步维护于 [`CITATION.cff`](CITATION.cff)）：
+
+```bibtex
+@software{peppilot2026,
+  title   = {PepPilot: Autonomous Scientific Agent for Macrocyclic, Lariat & Crosslinked Bicyclic Peptide Design},
+  author  = {PepPilot Contributors},
+  year    = {2026},
+  version = {0.3.2},
+  url     = {https://github.com/YuyangSunshine/PepPilot},
+  license = {MIT}
+}
+```
+
+---
+
+## 👥 社区贡献者 (Community Contributors)
+
+感谢每一位为 **PepPilot** 贡献代码、化学基准与物理验证协议的社区研究者！
+
+<a href="https://github.com/YuyangSunshine/PepPilot/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=YuyangSunshine/PepPilot" alt="PepPilot Community Contributors" />
+</a>
+
+<sub>根据 GitHub <a href="https://github.com/YuyangSunshine/PepPilot/graphs/contributors">contributors graph</a> 自动同步更新。</sub>
+
+---
+
+## 📄 开源协议 (License)
+
+本项目基于 **MIT License** 开源发布，完整条款请参阅根目录 [`LICENSE`](LICENSE) 文件。
+
+上游开源基础组件与数据/协议致谢（包括 `Boehringer-Ingelheim/pyPept`、`dfwlab/cyclicpeptide`、`adaptyvbio/protein-design-skills`、`MolecularAI/PepINVENT`、`ndharms/peptide-agent`、`HannesStark/boltzgen`、`martinpacesa/BindCraft`、`MSDLLCpapers/PepThink-R1`、`houxuc-rgb/AgentPeptide` 及 `MacromNex`）详见 [`NOTICE`](NOTICE)。
+
+---
+
+<p align="center">
+  <sub><strong>PepPilot</strong> · 面向大环肽与交联双环肽设计的物理门控自主科学智能体 · <a href="README.md">English</a> · <a href="CONTRIBUTING.md">参与共建</a> · <a href="LICENSE">MIT License</a></sub>
+</p>
