@@ -24,6 +24,7 @@
 
 ## 📢 最新动态 (Latest News)
 
+- **`[2026-12]`** 🎉 **社区开放悬赏 #2 & #3 正式合入（感谢 [`@yisuanwang`](https://github.com/yisuanwang) 贡献 [PR #4](https://github.com/YuyangSunshine/PepPilot/pull/4) & [PR #5](https://github.com/YuyangSunshine/PepPilot/pull/5)）**：新增 **RCM 全碳订书肽**（`S5/R5/R8/S8` 及 `E/Z` 烯烃立体构型）、**半胱氨酸专一交联剂**（`DCA`、`BTA` 硫缩醛、`HFB`/`DFB` 全氟芳基）、**$\beta$-氨基酸**、**$N$-取代甘氨酸拟肽**及 **8 套电荷守恒 AMBER/RESP 待审参数包**（`approved: false`）；同步将 MCTS 全面升级为 **6 模式物理驱动 PUCT/UCB1 引擎**（`rdkit_3d` + IMHB、`pocket_docking`、`cpmp`、`gp_surrogate`、`hybrid`、Virtual Loss 批量并行与等预算基线对比）。
 - **`[2026-12]`** 🔥 **全面补齐大分子 ↔ 小分子多肽上下游桥接能力（新增 `+4` 原生重技能 / `+4` MCP 工具 → 共 `29` 个技能与 `29` 个 MCP 工具）**：正式迁移并去重重构 **`protein-folding-and-energy`**（本地 AlphaFold2/ColabFold、ESMFold、OmegaFold、MMseqs2 MSA、本地 OpenMM AMBER14 松弛/能量、EvoEF2）、**`protein-developability-predictors`**（ESM-2 突变/上位性矩阵、接触图、嵌入、NetSolP、PPTStab、DeepTP、EpHod、SaProt）、**`pdb-binding-site-analyzer`**（RCSB PDB/UniProt 拉取、链解析与口袋残基几何）与 **`peptidomimetic-cheminformatics`**（RDKit Ro5/Veber/bRo5/QED、Tanimoto 相似性、SMARTS 弹头/连接子匹配、PAINS/ADMET 筛选与蛋白-配体作用分析）。
 - **`[2026-12]`** 🚀 **发布 [`v0.3.2 (Research Preview)`](https://github.com/YuyangSunshine/PepPilot/releases/tag/v0.3.2)**：独立 Wheel 完整打包全部技能资产、统一本地大模型环境变量隐私路由、实现因果记忆与认识论主张的跨进程持久化，并打通三维 `ETKDGv3 + MMFF94s` 快速示例闭环。
 - **`[2026-12]`** 📊 **公开 4 款大模型在 `AnewDesignBench` 硫醚大环任务上的四臂消融**：覆盖 `DeepSeek-V4-Pro`、`GLM-5.4`、`Kimi-K3.1-Pro` 与 `DeepSeek-V4.1-Flash`（较 Best-of-4 `5胜3平0负`，其中 `82.8%` 的增益来自高难度浅表界面 IL-1$\beta$）。
@@ -51,7 +52,7 @@
 
 | 核心能力域 | PepPilot 开箱即用的科研能力 | 核心模型、软件与底层引擎 |
 | :--- | :--- | :--- |
-| **🧪 1. 非天然与交联双环化学** | **`BILN ↔ HELM v2` 无损双向编译**、未知环肽 SMILES 逆向拆解、生理 pH 7.4 微态电离与 bRo5 透膜/蛋白酶切评估，全面覆盖**首尾酰胺环**、**二硫键环**、**侧链内酰胺环**、**内部 Cys 硫醚套索环（`clac-...@thioether(1,k)`）**与 **`TBMB / TATA / DBMB` 三臂交联双环肽**。 | `RDKit`、`pyPept`（322 单体库）、`cyclicpeptide` 环图拆解器 |
+| **🧪 1. 非天然与交联双环化学** | **`BILN ↔ HELM v2` 无损双向编译**、未知环肽 SMILES 逆向拆解、生理 pH 7.4 微态电离与 bRo5 透膜/蛋白酶切评估，全面覆盖**首尾酰胺环**、**二硫键环**、**侧链内酰胺环**、**内部 Cys 硫醚套索环（`clac-...@thioether(1,k)`）**、**RCM 全碳订书肽（`S5/R5/R8/S8`, `E/Z`）**、**`DCA/BTA/HFB/DFB` 交联肽**、**$\beta$-氨基酸与拟肽**及 **`TBMB / TATA / DBMB` 三臂双环肽**（含 8 套电荷守恒待审 AMBER/RESP 参数包）。 | `RDKit`、`pyPept`（322 单体库）、`parameter_bundles`、`cyclicpeptide` 环图拆解器 |
 | **🧬 2. 大分子/多肽折叠与能量精修** | 通过 **本地 AlphaFold2 (ColabFold)**、**Boltz-2**、**ESMFold**、**OmegaFold** 与 **MMseqs2 MSA** 预测靶点与长肽三维结构；用 **RDKit `ETKDGv3`** 与两阶段隐式溶剂 **`GFN2-xTB` (`ALPB`)** 半经验量子化学精修环肽构象；用本地 **OpenMM AMBER14** 松弛与 **EvoEF2** 评估结合/折叠能。 | `AlphaFold2 (ColabFold)`、`Boltz-2`、`ESMFold`、`OmegaFold`、`MMseqs2`、`GFN2-xTB`、`OpenMM`、`EvoEF2` |
 | **🔬 3. 靶点口袋、从头设计与三维对接** | 拉取 RCSB PDB/UniProt 序列与结构、解析链与配体/中心残基口袋几何、调用 **`P2Rank`** 检测空腔与 **`DiffDock` / `AutoDock Vina`** 对接、生成 **`BoltzGen` / `Rosetta GenKIC` / `BindCraft`** 环肽设计规范，并运行自研 128 姿态**三维硫醚/套索大环避碰摆姿与 `ProLIF` 接触精修**。 | `RCSB/UniProt`、`BioPython`、`P2Rank`、`DiffDock`、`AutoDock Vina`、`BoltzGen`、`Rosetta GenKIC`、`BindCraft`、`ProLIF` |
 | **💊 4. 连接子、弹头与拟肽化学信息学** | 面向非天然单体砌块、共价交联剂/弹头与大环拟肽 SMILES，提供 **RDKit Ro5 / Veber / bRo5 / QED** 理化评估、**Morgan/MACCS Tanimoto** 相似性检索、**SMARTS** 子结构匹配、**PAINS / ADMET** 过滤、三维构象生成及蛋白-配体作用分析。 | `RDKit`（`Descriptors`、`QED`、`PAINS`、`Morgan/MACCS`、`SMARTS`、`ETKDGv3`） |
@@ -107,13 +108,13 @@ PepPilot 内置 **29 个统一标准 `SKILL.md` 模块**（`19` 个可执行 Hea
 | **`rosetta-bindcraft-adapter`** | `Rosetta GenKIC` & [`BindCraft`](https://github.com/martinpacesa/BindCraft) | 生成 RosettaScripts `GenKIC` / `PeptideCyclizeMover` 闭环精修 XML 与 `BindCraft` 环肽 Binder 配置 |
 | **`pepinvent-chuckles-adapter`** | 阿斯利康 [`PepINVENT`](https://github.com/MolecularAI/PepINVENT) | 检索 322 种 `pyPept` 单体并将掩码位点（`?`）格式化为 `PepINVENT` CHUCKLES 字符串与强化学习配置 |
 | **`spps-synthesis-rag-adapter`** | MIT [`ndharms/peptide-agent`](https://github.com/ndharms/peptide-agent) | Fmoc-SPPS 困难缩合、切割与高稀成环路线诊断 + 980 条实验文献先例相似检索 |
-| **`mcts-heuristic-explorer`** | MacromNex [`highplay_mcp`](https://github.com/MacromNex/highplay_mcp) | 深度 2–4 的 UCT 蒙特卡洛树搜索，在锁死交联锚点的前提下组合探索 `N`-Me / `D`-AA / NNAA 改构 |
+| **`mcts-heuristic-explorer`** | MacromNex [`highplay_mcp`](https://github.com/MacromNex/highplay_mcp) + PepPilot 物理 MCTS | **6 模式物理驱动 PUCT/UCB1 MCTS**（`heuristic`、`rdkit_3d` + IMHB、`pocket_docking`、`cpmp`、`gp_surrogate`、`hybrid`），支持 Virtual Loss 批量并行与锚点锁定 |
 
 ### 🟣 Tier 3 — 10 个社区蛋白与多肽设计 SOP（`skills/community/adaptyvbio/`）
 
 集成来自 [`adaptyvbio/protein-design-skills`](https://github.com/adaptyvbio/protein-design-skills) (MIT) 的 10 套设计规程：`protein-qc`、`binder-design`、`boltzgen`、`bindcraft`、`chai`、`ligandmpnn`、`proteinmpnn`、`rfdiffusion`、`ipsae` 与 `cell-free-expression`。
 
-> **单体覆盖范围透明说明**：内置 `322` 条 `pyPept` 单体库支持目录检索与 `PepINVENT` CHUCKLES 掩码生成；原生 RDKit 全原子拓扑编译与生理 pH 微态电荷计算完整覆盖 `20` 种天然 L/D 氨基酸、全部主链 `N`-甲基化变体（`meX`/`medX`）、`8` 种高频药化非天然单体（`Aib, Nle, Orn, Dab, Hyp, Cha, Nal, hSer`）及 `4` 类共价成环/交联化学。
+> **单体覆盖范围透明说明**：内置 `322` 条 `pyPept` 单体库支持目录检索与 `PepINVENT` CHUCKLES 掩码生成；原生 RDKit 全原子拓扑编译与生理 pH 微态电荷计算完整覆盖 `20` 种天然 L/D 氨基酸、全部主链 `N`-甲基化变体（`meX`/`medX`）、`23` 种药化与特种非天然单体（`Aib, Nle, Orn, Dab, Hyp, Cha, Nal, hSer`，RCM 烯烃单体 `S5/R5/R8/S8`，$\beta$-氨基酸 `bAla/b3h*` 及拟肽 `Sar/Nphe/Nleu/Nlys/Nglu/Nspe`）与 `9` 类共价成环/交联化学（含 `TBMB/TATA/DBMB`、`RCM E/Z`、`DCA`、`BTA` 硫缩醛、`HFB`/`DFB` 全氟芳基与 `clac-@thioether`）。注：显式 RCM `E/Z` 立体构型的往返序列化以 `canonical_helm`（HELM v2 Section-4 JSON）为权威载体。
 
 ---
 
@@ -216,5 +217,5 @@ codex
 ## 🤝 协同共建、开放悬赏与开源协议
 
 - **🔌 极速可扩展**：在 `skills/native/` 放入 `SKILL.md` + `scripts/run.py` 即可零侵入接入新技能；在 `src/peppilot/chemistry/notation.py` 添加 SMILES 模板即可扩展非天然单体或新型交联剂；通过 `SubprocessWorldModelAdapter` 热插拔任意外部 GPU 预测器。
-- **🏆 开放共建悬赏（[`CONTRIBUTING.md`](CONTRIBUTING.md)）**：诚邀多肽计算与 AI4Science 研究者共同参与 GPU `Boltz-2 + OpenMM` 诱导契合精修、三维物理打分 MCTS、订书肽 RESP 参数包与等预算多靶点评测（实质贡献者可共同署名技术报告）。
+- **🏆 开放共建悬赏（[`CONTRIBUTING.md`](CONTRIBUTING.md)）**：悬赏课题 **#2**（三维物理驱动 MCTS）与 **#3**（订书肽/硫缩醛/拟肽参数包）已由 [`@yisuanwang`](https://github.com/yisuanwang) 率先高质量完成并合入（[PR #4](https://github.com/YuyangSunshine/PepPilot/pull/4)、[PR #5](https://github.com/YuyangSunshine/PepPilot/pull/5)）。诚邀更多研究者共同认领剩余悬赏：GPU `Boltz-2 + OpenMM` 诱导契合精修与等预算多靶点评测（实质贡献者可共同署名技术报告）！
 - **📄 开源协议与引用**：基于 **MIT License** 开源（见 [`LICENSE`](LICENSE)，第三方组件溯源见 [`NOTICE`](NOTICE)，引用元数据见 [`CITATION.cff`](CITATION.cff)），致谢 `Boehringer-Ingelheim/pyPept`、`dfwlab/cyclicpeptide`、`adaptyvbio/protein-design-skills`、`MolecularAI/PepINVENT`、`ndharms/peptide-agent`、`HannesStark/boltzgen`、`martinpacesa/BindCraft`、`MSDLLCpapers/PepThink-R1`、`houxuc-rgb/AgentPeptide` 及 `MacromNex` 等开源工作。

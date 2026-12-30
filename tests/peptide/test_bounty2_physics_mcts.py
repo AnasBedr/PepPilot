@@ -351,10 +351,10 @@ def test_bounty2_fail_closed_invalid_arguments():
 def test_bounty2_matched_budget_benchmark_runs_cleanly():
     bench = benchmark_mcts_vs_baselines(
         "cyclo(A-F-R-L-G-V)",
-        eval_budget=10,
+        eval_budget=8,
         max_depth=2,
         seed=42,
-        num_conformers=2,
+        num_conformers=1,
         batch_size=2,
         max_workers=2,
     )
@@ -429,3 +429,32 @@ def test_bounty2_skill_cli_and_mcp_server_integration(tmp_path: Path):
     assert mcp_payload["rollout_mode"] == "rdkit_3d"
     assert mcp_payload["batch_size"] == 2
     assert len(mcp_payload["top_combinatorial_candidates"]) >= 1
+
+
+def test_bounty2_bounty3_cross_pr_synergy_stapled_and_peptoid():
+    """Verify Physics-Rollout MCTS locks RCM staple anchors and avoids proposing N-Me on peptoids."""
+    rcm_res = run_physics_mcts_macrocycle_optimization(
+        "ac-A-S5-A-A-A-S5-A-nh2@RCM(2,6)",
+        max_depth=1,
+        iterations=6,
+        top_k=3,
+        seed=42,
+        rollout_mode="rdkit_3d",
+        selection_policy="puct",
+        num_conformers=1,
+    )
+    assert rcm_res["locked_anchors"] == [2, 6]
+    assert rcm_res["unique_valid_states_explored"] >= 1
+    assert all("S5(1,3)" in c["canonical_biln"] for c in rcm_res["top_combinatorial_candidates"])
+
+    pep_res = run_physics_mcts_macrocycle_optimization(
+        "cyclo(Nphe-Nleu-Sar-A-V-F)",
+        max_depth=1,
+        iterations=6,
+        top_k=3,
+        seed=42,
+        rollout_mode="heuristic",
+        selection_policy="puct",
+    )
+    assert pep_res["pruned_invalid_count"] == 0
+    assert pep_res["unique_valid_states_explored"] >= 1

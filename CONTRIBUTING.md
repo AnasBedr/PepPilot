@@ -40,11 +40,11 @@ Rather than disguising lightweight protocol adapters as finished heavy engines, 
 - **Current Baseline**: `peppilot_build_pocket_macrocycle` (`src/peppilot/design/pocket_docking.py`) runs fast CPU-only rigid-body `RDKit ETKDGv3` + cavity pose search (`18.00 / 40.0` mean static score, `45.0%` contact recall on `DeepSeek-V4-Pro`).
 - **Target Contribution**: Couple `src/peppilot/engines/_crosslinked_impl/boltz_structure.py` (`Boltz-2` / `Chai-1` flexible co-folding) + `src/peppilot/engines/tbmb_bicyclic_docking.py` (`OpenMM AMBER ff14SB` pocket-restrained induced-fit relaxation) + 10 ns explicit-solvent MD persistence scoring to push static contact recall above `34+/40` and benchmark across all 10 cyclic peptide tasks.
 
-### Bounty #2 — Physics-Rollout MCTS Macrocycle Optimizer (Upgrading `skills/adapters/mcts-heuristic-explorer`)
+### ~~Bounty #2 — Physics-Rollout MCTS Macrocycle Optimizer~~ ✅ Completed by `@yisuanwang` ([PR #5](https://github.com/YuyangSunshine/PepPilot/pull/5))
 - **Current Baseline**: `run_mcts_macrocycle_optimization` in `src/peppilot/ecosystem.py` uses a fast bRo5/N-Me/chiral heuristic proxy for UCT rollouts.
 - **Target Contribution**: Plug `build_and_dock_pocket_macrocycle`, `CPMP` permeability, or `Tobit-EI GP` posterior uncertainty directly into the MCTS rollout evaluator with batched parallel child evaluation.
 
-### Bounty #3 — Stapled Peptides, Thioacetals & Peptoid Crosslinker Parameter Bundles
+### ~~Bounty #3 — Stapled Peptides, Thioacetals & Peptoid Crosslinker Parameter Bundles~~ ✅ Completed by `@yisuanwang` ([PR #4](https://github.com/YuyangSunshine/PepPilot/pull/4))
 - **Current Baseline**: `src/peppilot/chemistry/notation.py` and `src/peppilot/engines/tbmb_parameter_source.py` support head-to-tail lactams, disulfides, `N`-chloroacetyl thioethers/lariats, and `TBMB/TATA/DBMB` 3-arm bicycles.
 - **Target Contribution**: Add all-hydrocarbon ring-closing metathesis (**Stapled Peptides**, `S5`/`R8`), dichloroacetone/perfluoroaryl cysteine staples, and $\beta$-amino acid / peptoid backbone templates with reviewed AMBER/RESP charge bundles and unit tests.
 

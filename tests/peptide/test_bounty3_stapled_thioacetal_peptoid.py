@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-from rdkit import Chem
+Chem = pytest.importorskip("rdkit.Chem")
 
 from peppilot.chemistry import (
     CROSSLINKER_PARAMETER_BUNDLES,

@@ -183,23 +183,6 @@ def reverse_decompose_cyclic_smiles(smiles: str) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 # 3. MacromNex `highplay_mcp` Multi-Step MCTS Combinatorial Macrocycle Search
 # ---------------------------------------------------------------------------
-@dataclass
-class _MCTSNode:
-    biln: str
-    depth: int
-    edits: tuple[str, ...] = ()
-    parent: "_MCTSNode | None" = None
-    visits: int = 0
-    total_reward: float = 0.0
-    children: list["_MCTSNode"] = field(default_factory=list)
-
-    def uct(self, exploration_c: float = 1.2) -> float:
-        if self.visits == 0:
-            return float("inf")
-        mean_r = self.total_reward / self.visits
-        p_visits = max(1, self.parent.visits if self.parent else 1)
-        return mean_r + exploration_c * math.sqrt(math.log(p_visits) / self.visits)
-
 
 def run_mcts_macrocycle_optimization(
     parent_notation: str,

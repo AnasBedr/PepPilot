@@ -24,7 +24,6 @@ import math
 from pathlib import Path
 from typing import Any
 
-import yaml
 
 from .notation import (
     BETA_AA_MONOMERS,
@@ -716,6 +715,7 @@ def _sha256_bytes(data: bytes) -> str:
 
 def export_amber_parameter_bundle(bundle_id: str, output_dir: str | Path) -> dict[str, Any]:
     """Write auditable `.frcmod`, charge-checked residue JSON, and SHA-256 `source_manifest.yaml`."""
+    import yaml
     bundle = get_parameter_bundle(bundle_id)
     charge_audit = audit_bundle_charge_conservation(bundle_id)
     if not charge_audit["passed"]:

@@ -34,7 +34,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ..chemistry.notation import CompiledPeptide, parse_notation
+from ..chemistry.notation import PEPTOID_MONOMERS, CompiledPeptide, parse_notation
 from ..infra.world_model.base import ObjectiveSpec, ParameterSpec
 from ..infra.world_model.gaussian_process import (
     _encode_candidate,
@@ -679,7 +679,7 @@ def _propose_valid_neighbors(
         m = comp.monomers[pos - 1]
         choices: list[str] = []
         # Deterministic guard: never propose N-Me on Pro/Hyp/already N-Me
-        if not m.n_methyl and m.base_aa != "P" and m.nnaa_code != "Hyp":
+        if not m.n_methyl and m.base_aa != "P" and m.nnaa_code != "Hyp" and m.nnaa_code not in PEPTOID_MONOMERS:
             choices.append("me" + m.raw)
         if m.stereo == "L" and m.base_aa != "G" and m.nnaa_code is None:
             choices.append(("me" if m.n_methyl else "") + "d" + m.base_aa)
@@ -1134,7 +1134,7 @@ def benchmark_mcts_vs_baselines(
         parent_notation,
         max_depth=max_depth,
         iterations=budget,
-        top_k=5,
+        top_k=max(budget, 50),
         pH=pH,
         fixed_positions=fixed_positions,
         seed=seed,
@@ -1190,6 +1190,7 @@ def benchmark_mcts_vs_baselines(
     greedy_archive: dict[str, dict[str, Any]] = {}
     cur_best_c = root_comp
     cur_best_r = parent_r
+    cur_best_edits: list[str] = []
     cur_depth = 0
     while len(greedy_archive) < target_evals and cur_depth < max_depth:
         rem = target_evals - len(greedy_archive)
@@ -1207,27 +1208,31 @@ def benchmark_mcts_vs_baselines(
             break
         improved_c: CompiledPeptide | None = None
         improved_r = cur_best_r
+        improved_edits = cur_best_edits
         for cand_c, tag in nbs:
             if len(greedy_archive) >= target_evals:
                 break
             if cand_c.chemical_hash in greedy_archive:
                 continue
             p3d = evaluate_rdkit_3d_physics(cand_c, seed=seed, num_conformers=num_conformers)
+            step_edits = [*cur_best_edits, tag]
             greedy_archive[cand_c.chemical_hash] = {
                 "canonical_biln": cand_c.canonical_biln,
                 "mcts_reward": p3d["physics_reward"],
                 "geometry_valid": p3d["geometry_valid"],
                 "imhb_count": p3d["imhb_count"],
                 "nonproline_cis_amides": p3d["nonproline_cis_amides"],
-                "edits": [tag],
+                "edits": step_edits,
             }
             if p3d["physics_reward"] > improved_r:
                 improved_r = p3d["physics_reward"]
                 improved_c = cand_c
+                improved_edits = step_edits
         if improved_c is None:
             break
         cur_best_c = improved_c
         cur_best_r = improved_r
+        cur_best_edits = improved_edits
         cur_depth += 1
     greedy_time = round(time.perf_counter() - t_greedy, 4)
 
