@@ -41,10 +41,16 @@ def main():
         if args.input
         else json.loads(sys.stdin.read() or "{}")
     )
+    if not isinstance(payload, dict):
+        ap.error("Expected a JSON object")
     eng = MonomerOptimizationEngine()
     if payload.get("objectives"):
         res = rank_edits(eng, payload, default_batch=6)
     else:
+        # This script uses an empty objectives list to request enumeration.
+        payload.pop("objectives", None)
+        if payload.get("history_records") == []:
+            payload.pop("history_records")
         res = enumerate_edits(eng, payload, default_limit=40)
     print(json.dumps(res, ensure_ascii=False))
 

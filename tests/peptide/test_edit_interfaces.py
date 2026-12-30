@@ -11,6 +11,7 @@ import pytest
 
 from peppilot.agent.runtime import PepPilotAgent, _tool_text
 from peppilot.cli import main
+from peppilot.design.edit_inputs import _ENUM_FIELDS, _RANK_FIELDS
 from peppilot.design.generators import MonomerOptimizationEngine
 from peppilot.mcp.server import PepPilotMCPServer
 
@@ -60,6 +61,8 @@ def test_shared_schema_and_minimal_skill_description(tmp_path):
         t["name"]: t["inputSchema"]["properties"]
         for t in PepPilotMCPServer(workspace_dir=tmp_path).tool_definitions()
     }
+    assert set(schemas[ENUM]) == _ENUM_FIELDS
+    assert set(schemas[RANK]) == _RANK_FIELDS
     assert desc["scan_modes"] == schemas[ENUM]["scan_mode"]["enum"]
     assert desc["feature_modes"] == schemas[RANK]["feature_mode"]["enum"]
     assert {"residue_pairs", "morgan3"} <= set(desc["feature_modes"])
@@ -295,3 +298,66 @@ def test_cli_mismatched_task_rejected(tmp_path):
     hist.write_text(json.dumps({"history": [{"metrics": {}}], "history_records": []}), encoding="utf-8")
     with pytest.raises(SystemExit, match="2"):
         main(["optimize", LINEAR, "--history-json", str(hist)])
+
+
+@pytest.mark.parametrize("key", ["fixed_position", "edit_type", "feature_modes"])
+def test_unknown_fields_do_not_silently_widen_search(tmp_path, capsys, key):
+    server = PepPilotMCPServer(workspace_dir=tmp_path)
+    request = {"parent_notation": RING, key: ["unexpected"]}
+    for tool, options in (
+        (ENUM, {"scan_mode": "single_edit"}),
+        (RANK, {"objectives": SCORE, "feature_mode": "morgan3"}),
+    ):
+        result = rpc(server, tool, **request, **options)
+        assert result["isError"] and key in result["content"][0]["text"]
+    with pytest.raises(subprocess.CalledProcessError) as error:
+        skill(request)
+    assert key in error.value.stderr
+    file = tmp_path / "request.json"
+    file.write_text(json.dumps({**request, "objectives": SCORE}), encoding="utf-8")
+    with pytest.raises(SystemExit, match="2"):
+        main(["optimize", RING, "--history-json", str(file)])
+    assert key in capsys.readouterr().err
+
+
+def test_cli_complete_ranking_request_and_explicit_overrides(tmp_path, capsys):
+    pytest.importorskip("rdkit")
+    pytest.importorskip("numpy")
+    parent = "A-D-G-L-K"
+    request = {
+        "parent_notation": parent,
+        "feature_mode": "morgan3",
+        "edit_types": ["d_inversion"],
+        "objectives": SCORE,
+        "fixed_positions": [2],
+        "batch_size": 1,
+        "pH": 2.0,
+        "seed": 7,
+        "history_records": [
+            {"notation": parent, "metrics": {"test_score": 0.0}},
+            {"notation": "A-D-G-V-K", "metrics": {"test_score": 1.0}},
+        ],
+    }
+    file = tmp_path / "request.json"
+    file.write_text(json.dumps(request), encoding="utf-8")
+    args = ["optimize", parent, "--history-json", str(file)]
+    server = PepPilotMCPServer(workspace_dir=tmp_path)
+    expected = rpc(server, RANK, **request)["structuredContent"]
+    assert expected["status"] == "ok" and expected["batch_size"] == 1
+    assert main(args) == 0
+    assert json.loads(capsys.readouterr().out) == expected == skill(request)
+    overrides = {"batch_size": 2, "pH": 7.4, "fixed_positions": [4]}
+    changed = rpc(server, RANK, **{**request, **overrides})["structuredContent"]
+    assert changed["batch_size"] == 2
+    assert all(c["site_index"] != 4 for c in changed["proposed_candidates"])
+    assert (
+        main([*args, "--batch-size", "2", "--pH", "7.4", "--fixed-positions", "4"]) == 0
+    )
+    assert json.loads(capsys.readouterr().out) == changed
+
+
+def test_empty_skill_objectives_still_enumerate():
+    pytest.importorskip("rdkit")
+    assert skill(
+        {"parent_notation": RING, "objectives": [], "history_records": []}
+    ) == skill({"parent_notation": RING})

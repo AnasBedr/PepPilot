@@ -28,6 +28,24 @@ _SWITCHES = (
     "enable_nnaa_bioisosteres",
 )
 
+_COMMON = {"parent_notation", "pH", "fixed_positions", "max_candidates", *FILTERS}
+_ENUM_FIELDS = _COMMON | {"scan_mode", *_SWITCHES}
+_RANK_FIELDS = _COMMON | {
+    "feature_mode",
+    "history_records",
+    "objectives",
+    "batch_size",
+    "seed",
+}
+
+
+def _check_fields(args: dict[str, Any], fields: set[str]) -> None:
+    # Native agents and script callers do not run a JSON Schema validator.
+    # A misspelled lock or edit filter must never widen the candidate pool.
+    unknown = set(args) - fields
+    if unknown:
+        raise ValueError(f"Unknown optimizer arguments: {', '.join(sorted(unknown))}")
+
 
 def is_single_edit_batch(args: dict[str, Any]) -> bool:
     mode = args.get("feature_mode", "legacy")
@@ -53,6 +71,7 @@ def enumerate_edits(
 ) -> dict[str, Any]:
     if "feature_mode" in args:
         raise ValueError("feature_mode requires a ranking task with objectives")
+    _check_fields(args, _ENUM_FIELDS)
     mode = args.get("scan_mode", "legacy")
     options = _filters(args)
     if mode != "single_edit" and options:
@@ -78,6 +97,7 @@ def rank_edits(
 ) -> dict[str, Any]:
     if "scan_mode" in args or any(k in args for k in _SWITCHES):
         raise ValueError("Select ranking strategies with edit_types")
+    _check_fields(args, _RANK_FIELDS)
     mode = args.get("feature_mode", "legacy")
     options = _filters(args)
     single = is_single_edit_batch(args)

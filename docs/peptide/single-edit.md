@@ -71,9 +71,15 @@ peppilot optimize 'ac-A-G-L-F-nh2' --history-json history.json \
   --nnaa-subset Nle Aib --fixed-positions 3 --max-candidates 3
 ~~~
 
-The CLI also accepts `history` as an alias for `history_records`. Explicit
-CLI flags override mode, edit filters, fixed positions and pool limit in the
-history file.
+A history file can contain the complete MCP ranking request shown below.
+The positional notation takes precedence over the file's `parent_notation`.
+Explicit CLI flags override `feature_mode`, edit filters, `fixed_positions`,
+`max_candidates`, `batch_size` and `pH`. Omitted flags preserve the file values.
+The CLI also accepts `history` as an alias for `history_records`. If both
+fields appear, their values must agree.
+
+Use the exact top-level keys for the chosen operation. The CLI, MCP server and
+script reject unknown keys so a misspelled filter cannot expand the search.
 
 ## MCP and bundled Pareto skill
 
@@ -214,7 +220,9 @@ inputs such as unsupported topology or a missing censoring bound raise
 errors. Correct those inputs before retrying.
 
 Distinct products can share a descriptor vector. Inspect `feature_collisions`.
-A top tie (`top_tie_count` greater than one) has no unique winner. Use
+A top tie (`top_tie_count` greater than one) has no unique winner.
+For a tied lead, `top_tie_edits` lists every leading edit, including
+different targets at the same position and entries outside the batch. Use
 `score_group`, `score_ties` and `top_tie_sites` to interpret ties even if
 `batch_splits_tie` is true. Batch selection also considers site and strategy
 diversity. An acquisition score is a model-based selection criterion.
@@ -224,3 +232,12 @@ and termini within two residue edits, allowing cyclic rotations. This check
 does not validate transfer. Neither feature separation nor an `ok` result
 guarantees improved measurements or generalization to new scaffolds,
 assays or modification types.
+
+## Compatibility of Hyp records
+
+The compiler now uses the bundled `Hyp` template (2S,4R) for
+4-hydroxy-L-proline. Older builds generated its C4 epimer (2S,4S).
+Recompile any stored Hyp structures and recompute graph-dependent
+results before combining them with new runs. The chemical identity
+includes this stereochemical correction for Hyp, so old cached results
+cannot be silently reused under the same key.
