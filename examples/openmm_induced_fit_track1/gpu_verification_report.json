@@ -1,0 +1,355 @@
+{
+  "schema_version": 1,
+  "generated_at_utc": "2026-12-30T19:12:28.022985+00:00",
+  "environment": {
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "python": "3.11.18",
+    "openmm_version": "8.6.1",
+    "requested_openmm_platform": "CUDA",
+    "available_openmm_platforms": [
+      "Reference",
+      "CPU",
+      "CUDA",
+      "OpenCL"
+    ]
+  },
+  "protocol": {
+    "solvent_mode": "explicit",
+    "n_replicas": 3,
+    "replica_ns": 2.0,
+    "segment_count": 2,
+    "nvt_steps": 12500,
+    "npt_steps": 25000,
+    "hmr_amu": null
+  },
+  "tasks": [
+    {
+      "task_id": "cp-core-o60885-p3--thioether",
+      "target_label": "O60885",
+      "sequence": "clac-W-L-Y-dK-N-dQ-F-V-C@thioether(1,9)",
+      "published_arm4_static_baseline": 20.0,
+      "complex_build": {
+        "solvent_mode": "explicit",
+        "receptor_atom_count": 2088,
+        "ligand_atom_count": 169,
+        "total_atom_count": 23481,
+        "box_nm": [
+          6.3288,
+          6.3288,
+          6.3288
+        ],
+        "ligand_charge_method": "nagl",
+        "ligand_formal_charge_e": 0.0,
+        "ligand_partial_charge_sum_e": 0.0
+      },
+      "before_md_docked_official_score": {
+        "official_valid": true,
+        "official_static_recall": 0.5,
+        "official_recovered_count": 6,
+        "official_reference_count": 12,
+        "official_static_score_max40": 20.0,
+        "official_clash_penalty_points": 0.0,
+        "official_cis_amide_penalty_points": 0.0,
+        "official_outcome_score_static_only": 20.0,
+        "error": null
+      },
+      "induced_fit_relaxation": {
+        "platform": "CUDA",
+        "initial_energy_kj_mol": 7322708.92,
+        "final_energy_kj_mol": -379918.68,
+        "delta_energy_kj_mol": -7702627.6,
+        "receptor_align_rmsd_a": 0.5165,
+        "official_score_after_induced_fit": {
+          "official_valid": true,
+          "official_static_recall": 0.25,
+          "official_recovered_count": 3,
+          "official_reference_count": 12,
+          "official_static_score_max40": 10.0,
+          "official_clash_penalty_points": 10.0,
+          "official_cis_amide_penalty_points": 0.0,
+          "official_outcome_score_static_only": 0.0,
+          "error": null
+        }
+      },
+      "equilibration": {
+        "platform": "CUDA",
+        "nvt_steps": 12500,
+        "npt_steps": 25000,
+        "effective_timestep_fs": 2.0,
+        "warnings": []
+      },
+      "production_replicas": [
+        {
+          "replica_id": 1,
+          "random_seed": 202601,
+          "platform": "CUDA",
+          "simulated_ns": 2.0,
+          "frame_count": 200,
+          "wall_seconds": 756.59,
+          "receptor_backbone_rmsd_mean_a": 1.7171,
+          "receptor_backbone_rmsd_max_a": 2.4991,
+          "ligand_pose_rmsd_mean_a": 4.8197,
+          "ligand_pose_rmsd_late_a": 6.2608,
+          "ligand_pose_rmsd_max_a": 7.2806,
+          "native_contact_count_ref": 10,
+          "contact_persistence_mean_fraction": 0.835,
+          "contact_persistence_late_fraction": 0.916,
+          "clash_frame_fraction": 0.0,
+          "temperature_mean_k": 300.02,
+          "potential_energy_final_kj_mol": -314336.44,
+          "final_frame_official_score": {
+            "official_valid": true,
+            "official_static_recall": 0.1667,
+            "official_recovered_count": 2,
+            "official_reference_count": 12,
+            "official_static_score_max40": 6.667,
+            "official_clash_penalty_points": 80.0,
+            "official_cis_amide_penalty_points": 0.0,
+            "official_outcome_score_static_only": 0.0,
+            "error": null
+          },
+          "validator_eligible": true
+        },
+        {
+          "replica_id": 2,
+          "random_seed": 202602,
+          "platform": "CUDA",
+          "simulated_ns": 2.0,
+          "frame_count": 200,
+          "wall_seconds": 765.8,
+          "receptor_backbone_rmsd_mean_a": 1.6641,
+          "receptor_backbone_rmsd_max_a": 2.1747,
+          "ligand_pose_rmsd_mean_a": 6.3518,
+          "ligand_pose_rmsd_late_a": 6.714,
+          "ligand_pose_rmsd_max_a": 8.5899,
+          "native_contact_count_ref": 11,
+          "contact_persistence_mean_fraction": 0.7459,
+          "contact_persistence_late_fraction": 0.7445,
+          "clash_frame_fraction": 0.0,
+          "temperature_mean_k": 300.09,
+          "potential_energy_final_kj_mol": -314190.02,
+          "final_frame_official_score": {
+            "official_valid": true,
+            "official_static_recall": 0.3333,
+            "official_recovered_count": 4,
+            "official_reference_count": 12,
+            "official_static_score_max40": 13.333,
+            "official_clash_penalty_points": 130.0,
+            "official_cis_amide_penalty_points": 0.0,
+            "official_outcome_score_static_only": 0.0,
+            "error": null
+          },
+          "validator_eligible": true
+        },
+        {
+          "replica_id": 3,
+          "random_seed": 202603,
+          "platform": "CUDA",
+          "simulated_ns": 2.0,
+          "frame_count": 200,
+          "wall_seconds": 766.07,
+          "receptor_backbone_rmsd_mean_a": 1.5137,
+          "receptor_backbone_rmsd_max_a": 2.0362,
+          "ligand_pose_rmsd_mean_a": 4.223,
+          "ligand_pose_rmsd_late_a": 4.8372,
+          "ligand_pose_rmsd_max_a": 6.5756,
+          "native_contact_count_ref": 9,
+          "contact_persistence_mean_fraction": 0.8472,
+          "contact_persistence_late_fraction": 0.8478,
+          "clash_frame_fraction": 0.0,
+          "temperature_mean_k": 300.07,
+          "potential_energy_final_kj_mol": -312926.83,
+          "final_frame_official_score": {
+            "official_valid": true,
+            "official_static_recall": 0.25,
+            "official_recovered_count": 3,
+            "official_reference_count": 12,
+            "official_static_score_max40": 10.0,
+            "official_clash_penalty_points": 70.0,
+            "official_cis_amide_penalty_points": 0.0,
+            "official_outcome_score_static_only": 0.0,
+            "error": null
+          },
+          "validator_eligible": true
+        }
+      ],
+      "md_stability_verdict": {
+        "validator_version": "md-stability/1.0",
+        "scope": "multi_replica_thermostat_receptor_rmsd_pose_retention_drift_slope_only_not_affinity",
+        "passed_candidates": [],
+        "failed_candidates": [
+          {
+            "candidate_id": "cp-core-o60885-p3--thioether",
+            "reason": "insufficient_stable_md_replicas:0/3<2"
+          }
+        ],
+        "metrics": {}
+      },
+      "total_wall_seconds": 2395.15
+    },
+    {
+      "task_id": "cp-core-p01584-p1--thioether",
+      "target_label": "P01584",
+      "sequence": "clac-W-dF-E-Q-Y-D-C-T-W-D-S@thioether(1,7)",
+      "published_arm4_static_baseline": 16.0,
+      "complex_build": {
+        "solvent_mode": "explicit",
+        "receptor_atom_count": 2437,
+        "ligand_atom_count": 190,
+        "total_atom_count": 37028,
+        "box_nm": [
+          7.3221,
+          7.3221,
+          7.3221
+        ],
+        "ligand_charge_method": "nagl",
+        "ligand_formal_charge_e": 0.0,
+        "ligand_partial_charge_sum_e": 0.0
+      },
+      "before_md_docked_official_score": {
+        "official_valid": true,
+        "official_static_recall": 0.2667,
+        "official_recovered_count": 4,
+        "official_reference_count": 15,
+        "official_static_score_max40": 10.667,
+        "official_clash_penalty_points": 0.0,
+        "official_cis_amide_penalty_points": 0.0,
+        "official_outcome_score_static_only": 10.667,
+        "error": null
+      },
+      "induced_fit_relaxation": {
+        "platform": "CUDA",
+        "initial_energy_kj_mol": -269769.105,
+        "final_energy_kj_mol": -609560.54,
+        "delta_energy_kj_mol": -339791.434,
+        "receptor_align_rmsd_a": 0.5027,
+        "official_score_after_induced_fit": {
+          "official_valid": true,
+          "official_static_recall": 0.4667,
+          "official_recovered_count": 7,
+          "official_reference_count": 15,
+          "official_static_score_max40": 18.667,
+          "official_clash_penalty_points": 0.0,
+          "official_cis_amide_penalty_points": 0.0,
+          "official_outcome_score_static_only": 18.667,
+          "error": null
+        }
+      },
+      "equilibration": {
+        "platform": "CUDA",
+        "nvt_steps": 12500,
+        "npt_steps": 25000,
+        "effective_timestep_fs": 2.0,
+        "warnings": []
+      },
+      "production_replicas": [
+        {
+          "replica_id": 1,
+          "random_seed": 202601,
+          "platform": "CUDA",
+          "simulated_ns": 2.0,
+          "frame_count": 200,
+          "wall_seconds": 1162.81,
+          "receptor_backbone_rmsd_mean_a": 1.1903,
+          "receptor_backbone_rmsd_max_a": 1.474,
+          "ligand_pose_rmsd_mean_a": 6.0286,
+          "ligand_pose_rmsd_late_a": 6.4561,
+          "ligand_pose_rmsd_max_a": 8.1477,
+          "native_contact_count_ref": 13,
+          "contact_persistence_mean_fraction": 0.705,
+          "contact_persistence_late_fraction": 0.6608,
+          "clash_frame_fraction": 0.0,
+          "temperature_mean_k": 300.32,
+          "potential_energy_final_kj_mol": -501695.72,
+          "final_frame_official_score": {
+            "official_valid": true,
+            "official_static_recall": 0.0667,
+            "official_recovered_count": 1,
+            "official_reference_count": 15,
+            "official_static_score_max40": 2.667,
+            "official_clash_penalty_points": 110.0,
+            "official_cis_amide_penalty_points": 0.0,
+            "official_outcome_score_static_only": 0.0,
+            "error": null
+          },
+          "validator_eligible": true
+        },
+        {
+          "replica_id": 2,
+          "random_seed": 202602,
+          "platform": "CUDA",
+          "simulated_ns": 2.0,
+          "frame_count": 200,
+          "wall_seconds": 1160.82,
+          "receptor_backbone_rmsd_mean_a": 0.9892,
+          "receptor_backbone_rmsd_max_a": 1.3058,
+          "ligand_pose_rmsd_mean_a": 4.6301,
+          "ligand_pose_rmsd_late_a": 5.6972,
+          "ligand_pose_rmsd_max_a": 6.8014,
+          "native_contact_count_ref": 12,
+          "contact_persistence_mean_fraction": 0.8742,
+          "contact_persistence_late_fraction": 0.8858,
+          "clash_frame_fraction": 0.0,
+          "temperature_mean_k": 300.3,
+          "potential_energy_final_kj_mol": -501867.9,
+          "final_frame_official_score": {
+            "official_valid": true,
+            "official_static_recall": 0.0667,
+            "official_recovered_count": 1,
+            "official_reference_count": 15,
+            "official_static_score_max40": 2.667,
+            "official_clash_penalty_points": 160.0,
+            "official_cis_amide_penalty_points": 0.0,
+            "official_outcome_score_static_only": 0.0,
+            "error": null
+          },
+          "validator_eligible": true
+        },
+        {
+          "replica_id": 3,
+          "random_seed": 202603,
+          "platform": "CUDA",
+          "simulated_ns": 2.0,
+          "frame_count": 200,
+          "wall_seconds": 1157.85,
+          "receptor_backbone_rmsd_mean_a": 1.2734,
+          "receptor_backbone_rmsd_max_a": 1.602,
+          "ligand_pose_rmsd_mean_a": 8.7309,
+          "ligand_pose_rmsd_late_a": 11.9021,
+          "ligand_pose_rmsd_max_a": 13.9462,
+          "native_contact_count_ref": 13,
+          "contact_persistence_mean_fraction": 0.6819,
+          "contact_persistence_late_fraction": 0.7015,
+          "clash_frame_fraction": 0.0,
+          "temperature_mean_k": 300.23,
+          "potential_energy_final_kj_mol": -502498.52,
+          "final_frame_official_score": {
+            "official_valid": true,
+            "official_static_recall": 0.2667,
+            "official_recovered_count": 4,
+            "official_reference_count": 15,
+            "official_static_score_max40": 10.667,
+            "official_clash_penalty_points": 390.0,
+            "official_cis_amide_penalty_points": 0.0,
+            "official_outcome_score_static_only": 0.0,
+            "error": null
+          },
+          "validator_eligible": true
+        }
+      ],
+      "md_stability_verdict": {
+        "validator_version": "md-stability/1.0",
+        "scope": "multi_replica_thermostat_receptor_rmsd_pose_retention_drift_slope_only_not_affinity",
+        "passed_candidates": [],
+        "failed_candidates": [
+          {
+            "candidate_id": "cp-core-p01584-p1--thioether",
+            "reason": "insufficient_stable_md_replicas:0/3<2"
+          }
+        ],
+        "metrics": {}
+      },
+      "total_wall_seconds": 3621.13
+    }
+  ]
+}
