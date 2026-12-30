@@ -175,10 +175,17 @@ def main(argv: list[str] | None = None) -> int:
     p_syn.add_argument("notation", help="BILN / HELM / sequence")
     p_syn.add_argument("--morphology", default="solution_monomer")
 
-    p_mcts = sub.add_parser("mcts", help="Run multi-step MCTS combinatorial macrocycle/bicycle optimization")
+    p_mcts = sub.add_parser("mcts", help="Run multi-step Physics-Rollout MCTS combinatorial macrocycle/bicycle optimization")
     p_mcts.add_argument("notation", help="Parent BILN / HELM")
     p_mcts.add_argument("--depth", type=int, default=3)
     p_mcts.add_argument("--iterations", type=int, default=45)
+    p_mcts.add_argument("--rollout-mode", default="heuristic", choices=["heuristic", "rdkit_3d", "pocket_docking", "cpmp", "gp_surrogate", "hybrid"])
+    p_mcts.add_argument("--selection-policy", default="ucb1", choices=["puct", "ucb1"])
+    p_mcts.add_argument("--batch-size", type=int, default=1)
+    p_mcts.add_argument("--workers", type=int, default=1)
+    p_mcts.add_argument("--receptor", default=None)
+    p_mcts.add_argument("--target-interactions", default=None)
+    p_mcts.add_argument("--seed", type=int, default=42)
 
     p_rev = sub.add_parser("decompose", help="Reverse-decompose cyclic/modified peptide SMILES into monomers & ring graph")
     p_rev.add_argument("smiles", help="Isomeric or canonical SMILES")
@@ -272,7 +279,18 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "mcts":
         from .ecosystem import run_mcts_macrocycle_optimization
 
-        res = run_mcts_macrocycle_optimization(args.notation, max_depth=args.depth, iterations=args.iterations)
+        res = run_mcts_macrocycle_optimization(
+            args.notation,
+            max_depth=args.depth,
+            iterations=args.iterations,
+            rollout_mode=args.rollout_mode,
+            selection_policy=args.selection_policy,
+            batch_size=args.batch_size,
+            max_workers=args.workers,
+            receptor_path=args.receptor,
+            target_interactions_json=args.target_interactions,
+            seed=args.seed,
+        )
         print(json.dumps(res, indent=2, ensure_ascii=False))
         return 0
 
