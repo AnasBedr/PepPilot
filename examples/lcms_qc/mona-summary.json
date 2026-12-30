@@ -1,0 +1,31 @@
+{
+  "source": "MoNA Dipeptide_pos (rest/spectra/search; tags.text:'Dipeptide_pos')",
+  "snapshot_sha256": "da416bcd217286dbbee15a767d97c061120dbe685d8dab13bb13df7061bdca2b",
+  "summary": {
+    "total_records": 521,
+    "included": 295,
+    "excluded": {
+      "excluded_adduct:[M+Na]+": 174,
+      "excluded_adduct:[M+NH4]+": 6,
+      "excluded_adduct:[M-H2O+H]+": 46
+    },
+    "unique_sequences": 295,
+    "independent_fasta_formula_mass_agreement": 295,
+    "precursor_metadata_within_10ppm": 295,
+    "median_abs_precursor_metadata_ppm": 0.00010322901743499511,
+    "reported_formula_agreement": 295,
+    "source_structure_status": {
+      "match": 252,
+      "unparseable": 43
+    },
+    "reported_exact_mass_within_1mDa": 295,
+    "residual_precursors_observed_within_10ppm": 0,
+    "with_at_least_one_measured_b_y_match": 118,
+    "reverse_controls": 281,
+    "correct_more_fragment_matches": 82,
+    "reverse_more_fragment_matches": 24,
+    "equal_fragment_matches": 175
+  },
+  "full_report_sha256": "3f8010d34b7be742304b9f04bc252196014f1b9a46041d505d61d353e477443a",
+  "rdkit_version": "2026.9.3"
+}

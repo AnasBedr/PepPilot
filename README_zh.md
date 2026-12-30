@@ -14,9 +14,9 @@
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)](#-快速上手)
 [![MCP 2025-11-25](https://img.shields.io/badge/MCP_工具总线-29_个多肽工具-059669.svg)](#-29-个-mcp-智能体工具全景)
 [![Atomistic Engines](https://img.shields.io/badge/原子级引擎-14_套物理与折叠流水线-D97706.svg)](#%EF%B8%8F-14-大原子级折叠量化对接与分子动力学引擎)
-[![Skills](https://img.shields.io/badge/多肽技能库-31_个统一标准模块-7C3AED.svg)](#-31-个可插拔多肽技能库三级生态矩阵)
+[![Skills](https://img.shields.io/badge/多肽技能库-32_个统一标准模块-7C3AED.svg)](#-32-个可插拔多肽技能库三级生态矩阵)
 
-[**🇺🇸 English (`README.md`)**](README.md) · [**📢 最新动态**](#-最新动态-latest-news) · [**⚡ 全栈能力**](#-全栈多肽发现能力一览) · [**⚛️ 14 大物理引擎**](#%EF%B8%8F-14-大原子级折叠量化对接与分子动力学引擎) · [**🧩 31 个技能库**](#-31-个可插拔多肽技能库三级生态矩阵) · [**🗄️ 12 大数据库**](#%EF%B8%8F-12-大公开多肽数据库与基准对接) · [**📊 闭环评测**](#-闭环基准评测与消融分析) · [**🗺️ 开放科研课题**](#%EF%B8%8F-开放科研课题与共建计划) · [**🚀 快速上手**](#-快速上手)
+[**🇺🇸 English (`README.md`)**](README.md) · [**📢 最新动态**](#-最新动态-latest-news) · [**⚡ 全栈能力**](#-全栈多肽发现能力一览) · [**⚛️ 14 大物理引擎**](#%EF%B8%8F-14-大原子级折叠量化对接与分子动力学引擎) · [**🧩 32 个技能库**](#-32-个可插拔多肽技能库三级生态矩阵) · [**🗄️ 12 大数据库**](#%EF%B8%8F-12-大公开多肽数据库与基准对接) · [**📊 闭环评测**](#-闭环基准评测与消融分析) · [**🗺️ 开放科研课题**](#%EF%B8%8F-开放科研课题与共建计划) · [**🚀 快速上手**](#-快速上手)
 
 </div>
 
@@ -44,7 +44,7 @@
 
 - **🛠️ 29 个原生 MCP 智能体工具**：贯通靶点 PDB/UniProt 获取、大分子折叠（`AlphaFold2`/`Boltz-2`/`ESMFold`/`OmegaFold`）、`ESM-2` 上位性与成药性预测、非天然 `BILN ↔ HELM v2` 化学、三维口袋大环对接、连接子/弹头小分子化学信息学、删失感知 Pareto GP、MCTS 与 Fmoc-SPPS 合成规划。
 - **⚛️ 14 大原子级折叠、量化、对接与 MD 引擎**：`RDKit ETKDGv3` · `Boltz-2` · `GFN2-xTB (ALPB)` · `P2Rank` · `DiffDock` · `AmberTools tleap (RESP)` · `OpenMM (ff14SB)` · `AutoDock Vina` · `CPMP` · `ProLIF` · `ESM-2`。
-- **🧩 31 个统一标准模块化技能**（`16` 个自研原生可执行引擎 + `5` 个开源生态协议适配器 + `10` 个 Adaptyv Bio 社区设计 SOP），源码与独立 Wheel 安装均完整内置。
+- **🧩 32 个统一标准模块化技能**（`17` 个自研原生可执行引擎 + `5` 个开源生态协议适配器 + `10` 个 Adaptyv Bio 社区设计 SOP），源码与独立 Wheel 安装均完整内置。
 - **🗄️ 12 大公开多肽数据库防混用底座**：内置单位换算、实验层级隔离与同源家族防泄漏切分（`CycPeptMPDB`、`DBAASP v3`、`GRAMPA`、`ChEMBL`、`PepBDB`、`Propedia v2.3`、`BioLiP2`、`BDB`、`CyclicPepedia`、`THPdb2`、`BIOPEP_UWM`、`RCSB/UniProt`）。
 
 ---
@@ -78,11 +78,11 @@
 
 ---
 
-## 🧩 31 个可插拔多肽技能库（三级生态矩阵）
+## 🧩 32 个可插拔多肽技能库（三级生态矩阵）
 
-PepPilot 内置 **31 个统一标准 `SKILL.md` 模块**（`21` 个可执行 Heavy-CLI 技能 + `10` 个社区设计 SOP），源码与独立 Wheel 安装均完整内置：
+PepPilot 内置 **32 个统一标准 `SKILL.md` 模块**（`22` 个可执行 Heavy-CLI 技能 + `10` 个社区设计 SOP），源码与独立 Wheel 安装均完整内置：
 
-### 🟢 Tier 1 — 16 个自研原生引擎与上下游桥接套件（`skills/native/`）
+### 🟢 Tier 1 — 17 个自研原生引擎与上下游桥接套件（`skills/native/`）
 
 | 技能 ID | 底层核心模块 | 本地实质执行 / 可配置服务计算 |
 | :--- | :--- | :--- |
@@ -102,6 +102,7 @@ PepPilot 内置 **31 个统一标准 `SKILL.md` 模块**（`21` 个可执行 Hea
 | **`public-peptide-db-retriever`** | [`datasets/hub.py`](src/peppilot/datasets/hub.py) | 带方法学与删失护栏的 `CycPeptMPDB`（`PEPPILOT_CYCPEPTMPDB_CSV`）、`DBAASP`（`PEPPILOT_DBAASP_DIR`）与在线 `ChEMBL` 检索 |
 | **`macrocycle-chameleonicity`** *(新增)* | [`chemistry/chameleonicity.py`](src/peppilot/chemistry/chameleonicity.py) | 水/氯仿/正己烷双溶剂 `rdFreeSASA` 3D-PSA 变色龙效应、配对 IMHB 开关计数与可选双池 `GFN2-xTB ALPB` 溶剂化自由能 |
 | **`propedia-family-split`** *(新增)* | [`datasets/propedia_split.py`](src/peppilot/datasets/propedia_split.py) | Propedia 2026 v15 固定版本 7 维连通分量家族防泄漏切分、审计 JSON 与 Parquet 导出（`[propedia]` + MMseqs2） |
+| **`peptide-lcms-qc`** | [`chemistry/lcms_qc.py`](src/peppilot/chemistry/lcms_qc.py) | 电荷感知精确质量、同位素质心、正离子 LC-MS/MS 证据与歧义审计（`[lcms]`） |
 
 ### 🔵 Tier 2 — 5 个开源生态协议适配器（`skills/adapters/`）
 
@@ -181,7 +182,7 @@ PepPilot 内置 **31 个统一标准 `SKILL.md` 模块**（`21` 个可执行 Hea
 
 简单头尾环肽可选用[单次骨架 N-甲基化位点枚举与排序](docs/peptide/cyclic-nme.md)。排序需要可比较的实测历史。
 
-纯 Wheel 安装（`pip install .`）与源码可编辑安装（`pip install -e .`）均完整打包全部 **31 个多肽技能**与 **14 套原子级引擎契约**；离线化学编译与三维构象核验**无需任何 API Key**：
+纯 Wheel 安装（`pip install .`）与源码可编辑安装（`pip install -e .`）均完整打包全部 **32 个多肽技能**与 **14 套原子级引擎契约**；离线化学编译与三维构象核验**无需任何 API Key**：
 
 ```bash
 git clone https://github.com/YuyangSunshine/PepPilot.git
@@ -197,7 +198,7 @@ peppilot compile "ac-G-M-A-R-M-K-V-M-nh2@TBMB(2,5,8)" --pH 7.4 --developability
 peppilot mcts "ac-G-M-A-R-M-K-V-M-nh2@TBMB(2,5,8)" --depth 3 --iterations 45
 peppilot synthesis "ac-G-M-A-R-M-K-V-M-nh2@TBMB(2,5,8)"
 
-# 3. 体检全部 14 套原子级引擎、31 个技能模块与 12 大公开多肽数据库
+# 3. 体检全部 14 套原子级引擎、32 个技能模块与 12 大公开多肽数据库
 peppilot doctor
 peppilot catalog
 peppilot dbs
@@ -214,7 +215,7 @@ peppilot agent "编译 ac-G-M-A-R-M-K-V-M-nh2@TBMB(2,5,8)，执行 3 步 MCTS �
 peppilot agent "在线检索 ChEMBL 中环孢素类似物的 Kd/IC50 活性测定记录，并逆向拆解其大环 SMILES 骨架" \
   --base-url https://api.deepseek.com/v1 --model deepseek-chat --api-key-env DEEPSEEK_API_KEY
 
-# 一键将 29 个 MCP 多肽工具与 31 个技能挂载到开源 OpenAI Codex CLI 或 Claude Code
+# 一键将 29 个 MCP 多肽工具与 32 个技能挂载到开源 OpenAI Codex CLI 或 Claude Code
 peppilot mcp --install-codex
 codex
 ```
