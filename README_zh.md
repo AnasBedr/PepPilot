@@ -14,9 +14,9 @@
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)](#-快速上手)
 [![MCP 2025-11-25](https://img.shields.io/badge/MCP_工具总线-29_个多肽工具-059669.svg)](#-29-个-mcp-智能体工具全景)
 [![Atomistic Engines](https://img.shields.io/badge/原子级引擎-14_套物理与折叠流水线-D97706.svg)](#%EF%B8%8F-14-大原子级折叠量化对接与分子动力学引擎)
-[![Skills](https://img.shields.io/badge/多肽技能库-29_个统一标准模块-7C3AED.svg)](#-29-个可插拔多肽技能库三级生态矩阵)
+[![Skills](https://img.shields.io/badge/多肽技能库-31_个统一标准模块-7C3AED.svg)](#-31-个可插拔多肽技能库三级生态矩阵)
 
-[**🇺🇸 English (`README.md`)**](README.md) · [**📢 最新动态**](#-最新动态-latest-news) · [**⚡ 全栈能力**](#-全栈多肽发现能力一览) · [**⚛️ 14 大物理引擎**](#%EF%B8%8F-14-大原子级折叠量化对接与分子动力学引擎) · [**🧩 29 个技能库**](#-29-个可插拔多肽技能库三级生态矩阵) · [**🗄️ 12 大数据库**](#%EF%B8%8F-12-大公开多肽数据库与基准对接) · [**📊 闭环评测**](#-闭环基准评测与消融分析) · [**🗺️ 开放科研课题**](#%EF%B8%8F-开放科研课题与共建计划) · [**🚀 快速上手**](#-快速上手)
+[**🇺🇸 English (`README.md`)**](README.md) · [**📢 最新动态**](#-最新动态-latest-news) · [**⚡ 全栈能力**](#-全栈多肽发现能力一览) · [**⚛️ 14 大物理引擎**](#%EF%B8%8F-14-大原子级折叠量化对接与分子动力学引擎) · [**🧩 31 个技能库**](#-31-个可插拔多肽技能库三级生态矩阵) · [**🗄️ 12 大数据库**](#%EF%B8%8F-12-大公开多肽数据库与基准对接) · [**📊 闭环评测**](#-闭环基准评测与消融分析) · [**🗺️ 开放科研课题**](#%EF%B8%8F-开放科研课题与共建计划) · [**🚀 快速上手**](#-快速上手)
 
 </div>
 
@@ -24,6 +24,7 @@
 
 ## 📢 最新动态 (Latest News)
 
+- **`[2026-12]`** 🌟 **合入 3 项高质量社区科研 PR（升级至 `31` 个统一技能 / `21` 个可执行重技能）**：**环肽变色龙效应与双溶剂 3D-PSA + `GFN2-xTB ALPB` 引擎**（[PR #17](https://github.com/YuyangSunshine/PepPilot/pull/17)，[`@Linmj-Judy`](https://github.com/Linmj-Judy)，课题 #6）、**单残基修饰位点感知 GP（`residue_pairs`/`morgan3`）与 `(2S,4R)-Hyp` 手性修复**（[PR #20](https://github.com/YuyangSunshine/PepPilot/pull/20)，[`@JingxZ011`](https://github.com/JingxZ011)）、以及 **Propedia 2026 v15 家族防泄漏切分与审计技能**（[PR #21](https://github.com/YuyangSunshine/PepPilot/pull/21)，[`@AnasBedr`](https://github.com/AnasBedr)，课题 #4）。
 - **`[2026-12]`** 🎉 **开放科研课题 #2 & #3 正式合入（感谢 [`@yisuanwang`](https://github.com/yisuanwang) 贡献 [PR #4](https://github.com/YuyangSunshine/PepPilot/pull/4) & [PR #5](https://github.com/YuyangSunshine/PepPilot/pull/5)）**：新增 **RCM 全碳订书肽**（`S5/R5/R8/S8` 及 `E/Z` 烯烃立体构型）、**半胱氨酸专一交联剂**（`DCA`、`BTA` 硫缩醛、`HFB`/`DFB` 全氟芳基）、**$\beta$-氨基酸**、**$N$-取代甘氨酸拟肽**及 **8 套电荷守恒 AMBER/RESP 待审参数包**（`approved: false`）；同步将 MCTS 全面升级为 **6 模式物理驱动 PUCT/UCB1 引擎**（`rdkit_3d` + IMHB、`pocket_docking`、`cpmp`、`gp_surrogate`、`hybrid`、Virtual Loss 批量并行与等预算基线对比）。同时在 [GitHub Issues](https://github.com/YuyangSunshine/PepPilot/issues?q=is%3Aissue+is%3Aopen+label%3Aresearch-track) 全新发布 **7 个开放科研共建课题（#6–#12）**！
 - **`[2026-12]`** 🔥 **全面补齐大分子 ↔ 小分子多肽上下游桥接能力（新增 `+4` 原生重技能 / `+4` MCP 工具 → 共 `29` 个技能与 `29` 个 MCP 工具）**：正式迁移并去重重构 **`protein-folding-and-energy`**（本地 AlphaFold2/ColabFold、ESMFold、OmegaFold、MMseqs2 MSA、本地 OpenMM AMBER14 松弛/能量、EvoEF2）、**`protein-developability-predictors`**（ESM-2 突变/上位性矩阵、接触图、嵌入、NetSolP、PPTStab、DeepTP、EpHod、SaProt）、**`pdb-binding-site-analyzer`**（RCSB PDB/UniProt 拉取、链解析与口袋残基几何）与 **`peptidomimetic-cheminformatics`**（RDKit Ro5/Veber/bRo5/QED、Tanimoto 相似性、SMARTS 弹头/连接子匹配、PAINS/ADMET 筛选与蛋白-配体作用分析）。
 - **`[2026-12]`** 🚀 **发布 [`v0.3.2 (Research Preview)`](https://github.com/YuyangSunshine/PepPilot/releases/tag/v0.3.2)**：独立 Wheel 完整打包全部技能资产、统一本地大模型环境变量隐私路由、实现因果记忆与认识论主张的跨进程持久化，并打通三维 `ETKDGv3 + MMFF94s` 快速示例闭环。
@@ -43,7 +44,7 @@
 
 - **🛠️ 29 个原生 MCP 智能体工具**：贯通靶点 PDB/UniProt 获取、大分子折叠（`AlphaFold2`/`Boltz-2`/`ESMFold`/`OmegaFold`）、`ESM-2` 上位性与成药性预测、非天然 `BILN ↔ HELM v2` 化学、三维口袋大环对接、连接子/弹头小分子化学信息学、删失感知 Pareto GP、MCTS 与 Fmoc-SPPS 合成规划。
 - **⚛️ 14 大原子级折叠、量化、对接与 MD 引擎**：`RDKit ETKDGv3` · `Boltz-2` · `GFN2-xTB (ALPB)` · `P2Rank` · `DiffDock` · `AmberTools tleap (RESP)` · `OpenMM (ff14SB)` · `AutoDock Vina` · `CPMP` · `ProLIF` · `ESM-2`。
-- **🧩 29 个统一标准模块化技能**（`14` 个自研原生可执行引擎 + `5` 个开源生态协议适配器 + `10` 个 Adaptyv Bio 社区设计 SOP），源码与独立 Wheel 安装均完整内置。
+- **🧩 31 个统一标准模块化技能**（`16` 个自研原生可执行引擎 + `5` 个开源生态协议适配器 + `10` 个 Adaptyv Bio 社区设计 SOP），源码与独立 Wheel 安装均完整内置。
 - **🗄️ 12 大公开多肽数据库防混用底座**：内置单位换算、实验层级隔离与同源家族防泄漏切分（`CycPeptMPDB`、`DBAASP v3`、`GRAMPA`、`ChEMBL`、`PepBDB`、`Propedia v2.3`、`BioLiP2`、`BDB`、`CyclicPepedia`、`THPdb2`、`BIOPEP_UWM`、`RCSB/UniProt`）。
 
 ---
@@ -77,11 +78,11 @@
 
 ---
 
-## 🧩 29 个可插拔多肽技能库（三级生态矩阵）
+## 🧩 31 个可插拔多肽技能库（三级生态矩阵）
 
-PepPilot 内置 **29 个统一标准 `SKILL.md` 模块**（`19` 个可执行 Heavy-CLI 技能 + `10` 个社区设计 SOP），源码与独立 Wheel 安装均完整内置：
+PepPilot 内置 **31 个统一标准 `SKILL.md` 模块**（`21` 个可执行 Heavy-CLI 技能 + `10` 个社区设计 SOP），源码与独立 Wheel 安装均完整内置：
 
-### 🟢 Tier 1 — 14 个自研原生引擎与上下游桥接套件（`skills/native/`）
+### 🟢 Tier 1 — 16 个自研原生引擎与上下游桥接套件（`skills/native/`）
 
 | 技能 ID | 底层核心模块 | 本地实质执行 / 可配置服务计算 |
 | :--- | :--- | :--- |
@@ -99,6 +100,8 @@ PepPilot 内置 **29 个统一标准 `SKILL.md` 模块**（`19` 个可执行 Hea
 | **`peptide-biophysics-gate`** | [`peptide-biophysics-gate/scripts/screen_peptides.py`](skills/native/peptide-biophysics-gate/scripts/screen_peptides.py) | 零依赖 CPU 净电荷、Eisenberg 两亲疏水矩、胰/糜蛋白酶切位点与溶血风险快筛 |
 | **`cyclicpeptide-graph-analyzer`** | [`ecosystem.py`](src/peppilot/ecosystem.py) *(融合 [`dfwlab/cyclicpeptide`](https://github.com/dfwlab/cyclicpeptide))* | 逆向环肽/分支肽 SMILES → 氨基酸边界、N-甲基化计数、CIP 手性中心与大环环尺寸图拆解 |
 | **`public-peptide-db-retriever`** | [`datasets/hub.py`](src/peppilot/datasets/hub.py) | 带方法学与删失护栏的 `CycPeptMPDB`（`PEPPILOT_CYCPEPTMPDB_CSV`）、`DBAASP`（`PEPPILOT_DBAASP_DIR`）与在线 `ChEMBL` 检索 |
+| **`macrocycle-chameleonicity`** *(新增)* | [`chemistry/chameleonicity.py`](src/peppilot/chemistry/chameleonicity.py) | 水/氯仿/正己烷双溶剂 `rdFreeSASA` 3D-PSA 变色龙效应、配对 IMHB 开关计数与可选双池 `GFN2-xTB ALPB` 溶剂化自由能 |
+| **`propedia-family-split`** *(新增)* | [`datasets/propedia_split.py`](src/peppilot/datasets/propedia_split.py) | Propedia 2026 v15 固定版本 7 维连通分量家族防泄漏切分、审计 JSON 与 Parquet 导出（`[propedia]` + MMseqs2） |
 
 ### 🔵 Tier 2 — 5 个开源生态协议适配器（`skills/adapters/`）
 
@@ -178,7 +181,7 @@ PepPilot 内置 **29 个统一标准 `SKILL.md` 模块**（`19` 个可执行 Hea
 
 简单头尾环肽可选用[单次骨架 N-甲基化位点枚举与排序](docs/peptide/cyclic-nme.md)。排序需要可比较的实测历史。
 
-纯 Wheel 安装（`pip install .`）与源码可编辑安装（`pip install -e .`）均完整打包全部 **29 个多肽技能**与 **14 套原子级引擎契约**；离线化学编译与三维构象核验**无需任何 API Key**：
+纯 Wheel 安装（`pip install .`）与源码可编辑安装（`pip install -e .`）均完整打包全部 **31 个多肽技能**与 **14 套原子级引擎契约**；离线化学编译与三维构象核验**无需任何 API Key**：
 
 ```bash
 git clone https://github.com/YuyangSunshine/PepPilot.git
@@ -194,7 +197,7 @@ peppilot compile "ac-G-M-A-R-M-K-V-M-nh2@TBMB(2,5,8)" --pH 7.4 --developability
 peppilot mcts "ac-G-M-A-R-M-K-V-M-nh2@TBMB(2,5,8)" --depth 3 --iterations 45
 peppilot synthesis "ac-G-M-A-R-M-K-V-M-nh2@TBMB(2,5,8)"
 
-# 3. 体检全部 14 套原子级引擎、29 个技能模块与 12 大公开多肽数据库
+# 3. 体检全部 14 套原子级引擎、31 个技能模块与 12 大公开多肽数据库
 peppilot doctor
 peppilot catalog
 peppilot dbs
@@ -211,7 +214,7 @@ peppilot agent "编译 ac-G-M-A-R-M-K-V-M-nh2@TBMB(2,5,8)，执行 3 步 MCTS �
 peppilot agent "在线检索 ChEMBL 中环孢素类似物的 Kd/IC50 活性测定记录，并逆向拆解其大环 SMILES 骨架" \
   --base-url https://api.deepseek.com/v1 --model deepseek-chat --api-key-env DEEPSEEK_API_KEY
 
-# 一键将 29 个 MCP 多肽工具与 29 个技能挂载到开源 OpenAI Codex CLI 或 Claude Code
+# 一键将 29 个 MCP 多肽工具与 31 个技能挂载到开源 OpenAI Codex CLI 或 Claude Code
 peppilot mcp --install-codex
 codex
 ```
@@ -227,9 +230,9 @@ codex
 | **#1** | **GPU 诱导契合共折叠（`Boltz-2`/`Chai-1`）与 10 ns OpenMM 动力学闭环** | GPU · 结构生物 | 🟢 开放认领 | [Issue #6](https://github.com/YuyangSunshine/PepPilot/issues/6) |
 | **#2** | **三维物理驱动 MCTS 大环优化器（`rdkit_3d`、对接、CPMP、GP）** | CPU/GPU · 搜索 | ✅ 已合入 | [PR #5](https://github.com/YuyangSunshine/PepPilot/pull/5) (`@yisuanwang`) |
 | **#3** | **订书肽、硫缩醛、全氟芳基、$\beta$-氨基酸与拟肽参数包** | CPU · 多肽化学 | ✅ 已合入 | [PR #4](https://github.com/YuyangSunshine/PepPilot/pull/4) (`@yisuanwang`) |
-| **#4** | **全新 `Tier 1` 原生多肽技能与同源防泄漏 Parquet 数据集构建器** | CPU · 适合首次贡献 | 🟢 开放认领 | [Issue #7](https://github.com/YuyangSunshine/PepPilot/issues/7) |
+| **#4** | **全新 `Tier 1` 原生多肽技能与同源防泄漏 Parquet 数据集构建器** | CPU · 适合首次贡献 | 🟢 开放认领 *(Propedia 已由 [PR #21](https://github.com/YuyangSunshine/PepPilot/pull/21) `@AnasBedr` 合入)* | [Issue #7](https://github.com/YuyangSunshine/PepPilot/issues/7) |
 | **#5** | **`PepPilot-Reasoner` 物理轨迹蒸馏（SFT / GRPO 多肽推理模型）** | GPU · 大模型 / RL | 🟢 开放认领 | [Issue #8](https://github.com/YuyangSunshine/PepPilot/issues/8) |
-| **#6** | **环肽“变色龙效应”与水/氯仿双溶剂 3D-PSA 透膜引擎** | CPU · 适合首次贡献 | 🟢 开放认领 | [Issue #9](https://github.com/YuyangSunshine/PepPilot/issues/9) |
+| **#6** | **环肽“变色龙效应”与水/氯仿双溶剂 3D-PSA 透膜引擎** | CPU · 多肽化学 | ✅ 已合入 | [PR #17](https://github.com/YuyangSunshine/PepPilot/pull/17) (`@Linmj-Judy`) |
 | **#7** | **`OpenFF`（Sage / Interchange）与多构象 QM/RESP 自动化审签流水线** | CPU/HPC · 力场量化 | 🟢 开放认领 | [Issue #10](https://github.com/YuyangSunshine/PepPilot/issues/10) |
 | **#8** | **`CycPepBenchmark` 与 `CycPepNet` 等预算多任务基准适配器** | CPU · 适合首次贡献 | 🟢 开放认领 | [Issue #11](https://github.com/YuyangSunshine/PepPilot/issues/11) |
 | **#9** | **全原子流匹配与潜空间扩散适配器（`PepFlow` / `PepGLAD` / `CycDiff-DPO`）** | CPU/GPU · 生成模型 | 🟢 开放认领 | [Issue #12](https://github.com/YuyangSunshine/PepPilot/issues/12) |
