@@ -27,22 +27,25 @@ def test_v032_01_isolated_dir_resolves_packaged_25_skills_and_executes_heavy_cli
     assert doc["install_mode"] == "wheel_package"
     assert doc["agents_md_present"] is True
     assert doc["registered_domain_tools"] == 14
-    assert doc["mounted_skills_total"] == 29
-    assert doc["executable_heavy_cli_skills"] == 19
-
-    # Ensure packaged `assets/skills` matches top-level `skills/` 1-to-1
+    # Ensure packaged `assets/skills` matches top-level `skills/` 1-to-1 dynamically
     top_skill_mds = sorted(p.relative_to(REPO_ROOT / "skills").as_posix() for p in (REPO_ROOT / "skills").rglob("SKILL.md"))
     pkg_skill_mds = sorted(
         p.relative_to(REPO_ROOT / "src" / "peppilot" / "assets" / "skills").as_posix()
         for p in (REPO_ROOT / "src" / "peppilot" / "assets" / "skills").rglob("SKILL.md")
     )
-    assert top_skill_mds == pkg_skill_mds and len(pkg_skill_mds) == 29
+    expected_total = len(top_skill_mds)
+    expected_exec = sum(
+        1 for p in (REPO_ROOT / "skills").rglob("SKILL.md") if "entrypoint:" in p.read_text(encoding="utf-8")
+    )
+    assert top_skill_mds == pkg_skill_mds and expected_total >= 29
+    assert doc["mounted_skills_total"] == expected_total
+    assert doc["executable_heavy_cli_skills"] == expected_exec >= 19
 
-    # Verify PepPilotMCPServer initialized outside repo mounts all 25 skills and executes a Heavy-CLI skill subprocess cleanly
+    # Verify PepPilotMCPServer initialized outside repo mounts all packaged skills and executes Heavy-CLI cleanly
     srv = PepPilotMCPServer(repo_root=empty_outside_dir, workspace_dir=tmp_path / "wheel_mcp_ws")
-    found = srv.call_tool("peppilot_search_skills", {"executable_only": True, "limit": 30})
-    assert found["total_mounted"] == 29
-    assert found["total_matched"] == 19
+    found = srv.call_tool("peppilot_search_skills", {"executable_only": True, "limit": 200})
+    assert found["total_mounted"] == expected_total
+    assert found["total_matched"] == expected_exec
 
     exec_out = srv.call_tool(
         "peppilot_run_skill",
