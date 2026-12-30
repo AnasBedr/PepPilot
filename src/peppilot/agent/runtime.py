@@ -12,11 +12,63 @@ import os
 from pathlib import Path
 from typing import Any
 
+from ..design.cyclic_nme import FEATURE_MODES
+from ..design.edit_inputs import is_single_edit_batch
 from ..infra.core.causal_memory import CausalFourLayerMemory
 from ..infra.core.journal import ScientificJournal
 from ..infra.core.lineage import LineageGraph
 from ..infra.core.llm import LLMConfig, ResilientLLMClient, build_provider_configs, load_env_file
 from ..mcp.server import PepPilotMCPServer
+
+
+def _site_abstention(trace: list[dict[str, Any]]) -> str | None:
+    """Guard only single-parent, ranking-only sessions with no supported result."""
+    if not trace or trace[-1].get("ranking_status") in (None, "ok"):
+        return None
+    parent = trace[-1]["arguments"].get("parent_notation")
+    for call in trace:
+        if (
+            call["tool"] != "peppilot_propose_pareto_batch"
+            or call["arguments"].get("parent_notation") != parent
+            or not (
+                call["arguments"].get("feature_mode") in FEATURE_MODES
+                or is_single_edit_batch(call["arguments"])
+            )
+            or (call["ok"] and call.get("ranking_status") in (None, "ok"))
+        ):
+            return None
+    return trace[-1]["ranking_status"]
+
+
+def _tool_text(out: Any, limit: int = 12000) -> str:
+    """Preserve ranking status and keep large single-edit previews valid JSON."""
+    text = json.dumps(out, ensure_ascii=False)
+    if len(text) <= limit:
+        return text
+    if not isinstance(out, dict) or out.get("scan_mode") != "single_edit":
+        return text[:limit] + "...<truncated>"
+
+    preview = {**out, "preview_truncated": True, "omitted_counts": {}}
+    # Do not surface an arbitrary prefix of a list the optimizer declined to rank.
+    for key in ("unranked_candidates", "candidates", "proposed_candidates", "score_ties",
+                "feature_collisions", "top_tie_sites", "top_tie_edits", "warnings", "objective_support"):
+        if not out.get(key):
+            continue
+        items = out[key]
+        keep = min(8, len(items)) if isinstance(items, list) and key != "unranked_candidates" else 0
+        while True:
+            preview[key] = items[:keep] if isinstance(items, list) else {}
+            preview["omitted_counts"][key] = len(items) - keep
+            text = json.dumps(preview, ensure_ascii=False)
+            if len(text) <= limit:
+                return text
+            if not keep:
+                break
+            keep //= 2
+    return json.dumps({
+        "status": out.get("status"), "scan_mode": "single_edit", "preview_truncated": True,
+        "warnings": ["Result exceeds the agent preview limit. Inspect the full tool result."],
+    })
 
 
 def build_flexible_llm_client(
@@ -229,8 +281,21 @@ class PepPilotAgent:
                 )
                 last_node = t_node
                 self.memory.record_working_tool_receipt({"step": step, "tool": tc["name"], "ok": ok})
+                # An abstention is a successful tool call without a site recommendation.
+                rank_receipt = {}
+                if (tc["name"] == "peppilot_propose_pareto_batch" and isinstance(out, dict)
+                        and "feature_mode" in out and "objective_support" in out):
+                    rank_receipt = {
+                        "ranking_status": out["status"],
+                        "feature_mode": out["feature_mode"],
+                        "top_tie_count": out.get("top_tie_count"),
+                        "ranking_warnings": out.get("warnings", []),
+                    }
+                    if out.get("scan_mode") == "single_edit":
+                        rank_receipt.update(scan_mode="single_edit", edit_types=out["edit_types"])
                 tool_trace.append(
                     {
+                        **rank_receipt,
                         "step": step,
                         "tool": tc["name"],
                         "ok": ok,
@@ -239,10 +304,7 @@ class PepPilotAgent:
                     }
                 )
 
-                serialized = json.dumps(out, ensure_ascii=False)
-                if len(serialized) > 12000:
-                    serialized = serialized[:12000] + "...<truncated>"
-                messages.append({"role": "tool", "tool_call_id": tc["id"], "content": serialized})
+                messages.append({"role": "tool", "tool_call_id": tc["id"], "content": _tool_text(out)})
 
         self.lineage.save(self.lineage_path)
         failed_calls = sum(1 for t in tool_trace if not t["ok"])
@@ -258,10 +320,26 @@ class PepPilotAgent:
         else:
             run_status = "completed"
 
+        # Even a model that called the right tool can misread candidate display
+        # order as a recommendation. Leave mixed workflows and legacy runs alone.
+        guard = _site_abstention(tool_trace)
+        delivery = {}
+        if guard:
+            delivery = {"ranking_abstention": guard}
+            zh = any("\u4e00" <= ch <= "\u9fff" for ch in query)
+            if zh:
+                final_answer = f"本次未得到有效的位点排序（{guard}）。不能据此推荐修饰位点。"
+            else:
+                final_answer = f"No supported site ranking ({guard}). No site is recommended."
+            warnings = tool_trace[-1].get("ranking_warnings", [])
+            if warnings:
+                final_answer += "\n" + "\n".join(warnings)
+
         self.journal.append(
             "agent_query_finished",
             {
                 "status": run_status,
+                **delivery,
                 "tool_calls_total": len(tool_trace),
                 "tool_calls_succeeded": succeeded_calls,
                 "tool_calls_failed": failed_calls,
@@ -270,6 +348,7 @@ class PepPilotAgent:
         dag_check = self.lineage.verify_integrity()
         return {
             "status": run_status,
+            **delivery,
             "answer": final_answer,
             "tool_calls_count": len(tool_trace),
             "tool_calls_succeeded": succeeded_calls,

@@ -25,6 +25,9 @@ from .datasets.hub import (
     query_cycpeptmpdb,
     query_dbaasp,
 )
+from .design.edit_inputs import (
+    EDIT_TYPES, FILTERS, RANK_MODES, SCAN_MODES, enumerate_edits, is_single_edit_batch, rank_edits,
+)
 from .design.generators import MonomerOptimizationEngine, score_macrocycle_developability
 from .infra.bus.skill_loader import SkillRegistry
 from .jobs.broker import Broker
@@ -149,10 +152,16 @@ def main(argv: list[str] | None = None) -> int:
 
     p_opt = sub.add_parser("optimize", help="Enumerate anchor-protected monomer modifications or GP Pareto batch")
     p_opt.add_argument("notation", help="Parent BILN or HELM notation")
-    p_opt.add_argument("--pH", type=float, default=7.4)
-    p_opt.add_argument("--max-candidates", type=int, default=40)
-    p_opt.add_argument("--history-json", default=None)
-    p_opt.add_argument("--batch-size", type=int, default=8)
+    p_opt.add_argument("--pH", type=float, help="Override the history file pH (default 7.4)")
+    p_opt.add_argument("--max-candidates", type=int, help="Pool limit (default 120 for single_edit enumeration, 40 for other scans, 240 for single-edit ranking)")
+    p_opt.add_argument("--history-json", help="Rank using a JSON object with history or history_records and objectives")
+    p_opt.add_argument("--scan-mode", choices=SCAN_MODES, help="Enumeration only. Use single_edit for edit filters")
+    p_opt.add_argument("--feature-mode", choices=RANK_MODES, help="Ranking only. Use residue_pairs or morgan3 for single edits")
+    p_opt.add_argument("--edit-types", nargs="+", choices=EDIT_TYPES, help="Single-edit strategies (space separated)")
+    p_opt.add_argument("--canonical-subset", help="One-letter replacement targets, e.g. AF")
+    p_opt.add_argument("--nnaa-subset", nargs="+", help="Registered replacement codes, e.g. Aib Nle")
+    p_opt.add_argument("--fixed-positions", type=int, nargs="+", help="One-based positions in supplied notation")
+    p_opt.add_argument("--batch-size", type=int, help="Override the history file batch size (default 8)")
 
     p_dbs = sub.add_parser("dbs", help="List or query the 12 harmonized public peptide databases (CycPeptMPDB, DBAASP, ChEMBL)")
     p_dbs.add_argument("--query-db", choices=["cycpeptmpdb", "dbaasp", "chembl"], default=None)
@@ -179,13 +188,34 @@ def main(argv: list[str] | None = None) -> int:
     p_mcts.add_argument("notation", help="Parent BILN / HELM")
     p_mcts.add_argument("--depth", type=int, default=3)
     p_mcts.add_argument("--iterations", type=int, default=45)
-    p_mcts.add_argument("--rollout-mode", default="heuristic", choices=["heuristic", "rdkit_3d", "pocket_docking", "cpmp", "gp_surrogate", "hybrid"])
+    p_mcts.add_argument(
+        "--rollout-mode",
+        default="heuristic",
+        choices=["heuristic", "rdkit_3d", "chameleonic_3d", "pocket_docking", "cpmp", "gp_surrogate", "hybrid"],
+    )
     p_mcts.add_argument("--selection-policy", default="ucb1", choices=["puct", "ucb1"])
     p_mcts.add_argument("--batch-size", type=int, default=1)
     p_mcts.add_argument("--workers", type=int, default=1)
     p_mcts.add_argument("--receptor", default=None)
     p_mcts.add_argument("--target-interactions", default=None)
     p_mcts.add_argument("--seed", type=int, default=42)
+
+    p_cham = sub.add_parser(
+        "chameleonicity",
+        help="Compute dual-solvent 3D-PSA macrocycle chameleonicity (water vs CHCl3/hexane) or benchmark PAMPA CSV",
+    )
+    p_cham.add_argument("smiles", nargs="?", default=None, help="Isomeric or canonical SMILES (omit when using --pampa-csv)")
+    p_cham.add_argument("--num-conformers", type=int, default=16)
+    p_cham.add_argument("--energy-window-kcal", type=float, default=5.0)
+    p_cham.add_argument("--backend", default="rdkit_mmff_dielectric", choices=["rdkit_mmff_dielectric", "xtb_gfn2_alpb", "auto"])
+    p_cham.add_argument("--apolar-solvent", default="chcl3", choices=["chcl3", "hexane"])
+    p_cham.add_argument("--include-hexane", action="store_true")
+    p_cham.add_argument("--seed", type=int, default=20260401)
+    p_cham.add_argument("--pampa-csv", default=None, help="Optional CycPeptMPDB / CPMP PAMPA CSV or CSV.GZ for benchmark mode")
+    p_cham.add_argument("--metric", default="delta_3d_psa_A2")
+    p_cham.add_argument("--max-records", type=int, default=None)
+    p_cham.add_argument("--workers", type=int, default=1)
+    p_cham.add_argument("--stratify-by", default=None)
 
     p_rev = sub.add_parser("decompose", help="Reverse-decompose cyclic/modified peptide SMILES into monomers & ring graph")
     p_rev.add_argument("smiles", help="Isomeric or canonical SMILES")
@@ -228,17 +258,35 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "optimize":
         eng = MonomerOptimizationEngine()
+        options = {}
         if args.history_json:
-            hist_data = json.loads(Path(args.history_json).read_text(encoding="utf-8"))
-            res = eng.propose_surrogate_pareto_batch(
-                parent_notation=args.notation,
-                history_records=hist_data.get("history", []),
-                objectives=hist_data.get("objectives", [{"name": "score", "direction": "maximize"}]),
-                batch_size=args.batch_size,
-                pH=args.pH,
-            )
-        else:
-            res = eng.enumerate_medicinal_modifications(args.notation, pH=args.pH, max_candidates=args.max_candidates)
+            options = json.loads(Path(args.history_json).read_text(encoding="utf-8"))
+            if not isinstance(options, dict):
+                parser.error("--history-json must contain an object")
+            if "history" in options:
+                history = options.pop("history")
+                if "history_records" in options and history != options["history_records"]:
+                    parser.error("Conflicting history and history_records")
+                options["history_records"] = history
+            options.setdefault("objectives", [{"name": "score", "direction": "maximize"}])
+            if args.batch_size is not None:
+                options["batch_size"] = args.batch_size
+        # Preserve the complete ranking payload for shared validation. Apply
+        # only explicitly provided flags so defaults cannot mask file values.
+        options["parent_notation"] = args.notation
+        for key in (*FILTERS, "feature_mode", "scan_mode", "max_candidates", "fixed_positions", "pH"):
+            if getattr(args, key) is not None:
+                options[key] = getattr(args, key)
+        try:
+            if args.history_json:
+                # This CLI flag historically applied only to enumeration.
+                if not is_single_edit_batch(options) and options.get("feature_mode", "legacy") == "legacy":
+                    options.pop("max_candidates", None)
+                res = rank_edits(eng, options)
+            else:
+                res = enumerate_edits(eng, options, default_limit=40)
+        except (TypeError, ValueError) as exc:
+            parser.error(str(exc))
         print(json.dumps(res, indent=2, ensure_ascii=False))
         return 0
 
@@ -291,6 +339,42 @@ def main(argv: list[str] | None = None) -> int:
             target_interactions_json=args.target_interactions,
             seed=args.seed,
         )
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+        return 0
+
+    if args.cmd == "chameleonicity":
+        from .chemistry.chameleonicity import (
+            benchmark_pampa_correlation,
+            compute_macrocycle_chameleonicity,
+            load_pampa_dataset,
+        )
+
+        if args.pampa_csv:
+            recs = load_pampa_dataset(args.pampa_csv, max_records=args.max_records)
+            res = benchmark_pampa_correlation(
+                recs,
+                metric=args.metric,
+                num_conformers=args.num_conformers,
+                energy_window_kcal=args.energy_window_kcal,
+                random_seed=args.seed,
+                backend=args.backend,
+                apolar_solvent=args.apolar_solvent,
+                include_hexane=bool(args.include_hexane),
+                max_workers=args.workers,
+                stratify_by=args.stratify_by,
+            )
+        else:
+            if not args.smiles:
+                parser.error("chameleonicity requires a SMILES positional argument or --pampa-csv.")
+            res = compute_macrocycle_chameleonicity(
+                args.smiles,
+                num_conformers=args.num_conformers,
+                energy_window_kcal=args.energy_window_kcal,
+                random_seed=args.seed,
+                backend=args.backend,
+                apolar_solvent=args.apolar_solvent,
+                include_hexane=bool(args.include_hexane),
+            )
         print(json.dumps(res, indent=2, ensure_ascii=False))
         return 0
 

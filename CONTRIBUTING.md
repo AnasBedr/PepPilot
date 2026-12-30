@@ -26,8 +26,8 @@ PepPilot/
 │   ├── mcp/               # Zero-dependency MCP 2025-11-25 stdio server (29 structured `peppilot_*` tools)
 │   ├── agent/             # Standalone pure-Python `PepPilotAgent` (100% swappable OpenAI-compatible LLMs)
 │   └── assets/skills/     # 1:1 packaged mirror of `skills/` for zero-config wheel installs
-├── skills/                # ONE unified skill specification with honest 3-tier maturity labeling (30 skills):
-│   ├── native/            #   Tier 1 (15 skills): Native executable chemistry/physics/protein/ML engines
+├── skills/                # ONE unified skill specification with honest 3-tier maturity labeling (29 skills):
+│   ├── native/            #   Tier 1 (14 skills): Native executable chemistry/physics/protein/ML engines
 │   ├── adapters/          #   Tier 2 (5 skills): Validated protocol generators, Physics MCTS & corpus RAG adapters
 │   └── community/         #   Tier 3 (10 skills): Upstream AdaptyvBio reference SOPs (MIT)
 ├── examples/              # Official AnewDesignBench 4-model x 4-arm evaluation, recomputation & 3D quickstart

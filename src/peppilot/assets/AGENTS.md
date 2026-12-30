@@ -27,3 +27,33 @@ You are operating inside **PepPilot** (`peppilot`), an open-source, evidence-gro
 2. **Candidate Compilation & Pre-Gate**: Compile candidates with `peppilot_compile_notation` and run `peppilot_score_developability` to audit TPSA, HBD, trypsin/chymotrypsin cleavage sites, and macrocycle permeability window.
 3. **3D Ensemble & Docking / Relaxation**: Run or read `pocket-macrocycle-docking`, `crosslinked-peptide-structure`, and `tbmb-bicyclic-docking` (`skills/native/`) via `peppilot_read_skill` / `peppilot_run_skill`; dispatch controlled jobs via `peppilot_job_submit` and verify outputs with `peppilot_validate_stage`.
 4. **Iterative Multi-Objective Lead Optimization**: Feed multi-round scores/assays (including censored readouts) into `peppilot_propose_pareto_batch` (`CensoredMultiObjectiveGP`) and audit hypothesis martingales / ATMS rollbacks via `peppilot_epistemic_claim` and `peppilot_backtrack_lineage`.
+
+## Single-residue edits on linear peptides and simple head-to-tail rings
+
+For a single change per product, use `peppilot_enumerate_modifications` with
+`scan_mode="single_edit"`. Specify the requested `edit_types` from `canonical`,
+`d_inversion`, `n_methyl` and `nnaa`. Omitting the list enables all four.
+Preserve one-based `fixed_positions` and the parent's termini. Keep additional
+links, multiple chains and bicyclic structures out of this mode.
+
+Use `peppilot_propose_pareto_batch` with `feature_mode="residue_pairs"` or
+`"morgan3"` for ranking. Omit `scan_mode`. Keep filters and `max_candidates`
+identical across comparisons. Report `truncated` and `equivalent_sites`.
+Without comparable measurements, offer enumeration only. Never invent data.
+Check `status`, `objective_support`, `feature_collisions` and `warnings`.
+If ranking returns a non-`ok` status, explain the reason and leave the
+candidates unranked. Preserve ties, including a tie split by the batch.
+A distinct descriptor or a higher acquisition score does not establish
+experimental improvement or transfer to other scaffolds.
+
+## Single backbone N-methylation of a simple head-to-tail ring
+
+For standard L/D rings with optional N-methyl marks and no other links, use
+`peppilot_enumerate_modifications` with `scan_mode="cyclic_nme"` for enumeration.
+For site ranking use `peppilot_propose_pareto_batch` with
+`feature_mode="cyclic_pairs_nme"` or `"morgan3_nme"`. Preserve fixed positions in
+the supplied numbering. Use only comparable measured history supplied for the
+task. Never invent measurements. If only the parent is known, report that the
+model cannot rank the sites. Do not infer a winner from display order, an
+unranked list, a non-ok ranking status or a tied top group. Report warnings
+and distinguish model predictions from measured outcomes.
