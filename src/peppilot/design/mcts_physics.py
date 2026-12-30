@@ -47,7 +47,7 @@ from .generators import (
     score_macrocycle_developability,
 )
 
-SUPPORTED_ROLLOUT_MODES = ("heuristic", "rdkit_3d", "pocket_docking", "cpmp", "gp_surrogate", "hybrid")
+SUPPORTED_ROLLOUT_MODES = ("heuristic", "rdkit_3d", "chameleonic_3d", "pocket_docking", "cpmp", "gp_surrogate", "hybrid")
 SUPPORTED_SELECTION_POLICIES = ("puct", "ucb1")
 
 
@@ -319,6 +319,59 @@ def evaluate_rdkit_3d_physics(
             break
     assert best_any is not None
     return best_valid or best_any
+
+
+# ---------------------------------------------------------------------------
+# 1b. Dual-Solvent 3D-PSA Chameleonicity Evaluator (Open Research Track #6)
+# ---------------------------------------------------------------------------
+def evaluate_chameleonic_3d_physics(
+    compiled: CompiledPeptide,
+    *,
+    seed: int = 42,
+    num_conformers: int = 4,
+    energy_window_kcal: float = 5.0,
+    apolar_solvent: str = "chcl3",
+    include_hexane: bool = False,
+) -> dict[str, Any]:
+    """Evaluate dual-solvent 3D-PSA chameleonicity (water vs CHCl3) + developability for a compiled peptide."""
+    from ..chemistry.chameleonicity import compute_macrocycle_chameleonicity
+
+    dev_r, dev = _heuristic_reward(compiled)
+    if not compiled.isomeric_smiles:
+        raise ValueError("chameleonic_3d rollout requires compiled isomeric_smiles (verify_rdkit=True).")
+
+    det_seed = _deterministic_seed(seed, compiled.chemical_hash)
+    n_conf = max(2, int(num_conformers))
+    cham = compute_macrocycle_chameleonicity(
+        compiled.isomeric_smiles,
+        num_conformers=n_conf,
+        energy_window_kcal=energy_window_kcal,
+        random_seed=det_seed,
+        backend="rdkit_mmff_dielectric",
+        apolar_solvent=apolar_solvent,
+        include_hexane=include_hexane,
+    )
+    proxy = float(cham["physics_score"]["chameleonicity_proxy_score"])
+    delta_psa = float(cham["delta_3d_psa_A2"])
+    closed_psa = float(cham["3d_psa_closed_A2"])
+    f_delta = _clamp01(0.5 + 0.5 * math.tanh((delta_psa - 15.0) / 12.0))
+    f_closed = _clamp01(0.5 + 0.5 * math.tanh((140.0 - closed_psa) / 40.0))
+    chameleonic_reward = _clamp01(0.45 * proxy + 0.25 * f_delta + 0.20 * f_closed + 0.10 * dev_r)
+    return {
+        "chameleonic_reward": round(chameleonic_reward, 5),
+        "chameleonicity_proxy_score": round(proxy, 5),
+        "3d_psa_open_A2": cham["3d_psa_open_A2"],
+        "3d_psa_closed_A2": cham["3d_psa_closed_A2"],
+        "delta_3d_psa_A2": cham["delta_3d_psa_A2"],
+        "imhb_switch_count": cham["imhb_switch_count"],
+        "imhb_switch_ratio": cham["imhb_switch_ratio"],
+        "radius_of_gyration_open_A": cham["radius_of_gyration_open_A"],
+        "radius_of_gyration_closed_A": cham["radius_of_gyration_closed_A"],
+        "hexane_3d_psa_A2": cham.get("hexane_3d_psa_A2"),
+        "solvation_backend": cham["backend"],
+        "num_conformers": n_conf,
+        "developability": dev,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -812,6 +865,8 @@ def run_physics_mcts_macrocycle_optimization(
         active_evaluators = ["heuristic_developability"]
     elif mode == "rdkit_3d":
         active_evaluators = ["rdkit_3d_etkdg_mmff94s"]
+    elif mode == "chameleonic_3d":
+        active_evaluators = ["chameleonic_3d_psa"]
     elif mode == "pocket_docking":
         active_evaluators = ["pocket_docking"]
     elif mode == "cpmp":
@@ -847,6 +902,20 @@ def run_physics_mcts_macrocycle_optimization(
             p3d = evaluate_rdkit_3d_physics(comp, seed=seed, num_conformers=num_conformers)
             dev = p3d.pop("developability")
             return {"reward": p3d["physics_reward"], "gp_uncertainty": 0.0, "developability": dev, "physics_metrics": p3d}
+
+        if mode == "chameleonic_3d":
+            cham_out = evaluate_chameleonic_3d_physics(
+                comp,
+                seed=seed,
+                num_conformers=num_conformers,
+            )
+            dev = cham_out.pop("developability")
+            return {
+                "reward": cham_out["chameleonic_reward"],
+                "gp_uncertainty": 0.0,
+                "developability": dev,
+                "physics_metrics": cham_out,
+            }
 
         if mode == "pocket_docking":
             assert receptor_path is not None
@@ -1288,6 +1357,7 @@ __all__ = [
     "SUPPORTED_ROLLOUT_MODES",
     "SUPPORTED_SELECTION_POLICIES",
     "benchmark_mcts_vs_baselines",
+    "evaluate_chameleonic_3d_physics",
     "evaluate_rdkit_3d_physics",
     "run_physics_mcts_macrocycle_optimization",
 ]

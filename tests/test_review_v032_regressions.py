@@ -27,8 +27,8 @@ def test_v032_01_isolated_dir_resolves_packaged_25_skills_and_executes_heavy_cli
     assert doc["install_mode"] == "wheel_package"
     assert doc["agents_md_present"] is True
     assert doc["registered_domain_tools"] == 14
-    assert doc["mounted_skills_total"] == 29
-    assert doc["executable_heavy_cli_skills"] == 19
+    assert doc["mounted_skills_total"] == 30
+    assert doc["executable_heavy_cli_skills"] == 20
 
     # Ensure packaged `assets/skills` matches top-level `skills/` 1-to-1
     top_skill_mds = sorted(p.relative_to(REPO_ROOT / "skills").as_posix() for p in (REPO_ROOT / "skills").rglob("SKILL.md"))
@@ -36,13 +36,13 @@ def test_v032_01_isolated_dir_resolves_packaged_25_skills_and_executes_heavy_cli
         p.relative_to(REPO_ROOT / "src" / "peppilot" / "assets" / "skills").as_posix()
         for p in (REPO_ROOT / "src" / "peppilot" / "assets" / "skills").rglob("SKILL.md")
     )
-    assert top_skill_mds == pkg_skill_mds and len(pkg_skill_mds) == 29
+    assert top_skill_mds == pkg_skill_mds and len(pkg_skill_mds) == 30
 
     # Verify PepPilotMCPServer initialized outside repo mounts all 25 skills and executes a Heavy-CLI skill subprocess cleanly
     srv = PepPilotMCPServer(repo_root=empty_outside_dir, workspace_dir=tmp_path / "wheel_mcp_ws")
     found = srv.call_tool("peppilot_search_skills", {"executable_only": True, "limit": 30})
-    assert found["total_mounted"] == 29
-    assert found["total_matched"] == 19
+    assert found["total_mounted"] == 30
+    assert found["total_matched"] == 20
 
     exec_out = srv.call_tool(
         "peppilot_run_skill",

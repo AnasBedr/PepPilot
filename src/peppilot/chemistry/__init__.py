@@ -1,4 +1,11 @@
 """PepPilot chemistry module: BILN/HELM notation compiler, small-molecule utilities & crosslinker parameter bundles."""
+from .chameleonicity import (
+    benchmark_pampa_correlation,
+    compute_chameleonicity,
+    compute_macrocycle_chameleonicity,
+    load_pampa_dataset,
+    score_chameleonicity_physics,
+)
 from .notation import (
     BETA_AA_MONOMERS,
     CANONICAL_AA,
@@ -24,6 +31,11 @@ from .parameter_bundles import (
 )
 
 __all__ = [
+    "benchmark_pampa_correlation",
+    "compute_chameleonicity",
+    "compute_macrocycle_chameleonicity",
+    "load_pampa_dataset",
+    "score_chameleonicity_physics",
     "BETA_AA_MONOMERS",
     "CANONICAL_AA",
     "CROSSLINKER_PARAMETER_BUNDLES",
