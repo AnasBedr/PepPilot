@@ -174,6 +174,8 @@ PepPilot 内置 **29 个统一标准 `SKILL.md` 模块**（`19` 个可执行 Hea
 
 ## 🚀 快速上手
 
+对于线性肽和简单头尾环肽，可用 `scan_mode="single_edit"` [枚举单残基修饰并比较高斯过程模型的描述符](docs/peptide/single-edit.md)，包括天然氨基酸替换、L 型转 D 型、骨架 N-甲基化和已注册的非天然氨基酸替换。用 `residue_pairs` 或 `morgan3` 排序需要可比较的实测数据。
+
 简单头尾环肽可选用[单次骨架 N-甲基化位点枚举与排序](docs/peptide/cyclic-nme.md)。排序需要可比较的实测历史。
 
 纯 Wheel 安装（`pip install .`）与源码可编辑安装（`pip install -e .`）均完整打包全部 **29 个多肽技能**与 **14 套原子级引擎契约**；离线化学编译与三维构象核验**无需任何 API Key**：

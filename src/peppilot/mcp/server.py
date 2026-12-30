@@ -53,6 +53,7 @@ from ..datasets.hub import (
     query_cycpeptmpdb,
     query_dbaasp,
 )
+from ..design.edit_inputs import EDIT_TYPES, RANK_MODES, SCAN_MODES, enumerate_edits, rank_edits
 from ..design.generators import (
     MonomerOptimizationEngine,
     TargetConditionedGenerator,
@@ -147,6 +148,21 @@ class PepPilotMCPServer:
         return Broker(self.job_root, self.registry_path)
 
     def tool_definitions(self) -> list[dict[str, Any]]:
+        edit_filters = {
+            "edit_types": {
+                "type": "array", "items": {"type": "string", "enum": list(EDIT_TYPES)},
+                "minItems": 1, "uniqueItems": True,
+                "description": "Single-edit strategies for linear peptides or simple head-to-tail rings. Omit for all four in a single-edit scan.",
+            },
+            "canonical_subset": {
+                "type": "string", "minLength": 1,
+                "description": "One-letter amino acid targets for canonical replacements, e.g. AF.",
+            },
+            "nnaa_subset": {
+                "type": "array", "items": {"type": "string"}, "minItems": 1, "uniqueItems": True,
+                "description": "Registered noncanonical target codes for nnaa edits. Omit for the built-in substitutions.",
+            },
+        }
         return [
             {
                 "name": "peppilot_compile_notation",
@@ -243,14 +259,18 @@ class PepPilotMCPServer:
                         "pH": {"type": "number", "default": 7.4},
                         "fixed_positions": {"type": "array", "items": {"type": "integer"}},
                         "scan_mode": {
-                            "type": "string", "enum": ["legacy", "cyclic_nme"], "default": "legacy",
-                            "description": "cyclic_nme scans only single N-methyl edits of simple head-to-tail rings, including both written endpoints. Overrides all other strategies. Fixed positions use the supplied numbering.",
+                            "type": "string", "enum": list(SCAN_MODES), "default": "legacy",
+                            "description": "Use single_edit with edit_types for linear peptides and simple head-to-tail rings. cyclic_nme is restricted to single N-methyl edits of simple standard rings. Fixed positions use the supplied numbering.",
                         },
+                        **edit_filters,
                         "enable_canonical_point_mutants": {"type": "boolean", "default": True},
                         "enable_n_methyl_scan": {"type": "boolean", "default": True},
                         "enable_d_enantiomer_shield": {"type": "boolean", "default": True},
                         "enable_nnaa_bioisosteres": {"type": "boolean", "default": True},
-                        "max_candidates": {"type": "integer", "default": 60},
+                        "max_candidates": {
+                            "type": "integer", "minimum": 1,
+                            "description": "Pool limit. Defaults to 120 for single_edit, 60 for other scans. Use the same explicit limit when comparing enumeration and ranking.",
+                        },
                     },
                     "required": ["parent_notation"],
                     "additionalProperties": False,
@@ -265,8 +285,13 @@ class PepPilotMCPServer:
                         "parent_notation": {"type": "string"},
                         "history_records": {"type": "array", "items": {"type": "object"}},
                         "feature_mode": {
-                            "type": "string", "enum": ["legacy", "cyclic_pairs_nme", "morgan3_nme"], "default": "legacy",
-                            "description": "Opt-in single N-methyl scans of simple head-to-tail rings with directed residue pairs or chiral radius-3 Morgan counts. Use comparable history. Check status, warnings and ties before recommending a site. Unranked candidates are not recommendations.",
+                            "type": "string", "enum": list(RANK_MODES), "default": "legacy",
+                            "description": "For single-edit ranking choose residue_pairs or morgan3 and specify edit_types. Choose legacy with edit_types for a same-pool six-feature control. Modes ending in _nme only scan N-methylation on standard rings. Use comparable history. Check status, warnings and ties. Unranked candidates are not recommendations.",
+                        },
+                        **edit_filters,
+                        "max_candidates": {
+                            "type": "integer", "minimum": 1, "default": 240,
+                            "description": "Candidate pool limit for single-edit ranking, before batch selection.",
                         },
                         "objectives": {"type": "array", "items": {"type": "object"}},
                         "batch_size": {"type": "integer", "default": 8},
@@ -730,31 +755,10 @@ class PepPilotMCPServer:
             return res
 
         if name == "peppilot_enumerate_modifications":
-            return self.optimizer.enumerate_medicinal_modifications(
-                args["parent_notation"],
-                pH=float(args.get("pH", 7.4)),
-                fixed_positions=args.get("fixed_positions"),
-                scan_mode=args.get("scan_mode", "legacy"),
-                enable_canonical_point_mutants=bool(args.get("enable_canonical_point_mutants", True)),
-                enable_n_methyl_scan=bool(args.get("enable_n_methyl_scan", True)),
-                enable_d_enantiomer_shield=bool(args.get("enable_d_enantiomer_shield", True)),
-                enable_nnaa_bioisosteres=bool(args.get("enable_nnaa_bioisosteres", True)),
-                max_candidates=(args.get("max_candidates", 60) if args.get("scan_mode") == "cyclic_nme"
-                                else int(args.get("max_candidates", 60))),
-            )
+            return enumerate_edits(self.optimizer, args)
 
         if name == "peppilot_propose_pareto_batch":
-            return self.optimizer.propose_surrogate_pareto_batch(
-                parent_notation=args["parent_notation"],
-                history_records=list(args.get("history_records") or []),
-                feature_mode=args.get("feature_mode", "legacy"),
-                objectives=list(args["objectives"]),
-                batch_size=(int(args.get("batch_size", 8)) if args.get("feature_mode", "legacy") == "legacy"
-                            else args.get("batch_size", 8)),
-                fixed_positions=args.get("fixed_positions"),
-                pH=float(args.get("pH", 7.4)),
-                seed=int(args.get("seed", 42)),
-            )
+            return rank_edits(self.optimizer, args)
 
         if name == "peppilot_validate_stage":
             root = Path(args["root_dir"]).resolve(strict=True)

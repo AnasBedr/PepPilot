@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter, defaultdict
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from functools import lru_cache
 from math import isfinite, sqrt
 from typing import Any, NamedTuple
@@ -92,7 +92,7 @@ FEATURE_MODES = ("cyclic_pairs_nme", "morgan3_nme")
 
 class Structure(NamedTuple):
     graph: str
-    sequence: tuple[tuple[str, str], ...]
+    sequence: tuple  # N-methyl ring tokens or (topology and caps, residue tokens)
     features: tuple
 
 
@@ -105,18 +105,23 @@ def structure(notation: str, pH: float, mode: str) -> Structure:
         tokens = tuple((m.base_aa, m.stereo, m.n_methyl) for m in peptide.monomers)
         counts = Counter(zip(tokens, tokens[1:] + tokens[:1]))
     elif mode == "morgan3_nme":
-        from rdkit import Chem
-        from rdkit.Chem.rdFingerprintGenerator import GetMorganGenerator
-
-        gen = GetMorganGenerator(radius=3, includeChirality=True)
-        fp = gen.GetSparseCountFingerprint(Chem.MolFromSmiles(graph))
-        counts = fp.GetNonzeroElements()
+        counts = morgan_counts(graph)
     else:
         raise ValueError("Unknown feature_mode")
+    return Structure(graph, seq, normalized_counts(counts))
+
+
+def morgan_counts(graph: str) -> dict:
+    from rdkit import Chem
+    from rdkit.Chem.rdFingerprintGenerator import GetMorganGenerator
+
+    gen = GetMorganGenerator(radius=3, includeChirality=True)
+    return gen.GetSparseCountFingerprint(Chem.MolFromSmiles(graph)).GetNonzeroElements()
+
+
+def normalized_counts(counts: dict) -> tuple:
     norm = sqrt(sum(v * v for v in counts.values()))
-    return Structure(
-        graph, seq, tuple((k, v / norm) for k, v in sorted(counts.items()))
-    )
+    return tuple((k, v / norm) for k, v in sorted(counts.items()))
 
 
 @lru_cache(maxsize=8192)
@@ -132,19 +137,23 @@ def stereo_distance(a: tuple, b: tuple) -> int | None:
     return min(distances, default=None)
 
 
-def prepare_ring_data(
+def prepare_site_data(
     parent: str,
     pool: list[dict],
     history: list[dict],
     specs: list[ObjectiveSpec],
     pH: float,
     mode: str,
+    *,
+    encoder: Callable[[str, float, str], Structure] | None = None,
+    distance: Callable[[tuple, tuple], int | None] = stereo_distance,
 ) -> tuple[dict[str, Any], list[dict], list[tuple[dict, list[float]]]]:
     """Validate every active objective and align all sparse feature keys once."""
 
     def encode(s):
-        return structure(s, pH, mode)
+        return (encoder or structure)(s, pH, mode)
 
+    single = encoder is not None
     ref = encode(parent)
     names = {o.metric for o in specs}
     if (
@@ -164,6 +173,8 @@ def prepare_ring_data(
     rows = []
     seen = set()
     for r in history:
+        if not isinstance(r, dict):
+            raise ValueError("Each history record must be a mapping")
         if (
             r.get("qc_status", "valid") != "valid"
             or r.get("qc_passed", True) is not True
@@ -210,6 +221,10 @@ def prepare_ring_data(
         if not isinstance(notation, str) or not notation.strip():
             raise ValueError("A usable history row requires peptide notation")
         point = encode(notation)
+        if single and point.sequence[0][0] != ref.sequence[0][0]:
+            raise ValueError(
+                "Use separate histories for linear peptides and head-to-tail rings"
+            )
         if (
             r.get("sequence")
             and r["sequence"] != notation
@@ -226,7 +241,11 @@ def prepare_ring_data(
     report: dict[str, Any] = {
         "feature_mode": mode,
         "history_count": len(rows),
-        "scope": "Experimental single N-methyl edits. Retrospective PAMPA evaluation only.",
+        "scope": (
+            "Single-residue edits. Rankings are conditional on supplied history."
+            if single
+            else "Experimental single N-methyl edits. Retrospective PAMPA evaluation only."
+        ),
         "observed_excluded": len(pool) - len(pending),
         "feature_collisions": [ids for ids in groups.values() if len(ids) > 1],
         "objective_support": {},
@@ -238,7 +257,7 @@ def prepare_ring_data(
         subset = [r for r in rows if key in r["metrics"]]
         points = {r["point"].graph: r["point"] for r in subset}
         distances = [
-            stereo_distance(ref.sequence, x.sequence)
+            distance(ref.sequence, x.sequence)
             for x in points.values()
             if x.graph != ref.graph
         ]
@@ -260,7 +279,11 @@ def prepare_ring_data(
         report["objective_support"][key] = {
             "observations": len(subset),
             "unique_graphs": len(points),
-            "nearest_nonparent_stereo_distance": nearest,
+            (
+                "nearest_nonparent_edit_distance"
+                if single
+                else "nearest_nonparent_stereo_distance"
+            ): nearest,
             "reason": reason,
             "limited_transfer_support": nearest is None or nearest > 2,
         }
@@ -269,7 +292,9 @@ def prepare_ring_data(
             report["warnings"].append(f"{key}: {reason}")
         elif nearest is None or nearest > 2:
             report["warnings"].append(
-                f"{key}: no nonparent history with matching base sequence within two D/L changes. Transfer is uncertain."
+                f"{key}: no nonparent history within two residue edits with matching length and termini. Transfer is uncertain."
+                if single
+                else f"{key}: no nonparent history with matching base sequence within two D/L changes. Transfer is uncertain."
             )
     if report["feature_collisions"]:
         report["warnings"].append(

@@ -28,6 +28,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+from functools import lru_cache
 import random
 import shutil
 import subprocess
@@ -45,7 +46,11 @@ from ..chemistry.parameter_bundles import infer_parameter_bundles_for_peptide
 from ..infra.sandbox.process_scope import ProcessScope
 from ..infra.world_model.base import ObjectiveSpec, ParameterSpec
 from ..infra.world_model.gaussian_process import _ScalarGP, _encode_candidate, _expected_improvement
-from .cyclic_nme import FEATURE_MODES, compile_ring, prepare_ring_data, ring_edits, ring_graph, tie_info
+from .cyclic_nme import FEATURE_MODES, Structure, compile_ring, prepare_site_data, ring_edits, tie_info
+from .single_edit import (
+    EDIT_MODES, RING, compile_chain, edit_distance, edit_structure, generate,
+    sequence, validate_chain,
+)
 
 # Kyte-Doolittle hydropathy for rapid biophysical embedding
 _KD_HYDRO: dict[str, float] = {
@@ -82,7 +87,9 @@ def score_macrocycle_developability(compiled: CompiledPeptide, *, circular: bool
     peptoid_count = sum(1 for m in compiled.monomers if m.nnaa_code in PEPTOID_MONOMERS)
     beta_aa_count = sum(1 for m in compiled.monomers if m.nnaa_code in BETA_AA_MONOMERS)
     if circular:
-        ring_graph(compiled)
+        validate_chain(compiled)
+        if compiled.topology_class != RING:
+            raise ValueError("Circular scoring requires a simple head-to-tail ring")
     # The two ends of a written cycle are adjacent like any other residue pair.
     anchors = set() if circular else set(detect_crosslink_anchors(compiled))
 
@@ -194,6 +201,39 @@ def _rebuild_biln_with_replacement(compiled: CompiledPeptide, pos_to_new_token: 
     return ".".join([rebuilt_chain, *ext_parts]) if ext_parts else rebuilt_chain
 
 
+_SIX_SPECS = [
+    ParameterSpec(name="charge", kind="continuous", low=-10.0, high=15.0),
+    ParameterSpec(name="mean_hydro", kind="continuous", low=-4.5, high=4.5),
+    ParameterSpec(name="perm_idx", kind="continuous", low=0.0, high=1.0),
+    ParameterSpec(name="stab_idx", kind="continuous", low=0.0, high=1.0),
+    ParameterSpec(name="tpsa_norm", kind="continuous", low=0.1, high=2.5),
+    ParameterSpec(name="clogp", kind="continuous", low=-8.0, high=8.0),
+]
+def six_features(comp: CompiledPeptide, *, circular: bool = False) -> tuple[float, ...]:
+    """Original six GP coordinates, optionally scoring the closure as an ordinary bond."""
+    dev = score_macrocycle_developability(comp, circular=circular)
+    rd = dev["rdkit_descriptors"]
+    raw = {
+        "charge": float(comp.total_charge),
+        "mean_hydro": float(dev["mean_hydropathy"]),
+        "perm_idx": float(dev["macrocycle_permeability_index"]),
+        "stab_idx": float(dev["proteolytic_stability_index"]),
+        "tpsa_norm": float(rd.get("tpsa_A2", 250.0)) / 400.0,
+        "clogp": float(rd.get("clogp", 0.0)),
+    }
+
+    return tuple(_encode_candidate(raw, _SIX_SPECS))
+
+
+@lru_cache(maxsize=4096)
+def edit_encoder(notation: str, pH: float, mode: str) -> Structure:
+    if mode == "legacy":
+        comp = compile_chain(notation, pH)
+        values = six_features(comp, circular=comp.topology_class == RING)
+        return Structure(validate_chain(comp), sequence(comp), tuple(enumerate(values)))
+    return edit_structure(notation, pH, mode)
+
+
 class MonomerOptimizationEngine:
     """Anchor-protected monomer-level mutation & Laplace-Tobit GP Pareto proposal engine."""
 
@@ -207,23 +247,42 @@ class MonomerOptimizationEngine:
         enable_n_methyl_scan: bool = True,
         enable_d_enantiomer_shield: bool = True,
         enable_nnaa_bioisosteres: bool = True,
-        canonical_subset: str = "ADEFGHIKLNQRSTVWY",
+        canonical_subset: str | None = None,
         max_candidates: int = 120,
         scan_mode: str = "legacy",
+        edit_types: list[str] | None = None,
+        nnaa_subset: list[str] | None = None,
     ) -> dict[str, Any]:
         """Generate verified BILN/HELM edits.
 
         Opt-in cyclic_nme scans a simple head-to-tail ring only. It excludes
         other strategies and keeps explicit fixed_positions in input coordinates.
+        single_edit supports independent edit_types and registered monomers.
         """
-        if scan_mode not in ("legacy", "cyclic_nme"):
+        if scan_mode not in ("legacy", "cyclic_nme", "single_edit"):
             raise ValueError("Unknown scan_mode")
+        single = scan_mode == "single_edit"
+        if not single and (edit_types is not None or nnaa_subset is not None):
+            raise ValueError("Use scan_mode=single_edit for edit_types and nnaa_subset")
         circular = scan_mode == "cyclic_nme"
         if circular and not math.isfinite(pH):
             raise ValueError("pH must be finite")
-        parent = (compile_ring(parent_notation, pH) if circular else
-                  parse_notation(parent_notation, pH=pH, verify_rdkit=True))
-        if circular:
+        metadata = {}
+        if single:
+            parent = compile_chain(parent_notation, pH)
+            edits, metadata = generate(
+                parent, pH=pH, fixed=fixed_positions, limit=max_candidates,
+                edit_types=edit_types, canonical_subset=canonical_subset, nnaa_subset=nnaa_subset,
+                enabled={"canonical": enable_canonical_point_mutants, "d_inversion": enable_d_enantiomer_shield,
+                         "n_methyl": enable_n_methyl_scan, "nnaa": enable_nnaa_bioisosteres},
+            )
+            circular = parent.topology_class == RING
+        else:
+            parent = (compile_ring(parent_notation, pH) if circular else
+                      parse_notation(parent_notation, pH=pH, verify_rdkit=True))
+            if canonical_subset is None:
+                canonical_subset = "ADEFGHIKLNQRSTVWY"
+        if circular and not single:
             if fixed_positions is not None and (
                 not isinstance(fixed_positions, (list, tuple))
                 or any(type(i) is not int or not 1 <= i <= parent.length for i in fixed_positions)
@@ -243,7 +302,7 @@ class MonomerOptimizationEngine:
 
         def _try_add(
             new_biln: str | CompiledPeptide, strategy: str, rationale: str, edit_desc: str,
-            sites: list[int] | None = None,
+            sites: list[int] | None = None, edit_type: str | None = None,
         ) -> None:
             if len(proposals) >= max_candidates:
                 return
@@ -256,6 +315,7 @@ class MonomerOptimizationEngine:
                 {
                     "candidate_id": f"mod_{len(proposals) + 1:03d}",
                     "strategy": strategy,
+                    **({"edit_type": edit_type} if edit_type else {}),
                     **({"site_index": sites[0], "equivalent_sites": sites} if sites else {}),
                     "edit": edit_desc,
                     "rationale": rationale,
@@ -274,6 +334,18 @@ class MonomerOptimizationEngine:
                     "rdkit_descriptors": dev["rdkit_descriptors"],
                 }
             )
+
+        if single:
+            for edit in edits:
+                site = edit.sites[0]
+                before = parent.monomers[site - 1].raw
+                _try_add(edit.product, edit.strategy, "One residue edited; topology and termini preserved",
+                         f"{before}{site}->{edit.target}", edit.sites, edit.kind)
+            return {
+                "status": "ok", "engine_version": "peppilot-monomer-optimizer/1.0",
+                "parent": parent_dev, "locked_positions": sorted(locked),
+                "candidate_count": len(proposals), "candidates": proposals, **metadata,
+            }
 
         # 1. Protease & oxidation liability targeted NNAA / D-AA / N-methyl shielding (highest med-chem priority)
         if enable_nnaa_bioisosteres:
@@ -384,52 +456,47 @@ class MonomerOptimizationEngine:
         pH: float = 7.4,
         seed: int = 42,
         feature_mode: str = "legacy",
+        edit_types: list[str] | None = None,
+        canonical_subset: str | None = None,
+        nnaa_subset: list[str] | None = None,
+        max_candidates: int = 240,
     ) -> dict[str, Any]:
         """Rank & propose diverse next-round BILN candidates using CensoredMultiObjectiveGP over biophysical features.
 
         Supports real right/left-censored experimental observations (e.g. `Kd > 100 uM` -> `censoring="right"`).
         Opt-in cyclic_pairs_nme and morgan3_nme use the same cyclic_nme pool.
+        residue_pairs, morgan3, or legacy with explicit edit_types use the
+        same registered, single-edit pool on simple rings and linear peptides.
         Inspect status, warnings and top_tie_sites before interpreting the batch.
         """
-        if feature_mode not in ("legacy", *FEATURE_MODES):
+        if feature_mode not in ("legacy", *FEATURE_MODES, *EDIT_MODES):
             raise ValueError("Unknown feature_mode")
-        cyclic = feature_mode != "legacy"
-        if cyclic and (type(batch_size) is not int or batch_size < 1):
+        single = feature_mode in EDIT_MODES or (feature_mode == "legacy" and edit_types is not None)
+        if not single and (edit_types is not None or canonical_subset is not None or
+                           nnaa_subset is not None or max_candidates != 240):
+            raise ValueError("Edit controls require residue_pairs, morgan3 or legacy with explicit edit_types")
+        if single:
+            if not isinstance(history_records, list) or not isinstance(objectives, list):
+                raise ValueError("history_records and objectives must be arrays")
+            if any(not isinstance(o, dict) or isinstance(o.get("weight"), bool)
+                   or not isinstance(o.get("weight", 1.0), (float, int)) for o in objectives):
+                raise ValueError("Expected objective mappings with numeric weights")
+        guarded = single or feature_mode in FEATURE_MODES
+        if guarded and (type(batch_size) is not int or batch_size < 1):
             raise ValueError("batch_size must be a positive integer")
         pool_res = self.enumerate_medicinal_modifications(
             parent_notation,
             pH=pH,
             fixed_positions=fixed_positions,
-            max_candidates=240,
-            scan_mode="cyclic_nme" if cyclic else "legacy",
+            max_candidates=max_candidates,
+            scan_mode="single_edit" if single else ("cyclic_nme" if guarded else "legacy"),
+            edit_types=edit_types, canonical_subset=canonical_subset, nnaa_subset=nnaa_subset,
         )
         pool = pool_res["candidates"]
-        if not cyclic and not pool:
+        if not guarded and not pool:
             return {"status": "empty_pool", "proposed": []}
 
-        # Embed any BILN candidate into a smooth 6D physical descriptor vector for the GP surrogate
-        def _embed(biln_str: str) -> dict[str, float]:
-            comp = parse_notation(biln_str, pH=pH, verify_rdkit=True)
-            dev = score_macrocycle_developability(comp)
-            rd = dev["rdkit_descriptors"]
-            return {
-                "charge": float(comp.total_charge),
-                "mean_hydro": float(dev["mean_hydropathy"]),
-                "perm_idx": float(dev["macrocycle_permeability_index"]),
-                "stab_idx": float(dev["proteolytic_stability_index"]),
-                "tpsa_norm": float(rd.get("tpsa_A2", 250.0)) / 400.0,
-                "clogp": float(rd.get("clogp", 0.0)),
-            }
-
-        param_specs = [
-            ParameterSpec(name="charge", kind="continuous", low=-10.0, high=15.0),
-            ParameterSpec(name="mean_hydro", kind="continuous", low=-4.5, high=4.5),
-            ParameterSpec(name="perm_idx", kind="continuous", low=0.0, high=1.0),
-            ParameterSpec(name="stab_idx", kind="continuous", low=0.0, high=1.0),
-            ParameterSpec(name="tpsa_norm", kind="continuous", low=0.1, high=2.5),
-            ParameterSpec(name="clogp", kind="continuous", low=-8.0, high=8.0),
-        ]
-        if cyclic and any(
+        if guarded and any(
             not isinstance(o, dict) or not isinstance(o.get("metric") or o.get("name"), str)
             for o in objectives
         ):
@@ -446,10 +513,16 @@ class MonomerOptimizationEngine:
         observed_hashes: set[str] = set()
         valid_hist: list[dict[str, Any]] = []
         report: dict[str, Any] = {}
-        if cyclic:
-            report, valid_hist, prepared = prepare_ring_data(
-                parent_notation, pool, history_records, obj_specs, pH, feature_mode
+        if guarded:
+            report, valid_hist, prepared = prepare_site_data(
+                parent_notation, pool, history_records, obj_specs, pH, feature_mode,
+                **({"encoder": edit_encoder, "distance": edit_distance} if single else {}),
             )
+            if single:
+                for key in ("scan_mode", "edit_types", "total_unique_candidates", "max_candidates", "truncated"):
+                    report[key] = pool_res[key]
+                if report["truncated"]:
+                    report["warnings"].append("Candidate pool truncated before ranking and history exclusion.")
             if not prepared:
                 return report
         else:
@@ -461,14 +534,14 @@ class MonomerOptimizationEngine:
                 observed_hashes.add(comp_h.chemical_hash)
                 valid_hist.append(
                     {
-                        "vec": _encode_candidate(_embed(not_str), param_specs),
+                        "vec": list(six_features(comp_h)),
                         "metrics": {str(k): float(v) for k, v in (row.get("objectives") or row.get("metrics") or {}).items()},
                         "censoring": dict(row.get("censoring") or {}),
                     }
                 )
 
             prepared = (
-                (cand, _encode_candidate(_embed(cand["canonical_biln"]), param_specs))
+                (cand, list(six_features(parse_notation(cand["canonical_biln"], pH=pH, verify_rdkit=True))))
                 for cand in pool if cand["chemical_hash"] not in observed_hashes
             )
 
@@ -500,7 +573,7 @@ class MonomerOptimizationEngine:
                 ys.append(y_val)
             if xs:
                 sgp = _ScalarGP(lengthscale=0.45, noise=0.04)
-                sgp.fit(xs, ys, extra_vars=extra_vars, use_numpy=cyclic)
+                sgp.fit(xs, ys, extra_vars=extra_vars, use_numpy=guarded)
                 gp_models[o.metric] = (sgp, max(ys))
 
         rng = random.Random(seed)
@@ -515,7 +588,7 @@ class MonomerOptimizationEngine:
                         continue
                     sgp, best_signed_y = gp_models[o.metric]
                     mu_signed, std = sgp.predict(vec)
-                    if cyclic:
+                    if guarded:
                         raw_means[o.metric].append(mu_signed)
                     sign = 1.0 if o.direction == "maximize" else -1.0
                     ei = _expected_improvement(mu_signed, std, best_signed_y, xi=0.01)
@@ -533,14 +606,14 @@ class MonomerOptimizationEngine:
                     + 1e-3 * rng.random()
                 )
                 cand["surrogate_posterior"] = None
-            if cyclic and not math.isfinite(acq):
+            if guarded and not math.isfinite(acq):
                 raise ValueError("Non-finite acquisition score")
             cand["acquisition_score"] = round(float(acq), 5)
             scored_pool.append((acq, cand))
 
         scored_pool.sort(key=lambda x: x[0], reverse=True)
 
-        if cyclic:
+        if guarded:
             # For equal scores the incoming order is isomeric graph order.
             report.update(tie_info(scored_pool, batch_size))
             if report["score_ties"]:
@@ -568,7 +641,8 @@ class MonomerOptimizationEngine:
         for _, cand in scored_pool:
             if len(selected) >= batch_size:
                 break
-            pos_tag = "".join(ch for ch in cand["edit"].split("->")[0] if ch.isdigit())
+            pos_tag = (str(cand["site_index"]) if single else
+                       "".join(ch for ch in cand["edit"].split("->")[0] if ch.isdigit()))
             key = f"{cand['strategy']}:{pos_tag}"
             if key in used_edits and len(scored_pool) > batch_size * 2:
                 continue
@@ -584,6 +658,13 @@ class MonomerOptimizationEngine:
                     selected.append(cand)
                     sel_hashes.add(cand["chemical_hash"])
 
+        if single:
+            # Site diversity can skip a tied option before the nominal cutoff.
+            selected_ids = {c["candidate_id"] for c in selected}
+            report["batch_splits_tie"] = any(
+                0 < len(selected_ids.intersection(group)) < len(group)
+                for group in report["score_ties"]
+            )
         return {
             "status": "ok",
             **report,

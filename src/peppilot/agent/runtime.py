@@ -12,6 +12,8 @@ import os
 from pathlib import Path
 from typing import Any
 
+from ..design.cyclic_nme import FEATURE_MODES
+from ..design.edit_inputs import is_single_edit_batch
 from ..infra.core.causal_memory import CausalFourLayerMemory
 from ..infra.core.journal import ScientificJournal
 from ..infra.core.lineage import LineageGraph
@@ -28,11 +30,45 @@ def _site_abstention(trace: list[dict[str, Any]]) -> str | None:
         if (
             call["tool"] != "peppilot_propose_pareto_batch"
             or call["arguments"].get("parent_notation") != parent
-            or call["arguments"].get("feature_mode") not in ("cyclic_pairs_nme", "morgan3_nme")
+            or not (
+                call["arguments"].get("feature_mode") in FEATURE_MODES
+                or is_single_edit_batch(call["arguments"])
+            )
             or (call["ok"] and call.get("ranking_status") in (None, "ok"))
         ):
             return None
     return trace[-1]["ranking_status"]
+
+
+def _tool_text(out: Any, limit: int = 12000) -> str:
+    """Preserve ranking status and keep large single-edit previews valid JSON."""
+    text = json.dumps(out, ensure_ascii=False)
+    if len(text) <= limit:
+        return text
+    if not isinstance(out, dict) or out.get("scan_mode") != "single_edit":
+        return text[:limit] + "...<truncated>"
+
+    preview = {**out, "preview_truncated": True, "omitted_counts": {}}
+    # Do not surface an arbitrary prefix of a list the optimizer declined to rank.
+    for key in ("unranked_candidates", "candidates", "proposed_candidates", "score_ties",
+                "feature_collisions", "top_tie_sites", "warnings", "objective_support"):
+        if not out.get(key):
+            continue
+        items = out[key]
+        keep = min(8, len(items)) if isinstance(items, list) and key != "unranked_candidates" else 0
+        while True:
+            preview[key] = items[:keep] if isinstance(items, list) else {}
+            preview["omitted_counts"][key] = len(items) - keep
+            text = json.dumps(preview, ensure_ascii=False)
+            if len(text) <= limit:
+                return text
+            if not keep:
+                break
+            keep //= 2
+    return json.dumps({
+        "status": out.get("status"), "scan_mode": "single_edit", "preview_truncated": True,
+        "warnings": ["Result exceeds the agent preview limit. Inspect the full tool result."],
+    })
 
 
 def build_flexible_llm_client(
@@ -255,6 +291,8 @@ class PepPilotAgent:
                         "top_tie_count": out.get("top_tie_count"),
                         "ranking_warnings": out.get("warnings", []),
                     }
+                    if out.get("scan_mode") == "single_edit":
+                        rank_receipt.update(scan_mode="single_edit", edit_types=out["edit_types"])
                 tool_trace.append(
                     {
                         **rank_receipt,
@@ -266,10 +304,7 @@ class PepPilotAgent:
                     }
                 )
 
-                serialized = json.dumps(out, ensure_ascii=False)
-                if len(serialized) > 12000:
-                    serialized = serialized[:12000] + "...<truncated>"
-                messages.append({"role": "tool", "tool_call_id": tc["id"], "content": serialized})
+                messages.append({"role": "tool", "tool_call_id": tc["id"], "content": _tool_text(out)})
 
         self.lineage.save(self.lineage_path)
         failed_calls = sum(1 for t in tool_trace if not t["ok"])

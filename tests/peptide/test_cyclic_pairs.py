@@ -225,7 +225,7 @@ def test_mcp_schema_and_boundaries(tmp_path):
         == schema[recommend]["feature_mode"]["default"]
         == "legacy"
     )
-    assert set(schema[recommend]["feature_mode"]["enum"]) == {"legacy", *FEATURE_MODES}
+    assert set(schema[recommend]["feature_mode"]["enum"]) == {"legacy", *FEATURE_MODES, "residue_pairs", "morgan3"}
     assert server.call_tool(
         enum,
         {"parent_notation": PARENT, "scan_mode": "cyclic_nme", "fixed_positions": [6]},
