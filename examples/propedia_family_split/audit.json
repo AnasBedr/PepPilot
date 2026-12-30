@@ -1,0 +1,70 @@
+{
+  "clusters_sha256": "71298a765f8e62a85ae98d15438d5f9015c64cbce905961f5587646682bf3be2",
+  "component_count": 1539,
+  "counts": {
+    "quarantine": 30070,
+    "test": 4332,
+    "train": 34658,
+    "validation": 4332
+  },
+  "declared_cross_split_violations": {
+    "pdb": 0,
+    "peptide_exact": 0,
+    "peptide_near_edges": 0,
+    "published_sequence_cluster": 0,
+    "receptor_detected_edges": 0,
+    "receptor_exact": 0,
+    "seq100": 0
+  },
+  "eligible": 43322,
+  "fractions_of_eligible": {
+    "test": 0.09999538340796824,
+    "train": 0.8000092331840635,
+    "validation": 0.09999538340796824
+  },
+  "largest_component": 26198,
+  "limitations": [
+    "MMseqs2 is heuristic; absence of a hit is not proof of nonhomology.",
+    "Quarantined records are not assigned to training or evaluation; grouping is on the retained records.",
+    "Search self-hit failures are quarantined, not classified as unrelated.",
+    "No guarantee against shared binding motifs, structure, or unobserved homology.",
+    "Source metadata stays external; join source_id to the pinned CSV id."
+  ],
+  "metadata_sha256": "c55fcb159691d4370f7894667ce69499a549d12c028dff05dec1511131794a86",
+  "mmseqs_version": "ae60ef6964f3de689139bcfe290d9fad18f70b06",
+  "nonempty_holdouts": true,
+  "numpy_version": "2.3.5",
+  "parquet_sha256": "5bdd2023bbfb5161d35c7062901684ea045af5ca4d3aa9cdfb393537ec750e16",
+  "peptide_metric": "exact global Levenshtein distance / max(lengths) <= 0.20",
+  "peptide_near_edges": 9915,
+  "published_cluster_members_all_rows": 5955,
+  "published_cluster_members_eligible": 5348,
+  "pyarrow_version": "25.0.1",
+  "quarantined": 30070,
+  "rapidfuzz_version": "4.0.1",
+  "receptor_detected_edges": 727076,
+  "receptor_search": {
+    "evalue": 0.001,
+    "max_seqs": 20000,
+    "min_bidirectional_coverage": 0.8,
+    "min_identity": 0.4,
+    "sensitivity": 5.7
+  },
+  "records_total": 73392,
+  "row_hash_baseline_cross_split_violations": {
+    "pdb": 4364,
+    "peptide_exact": 3564,
+    "peptide_near_edges": 7068,
+    "published_sequence_cluster": 356,
+    "receptor_detected_edges": 360171,
+    "receptor_exact": 3447,
+    "seq100": 3564
+  },
+  "schema_version": "propedia-family-split/1.0",
+  "source": "https://github.com/LBS-UFMG/propedia26-sm/tree/89145f31aa752cc18a867b4d7357719bc7f9d751",
+  "source_license": "CC-BY-4.0",
+  "unique_peptides": 11129,
+  "unique_receptors": 16488,
+  "unresolved_receptor_ids": 1,
+  "unresolved_receptor_records": 1
+}

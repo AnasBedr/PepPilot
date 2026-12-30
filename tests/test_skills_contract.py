@@ -1,4 +1,4 @@
-"""Dedicated contract tests for all 25 unified skills (10 Tier-1 Native + 5 Tier-2 Adapters + 10 Tier-3 Community)."""
+"""Dedicated contract tests for all 30 unified skills (15 Tier-1 Native + 5 Tier-2 Adapters + 10 Tier-3 Community)."""
 from __future__ import annotations
 
 import json
@@ -20,7 +20,7 @@ def test_unified_three_tier_skill_directory_and_cli_contracts():
     reg_adapters = SkillRegistry([adapters_dir])
     reg_comm = SkillRegistry([community_dir])
 
-    assert len(reg_native.list_skills()) == 14
+    assert len(reg_native.list_skills()) == 15
     assert len(reg_adapters.list_skills()) == 5
     assert len(reg_comm.list_skills()) == 10
 

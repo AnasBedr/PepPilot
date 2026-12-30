@@ -14,9 +14,9 @@
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)](#-quick-start)
 [![MCP 2025-11-25](https://img.shields.io/badge/MCP_Tools-29_Peptide_Tools-059669.svg)](#-complete-mcp-tool-suite-29-agent-tools)
 [![Atomistic Engines](https://img.shields.io/badge/Atomistic_Engines-14_Physics_%26_Folding_Pipelines-D97706.svg)](#%EF%B8%8F-14-atomistic-folding-qm-docking--md-engines)
-[![Skills](https://img.shields.io/badge/Peptide_Skills-29_Unified_Modules-7C3AED.svg)](#-29-plug-and-play-peptide-skills-3-tier-ecosystem)
+[![Skills](https://img.shields.io/badge/Peptide_Skills-30_Unified_Modules-7C3AED.svg)](#-30-plug-and-play-peptide-skills-3-tier-ecosystem)
 
-[**🇨🇳 中文主页 (`README_zh.md`)**](README_zh.md) · [**📢 Latest News**](#-latest-news) · [**⚡ Core Capabilities**](#-full-stack-peptide-capabilities-at-a-glance) · [**⚛️ 14 Physics Engines**](#%EF%B8%8F-14-atomistic-folding-qm-docking--md-engines) · [**🧩 29 Skills**](#-29-plug-and-play-peptide-skills-3-tier-ecosystem) · [**🗄️ 12 Databases**](#%EF%B8%8F-12-harmonized-public-peptide-databases--benchmarks) · [**📊 Evaluation**](#-closed-loop-benchmark-evaluation) · [**🗺️ Open Research Tracks**](#%EF%B8%8F-open-research-tracks--collaboration) · [**🚀 Quick Start**](#-quick-start)
+[**🇨🇳 中文主页 (`README_zh.md`)**](README_zh.md) · [**📢 Latest News**](#-latest-news) · [**⚡ Core Capabilities**](#-full-stack-peptide-capabilities-at-a-glance) · [**⚛️ 14 Physics Engines**](#%EF%B8%8F-14-atomistic-folding-qm-docking--md-engines) · [**🧩 30 Skills**](#-30-plug-and-play-peptide-skills-3-tier-ecosystem) · [**🗄️ 12 Databases**](#%EF%B8%8F-12-harmonized-public-peptide-databases--benchmarks) · [**📊 Evaluation**](#-closed-loop-benchmark-evaluation) · [**🗺️ Open Research Tracks**](#%EF%B8%8F-open-research-tracks--collaboration) · [**🚀 Quick Start**](#-quick-start)
 
 </div>
 
@@ -43,7 +43,7 @@ Peptides live uniquely at the **boundary between biologics (macromolecules) and 
 
 - **🛠️ 29 Native MCP Agent Tools**: Span target PDB/UniProt acquisition, macromolecule folding (`AlphaFold2`/`Boltz-2`/`ESMFold`/`OmegaFold`), `ESM-2` epistasis & developability, non-canonical `BILN ↔ HELM v2` chemistry, 3D pocket macrocycle docking, small-molecule linker/warhead cheminformatics, censoring-aware Pareto GP, MCTS, and Fmoc-SPPS synthesis.
 - **⚛️ 14 Atomistic Folding, Quantum, Docking & MD Engines**: `RDKit ETKDGv3` · `Boltz-2` · `GFN2-xTB (ALPB)` · `P2Rank` · `DiffDock` · `AmberTools tleap (RESP)` · `OpenMM (ff14SB)` · `AutoDock Vina` · `CPMP` · `ProLIF` · `ESM-2`.
-- **🧩 29 Unified Modular Skills** (`14` native executable engines + `5` open-source protocol adapters + `10` Adaptyv Bio community design SOPs), packaged identically in both source checkouts and standalone wheels.
+- **🧩 30 Unified Modular Skills** (`15` native executable engines + `5` open-source protocol adapters + `10` Adaptyv Bio community design SOPs), packaged identically in both source checkouts and standalone wheels.
 - **🗄️ 12 Harmonized Public Peptide Databases** with assay-pooling, unit-conversion, and homolog-leakage guards (`CycPeptMPDB`, `DBAASP v3`, `GRAMPA`, `ChEMBL`, `PepBDB`, `Propedia v2.3`, `BioLiP2`, `BDB`, `CyclicPepedia`, `THPdb2`, `BIOPEP_UWM`, `RCSB/UniProt`).
 
 ---
@@ -77,11 +77,11 @@ Every physical engine in `src/peppilot/engines/` (`peppilot catalog`) enforces s
 
 ---
 
-## 🧩 29 Plug-and-Play Peptide Skills (3-Tier Ecosystem)
+## 🧩 30 Plug-and-Play Peptide Skills (3-Tier Ecosystem)
 
-PepPilot ships **29 unified `SKILL.md` modules** (`19` executable Heavy-CLI skills + `10` community design SOPs), identically bundled in both source checkouts and standalone wheels:
+PepPilot ships **30 unified `SKILL.md` modules** (`20` executable Heavy-CLI skills + `10` community design SOPs), identically bundled in both source checkouts and standalone wheels:
 
-### 🟢 Tier 1 — 14 Native Executable Engines & Bridge Suites (`skills/native/`)
+### 🟢 Tier 1 — 15 Native Executable Engines & Bridge Suites (`skills/native/`)
 
 | Skill ID | Core Implementation | Real Local / Configured Computation |
 | :--- | :--- | :--- |
@@ -99,6 +99,7 @@ PepPilot ships **29 unified `SKILL.md` modules** (`19` executable Heavy-CLI skil
 | **`peptide-biophysics-gate`** | [`peptide-biophysics-gate/scripts/screen_peptides.py`](skills/native/peptide-biophysics-gate/scripts/screen_peptides.py) | Zero-dependency CPU net charge, Eisenberg hydrophobic moment, trypsin/chymotrypsin cleavage & hemolysis pre-screening |
 | **`cyclicpeptide-graph-analyzer`** | [`ecosystem.py`](src/peppilot/ecosystem.py) *(× [`dfwlab/cyclicpeptide`](https://github.com/dfwlab/cyclicpeptide))* | Reverse cyclic/branched SMILES → residue boundaries, `N`-methyl count, CIP stereocenters & macrocycle ring-size graph |
 | **`public-peptide-db-retriever`** | [`datasets/hub.py`](src/peppilot/datasets/hub.py) | Assay- & censoring-guarded SAR retrieval across `CycPeptMPDB` (`PEPPILOT_CYCPEPTMPDB_CSV`), `DBAASP` (`PEPPILOT_DBAASP_DIR`), and live `ChEMBL` |
+| **`propedia-family-split`** | [`datasets/propedia_split.py`](src/peppilot/datasets/propedia_split.py) | Pinned Propedia metadata split, component-level leakage audit, and Parquet export (`propedia` extra + MMseqs2) |
 
 ### 🔵 Tier 2 — 5 Open-Source Ecosystem Protocol Adapters (`skills/adapters/`)
 
@@ -174,7 +175,7 @@ We evaluated **4 swappable LLM backbones** (`DeepSeek-V4-Pro`, `GLM-5.4`, `Kimi-
 
 ## 🚀 Quick Start
 
-Both wheel (`pip install .`) and editable (`pip install -e .`) installs bundle all **29 skills** and **14 engine contracts**; offline chemistry and 3D conformer validation require **zero API keys**:
+Both wheel (`pip install .`) and editable (`pip install -e .`) installs bundle all **30 skills** and **14 engine contracts**; offline chemistry and 3D conformer validation require **zero API keys**:
 
 ```bash
 git clone https://github.com/YuyangSunshine/PepPilot.git
@@ -190,7 +191,7 @@ peppilot compile "ac-G-M-A-R-M-K-V-M-nh2@TBMB(2,5,8)" --pH 7.4 --developability
 peppilot mcts "ac-G-M-A-R-M-K-V-M-nh2@TBMB(2,5,8)" --depth 3 --iterations 45
 peppilot synthesis "ac-G-M-A-R-M-K-V-M-nh2@TBMB(2,5,8)"
 
-# 3. Inspect all 14 atomistic engines, 29 skills, and 12 public peptide databases
+# 3. Inspect all 14 atomistic engines, 30 skills, and 12 public peptide databases
 peppilot doctor
 peppilot catalog
 peppilot dbs
@@ -207,7 +208,7 @@ peppilot agent "Compile ac-G-M-A-R-M-K-V-M-nh2@TBMB(2,5,8), run depth-3 MCTS opt
 peppilot agent "Query live ChEMBL bioactivities for cyclosporin analogs and decompose top cyclic SMILES" \
   --base-url https://api.deepseek.com/v1 --model deepseek-chat --api-key-env DEEPSEEK_API_KEY
 
-# Mount all 29 MCP tools & 29 skills directly into OpenAI Codex CLI or Claude Code
+# Mount all 29 MCP tools & 30 skills directly into OpenAI Codex CLI or Claude Code
 peppilot mcp --install-codex
 codex
 ```
