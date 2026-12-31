@@ -18,20 +18,20 @@ PepPilot/
 │   ├── design/            # 3D pocket thioether/lariat macrocycle docking, Tobit-EI GP & 6-mode Physics-Rollout MCTS
 │   ├── engines/           # 14 atomistic engines: RDKit, Boltz-2, GFN2-xTB, P2Rank, DiffDock, AmberTools TLEaP RESP,
 │   │                      #   OpenMM ff14SB relaxation & segmented NPT MD, Vina, CPMP
-│   ├── validators/        # 4-stage deterministic physics gates (chirality, trans-amide, clash, MD stability)
-│   ├── datasets/          # 12 public peptide DB connectors with unit/censoring/phage-E4 guards
+│   ├── validators/        # 5-stage deterministic physics gates (chirality, trans-amide, clash, MD preflight, Chodera MD)
+│   ├── datasets/          # 12 public peptide DB connectors with unit/censoring/phage-E4 guards & Propedia split
 │   ├── ecosystem.py       # Reverse cyclic SMILES decomposition, MCTS entry, SPPS RAG, Rosetta/PepINVENT builders
 │   ├── jobs/              # Two-tier persistent job broker & worker
 │   ├── infra/             # Pure-stdlib journal, DAG lineage, causal 4-layer memory, epistemic engine & Tobit GP
 │   ├── mcp/               # Zero-dependency MCP 2025-11-25 stdio server (29 structured `peppilot_*` tools)
 │   ├── agent/             # Standalone pure-Python `PepPilotAgent` (100% swappable OpenAI-compatible LLMs)
 │   └── assets/skills/     # 1:1 packaged mirror of `skills/` for zero-config wheel installs
-├── skills/                # ONE unified skill specification with honest 3-tier maturity labeling (32 skills):
-│   ├── native/            #   Tier 1 (17 skills): Native executable chemistry/physics/protein/ML engines
+├── skills/                # ONE unified skill specification with honest 3-tier maturity labeling (33 skills):
+│   ├── native/            #   Tier 1 (18 skills): Native executable chemistry/physics/protein/ML/LC-MS/MD engines
 │   ├── adapters/          #   Tier 2 (5 skills): Validated protocol generators, Physics MCTS & corpus RAG adapters
 │   └── community/         #   Tier 3 (10 skills): Upstream AdaptyvBio reference SOPs (MIT)
-├── examples/              # Official AnewDesignBench 4-model x 4-arm evaluation, recomputation & 3D quickstart
-└── tests/                 # Deterministic pytest suite (250+ tests, `pytest tests/ -q`)
+├── examples/              # Official AnewDesignBench evaluation, Track #1 CUDA MD, Track #7 OpenFF/Psi4 & LC-MS audits
+└── tests/                 # Deterministic pytest suite (320+ tests, `pytest tests/ -q`)
 ```
 
 ---
@@ -40,20 +40,24 @@ PepPilot/
 
 Rather than disguising lightweight protocol adapters as finished heavy engines, we maintain transparent maturity tiers and organize community collaboration around well-scoped **Open Research Tracks** (each tracked via a dedicated GitHub Issue with explicit acceptance criteria):
 
-| Track | Research Topic | Stack / Hardware | Status | GitHub Link |
-| :---: | :--- | :--- | :---: | :--- |
-| **#1** | **GPU Induced-Fit Co-Folding (`Boltz-2`/`Chai-1`) & 10 ns OpenMM Stability Loop** | GPU · Structural Bio | 🟢 Open | [Issue #6](https://github.com/YuyangSunshine/PepPilot/issues/6) |
-| **#2** | **Physics-Rollout MCTS Macrocycle Optimizer (`rdkit_3d`, docking, CPMP, GP)** | CPU/GPU · Search | ✅ Completed | [PR #5](https://github.com/YuyangSunshine/PepPilot/pull/5) (`@yisuanwang`) |
-| **#3** | **Stapled Peptides, Thioacetals, Perfluoroaryls, $\beta$-AA & Peptoid Bundles** | CPU · Chemistry | ✅ Completed | [PR #4](https://github.com/YuyangSunshine/PepPilot/pull/4) (`@yisuanwang`) |
-| **#4** | **New `Tier 1` Native Peptide Skills & Family-Disjoint Dataset Builders** | CPU · Good First Issue | 🟢 Open *(Propedia merged via [PR #21](https://github.com/YuyangSunshine/PepPilot/pull/21) `@AnasBedr`)* | [Issue #7](https://github.com/YuyangSunshine/PepPilot/issues/7) |
-| **#5** | **`PepPilot-Reasoner` Trajectory Distillation (SFT / GRPO on Physics Traces)** | GPU · LLM / RL | 🟢 Open | [Issue #8](https://github.com/YuyangSunshine/PepPilot/issues/8) |
-| **#6** | **Macrocycle Chameleonicity & Dual-Solvent 3D-PSA Permeability Engine** | CPU · Chemistry | ✅ Completed | [PR #17](https://github.com/YuyangSunshine/PepPilot/pull/17) (`@Linmj-Judy`) |
-| **#7** | **`OpenFF` (Sage / Interchange) & Automated Multi-Conformer QM/RESP Sign-Off** | CPU/HPC · Force Fields | 🟢 Open | [Issue #10](https://github.com/YuyangSunshine/PepPilot/issues/10) |
-| **#8** | **`CycPepBenchmark` & `CycPepNet` Matched-Budget Evaluation Adapters** | CPU · Good First Issue | 🟢 Open | [Issue #11](https://github.com/YuyangSunshine/PepPilot/issues/11) |
-| **#9** | **Full-Atom Flow Matching & Latent Diffusion Adapters (`PepFlow`/`PepGLAD`)** | CPU/GPU · GenAI | 🟢 Open | [Issue #12](https://github.com/YuyangSunshine/PepPilot/issues/12) |
-| **#10** | **Peptide-Drug Conjugate (PDC) & Covalent Warhead Linker Design Engine** | CPU · MedChem | 🟢 Open | [Issue #13](https://github.com/YuyangSunshine/PepPilot/issues/13) |
-| **#11** | **MHC-II Immunogenicity & Quantitative Hemolysis ($\text{HC}_{50}$) Safety Gate** | CPU/GPU · Safety | 🟢 Open | [Issue #14](https://github.com/YuyangSunshine/PepPilot/issues/14) |
-| **#12** | **SPPS Analytical Loop: LC-MS / MS2 Synthesis Product & Byproduct QC Skill** | CPU · Good First Issue | 🟢 Open | [Issue #15](https://github.com/YuyangSunshine/PepPilot/issues/15) |
+| Track | Research Topic | Stack / Hardware | Phase 1 Status | Phase 2 / Frontier Objective | GitHub Link |
+| :---: | :--- | :--- | :---: | :--- | :--- |
+| **#1** | **GPU Induced-Fit Co-Folding (`Boltz-2`/`Chai-1`) & 10 ns OpenMM Stability Loop** | GPU · Structural Bio | ✅ Phase 1 ([PR #24](https://github.com/YuyangSunshine/PepPilot/pull/24) `@zhao030709`) | 🔵 Couple `Boltz-2`/`Chai-1` + 10-target 10 ns PASS + Skill/MCP | [Issue #6](https://github.com/YuyangSunshine/PepPilot/issues/6) |
+| **#2** | **Physics-Rollout MCTS Macrocycle Optimizer (`rdkit_3d`, docking, CPMP, GP)** | CPU/GPU · Search | ✅ Phase 1 ([PR #5](https://github.com/YuyangSunshine/PepPilot/pull/5) `@yisuanwang`) | 🔵 Multi-objective Pareto-Hypervolume (EHVI) MCTS | [PR #5](https://github.com/YuyangSunshine/PepPilot/pull/5) |
+| **#3** | **Stapled Peptides, Thioacetals, Perfluoroaryls, $\beta$-AA & Peptoid Bundles** | CPU · Chemistry | ✅ Phase 1 ([PR #4](https://github.com/YuyangSunshine/PepPilot/pull/4) `@yisuanwang`) | 🔵 `RCM E/Z` retention + expanded $\beta$/peptoid/click monomers | [PR #4](https://github.com/YuyangSunshine/PepPilot/pull/4) |
+| **#4** | **New `Tier 1` Native Peptide Skills & Family-Disjoint Dataset Builders** | CPU · Good First Issue | ✅ Propedia ([PR #21](https://github.com/YuyangSunshine/PepPilot/pull/21) `@AnasBedr`) | 🔵 `CycPeptMPDB`/`DBAASP`/`GRAMPA`/`PepBDB` + graph-cut splits | [Issue #7](https://github.com/YuyangSunshine/PepPilot/issues/7) |
+| **#5** | **`PepPilot-Reasoner` Trajectory Distillation (SFT / GRPO on Physics Traces)** | GPU · LLM / RL | 🟢 Open | Verified `journal.jsonl` SFT/GRPO distillation | [Issue #8](https://github.com/YuyangSunshine/PepPilot/issues/8) |
+| **#6** | **Macrocycle Chameleonicity & Dual-Solvent 3D-PSA Permeability Engine** | CPU · Chemistry | ✅ Phase 1 ([PR #17](https://github.com/YuyangSunshine/PepPilot/pull/17) `@Linmj-Judy`) | 🔵 `ALPB` geometry opt, explicit MD flip kinetics & pH microstates | [Issue #9](https://github.com/YuyangSunshine/PepPilot/issues/9) |
+| **#7** | **`OpenFF` (Sage / Interchange) & Automated Multi-Conformer QM/RESP Sign-Off** | CPU/HPC · Force Fields | ✅ Phase 1 ([PR #23](https://github.com/YuyangSunshine/PepPilot/pull/23) `@zhao030709`) | 🔵 Remaining 7/8 bundles Psi4 sign-off + QM−MM `.frcmod` + Skill/MCP | [Issue #10](https://github.com/YuyangSunshine/PepPilot/issues/10) |
+| **#8** | **`CycPepBenchmark` & `CycPepNet` Matched-Budget Evaluation Adapters** | CPU · Good First Issue | 🟢 Open *(see [PR #20](https://github.com/YuyangSunshine/PepPilot/pull/20) `@JingxZ011`)* | Equal-budget multi-task benchmarks + 3D/PLM cross-scaffold kernels | [Issue #11](https://github.com/YuyangSunshine/PepPilot/issues/11) |
+| **#9** | **Full-Atom Flow Matching & Latent Diffusion Adapters (`PepFlow`/`PepGLAD`)** | CPU/GPU · GenAI | 🟢 Open | 5-stage physics-gated generative adapters | [Issue #12](https://github.com/YuyangSunshine/PepPilot/issues/12) |
+| **#10** | **Peptide-Drug Conjugate (PDC) & Covalent Warhead Linker Design Engine** | CPU · MedChem | 🟢 Open | Cleavable/non-cleavable linkers + payload conjugation | [Issue #13](https://github.com/YuyangSunshine/PepPilot/issues/13) |
+| **#11** | **MHC-II Immunogenicity & Quantitative Hemolysis ($\text{HC}_{50}$) Safety Gate** | CPU/GPU · Safety | 🟢 Open | HLA presentation + family-disjoint `DBAASP v3` $\text{HC}_{50}$ | [Issue #14](https://github.com/YuyangSunshine/PepPilot/issues/14) |
+| **#12** | **SPPS Analytical Loop: LC-MS / MS2 Synthesis Product & Byproduct QC Skill** | CPU · Good First Issue | ✅ Phase 1 ([PR #22](https://github.com/YuyangSunshine/PepPilot/pull/22) `@AnasBedr`) | 🔵 Cyclic ring-opening MS2, SPPS byproducts & `mzML` loader | [Issue #15](https://github.com/YuyangSunshine/PepPilot/issues/15) |
+| **#13** | **🆕 GI (SGF/SIF) & Serum Proteolytic + Chemical Degradation Kinetics** | CPU · Wet-Lab / ADME | 🟢 Open | Protease shielding + aspartimide/DKP/oxidation $t_{1/2}$ predictor | [Issue #25](https://github.com/YuyangSunshine/PepPilot/issues/25) |
+| **#14** | **🆕 Active Efflux (P-gp / BCRP) & Endosomal Escape Intracellular Delivery Gate** | CPU/ML · ADME | 🟢 Open | Caco-2/MDCK-MDR1 efflux ratio + cytosolic endosomal escape | [Issue #26](https://github.com/YuyangSunshine/PepPilot/issues/26) |
+| **#15** | **🆕 Macrocyclization Kinetics & SPPS Synthetic Yield / Oligomerization Predictor** | CPU · Chemistry | 🟢 Open | Effective molarity + $\Delta E_{\text{strain}}$ vs. dimerization risk | [Issue #27](https://github.com/YuyangSunshine/PepPilot/issues/27) |
+| **#16** | **🆕 Non-Canonical Co-Folding Chirality & Strain Fidelity Audit Benchmark** | CPU/GPU · Benchmarks | 🟢 Open | Audit `Boltz-2`/`Chai-1`/`AF3` chirality & strain + repair gate | [Issue #28](https://github.com/YuyangSunshine/PepPilot/issues/28) |
 
 ### Detailed Track Descriptions
 
