@@ -49,9 +49,9 @@ def fetch_avatar_data_uri(url: str) -> str:
 def build_svg(contributors: list[dict], cols: int = 8) -> str:
     radius = 30
     diam = radius * 2
-    gap_x = 24
+    gap_x = 32
     gap_y = 32
-    pad_x = 12
+    pad_x = 18
     pad_y = 10
     label_h = 18
 
@@ -73,7 +73,7 @@ def build_svg(contributors: list[dict], cols: int = 8) -> str:
         cy = pad_y + row * cell_h + radius
         login = str(c["login"])
         login_esc = html.escape(login)
-        short_name = login if len(login) <= 13 else login[:12] + "…"
+        short_name = login if len(login) <= 16 else login[:15] + "…"
         data_uri = fetch_avatar_data_uri(c["avatar_url"])
         clip_id = f"clip-c{idx}"
         defs.append(
