@@ -1,0 +1,132 @@
+{
+  "source": "MassBank/MassBank-data",
+  "source_commit": "a35b0885ace0b48a497650695c31893d10a3b032",
+  "records": [
+    {
+      "accession": "MSBNK-RIKEN-PR100136",
+      "notation": "GG",
+      "sha256": "5fd356dcdd5a3fd0a7c9b493429b3e1cb8f62d1ff21ed263f7946d5f4f975223",
+      "formula": "C4H8N2O3",
+      "calculated_precursor_mz": 133.060768582621,
+      "precursor_metadata_ppm": 3.9186409681346306,
+      "reported_exact_mass": 132.05349,
+      "delta_from_calculated_monoisotopic_da": -2.1159999903375137e-06,
+      "delta_from_calculated_average_da": -0.06550999999998908,
+      "product_peak_count": 2,
+      "matched_b_y_labels": [],
+      "residual_precursor_within_10ppm": true,
+      "conversion_estimate": null
+    },
+    {
+      "accession": "MSBNK-RIKEN-PR100397",
+      "notation": "GP",
+      "sha256": "18c341198f60f99fa1f92a0f5fcd8a1fedc9dd8aff200c7d000ed270286f6f5f",
+      "formula": "C7H12N2O3",
+      "calculated_precursor_mz": 173.092068710621,
+      "precursor_metadata_ppm": 3.0116306477349455,
+      "reported_exact_mass": 172.08479,
+      "delta_from_calculated_monoisotopic_da": -2.2440000009282812e-06,
+      "delta_from_calculated_average_da": -0.09920999999999935,
+      "product_peak_count": 3,
+      "matched_b_y_labels": [
+        "y1"
+      ],
+      "residual_precursor_within_10ppm": true,
+      "conversion_estimate": null
+    },
+    {
+      "accession": "MSBNK-RIKEN-PR311065",
+      "notation": "GL",
+      "sha256": "c5627c1c29ddb8ce021c4247d867dd427331fff012a02e349dc88c6d45038fda",
+      "formula": "C8H16N2O3",
+      "calculated_precursor_mz": 189.123368838621,
+      "precursor_metadata_ppm": -0.8927433031163556,
+      "reported_exact_mass": 188.227,
+      "delta_from_calculated_monoisotopic_da": 0.11090762800000675,
+      "delta_from_calculated_average_da": 0.0,
+      "product_peak_count": 11,
+      "matched_b_y_labels": [],
+      "residual_precursor_within_10ppm": false,
+      "conversion_estimate": null
+    },
+    {
+      "accession": "MSBNK-mFam-MC02_001009",
+      "notation": "GP",
+      "sha256": "e0a1e6eaf69021b49270b6f460f70b14ce0fa1ec2d394bcf36e6fd6b2fe92e30",
+      "formula": "C7H12N2O3",
+      "calculated_precursor_mz": 173.092068710621,
+      "precursor_metadata_ppm": 4.1670850916991204,
+      "reported_exact_mass": 172.08479,
+      "delta_from_calculated_monoisotopic_da": -2.2440000009282812e-06,
+      "delta_from_calculated_average_da": -0.09920999999999935,
+      "product_peak_count": 25,
+      "matched_b_y_labels": [
+        "y1"
+      ],
+      "residual_precursor_within_10ppm": true,
+      "conversion_estimate": null
+    },
+    {
+      "accession": "MSBNK-mFam-MC02_001010",
+      "notation": "GP",
+      "sha256": "d63cc5a03e585890f5ecb303ee47dd94eeda35f3b96b2b534a7e4ab167cfd277",
+      "formula": "C7H12N2O3",
+      "calculated_precursor_mz": 173.092068710621,
+      "precursor_metadata_ppm": 4.1670850916991204,
+      "reported_exact_mass": 172.08479,
+      "delta_from_calculated_monoisotopic_da": -2.2440000009282812e-06,
+      "delta_from_calculated_average_da": -0.09920999999999935,
+      "product_peak_count": 26,
+      "matched_b_y_labels": [
+        "y1"
+      ],
+      "residual_precursor_within_10ppm": true,
+      "conversion_estimate": null
+    },
+    {
+      "accession": "MSBNK-RIKEN-PR300771",
+      "notation": "cyclo(P-L)",
+      "sha256": "a1cab7e97f268b8a6ddd58848d74d75ec1e43107fe29d78c59e3639583878cdc",
+      "formula": "C11H18N2O2",
+      "calculated_precursor_mz": 211.144104282621,
+      "precursor_metadata_ppm": 8.230882280353392e-05,
+      "reported_exact_mass": 210.277,
+      "delta_from_calculated_monoisotopic_da": 0.14017218399999365,
+      "delta_from_calculated_average_da": 0.0,
+      "product_peak_count": 18,
+      "matched_b_y_labels": [],
+      "residual_precursor_within_10ppm": true,
+      "conversion_estimate": null
+    },
+    {
+      "accession": "MSBNK-RIKEN-PR300781",
+      "notation": "cyclo(P-L)",
+      "sha256": "33f496fa5518aaadd14035a7549977f3e36431484c438f87145e68c83d6212ab",
+      "formula": "C11H18N2O2",
+      "calculated_precursor_mz": 211.144104282621,
+      "precursor_metadata_ppm": 8.230882280353392e-05,
+      "reported_exact_mass": 210.277,
+      "delta_from_calculated_monoisotopic_da": 0.14017218399999365,
+      "delta_from_calculated_average_da": 0.0,
+      "product_peak_count": 57,
+      "matched_b_y_labels": [],
+      "residual_precursor_within_10ppm": false,
+      "conversion_estimate": null
+    },
+    {
+      "accession": "MSBNK-RIKEN-PR300796",
+      "notation": "cyclo(P-L)",
+      "sha256": "d2f2ff8da43bd70c7d73626525862d8ccaf5f1df44a9c5ace6ae0a06d01c2539",
+      "formula": "C11H18N2O2",
+      "calculated_precursor_mz": 211.144104282621,
+      "precursor_metadata_ppm": 8.230882280353392e-05,
+      "reported_exact_mass": 210.277,
+      "delta_from_calculated_monoisotopic_da": 0.14017218399999365,
+      "delta_from_calculated_average_da": 0.0,
+      "product_peak_count": 7,
+      "matched_b_y_labels": [],
+      "residual_precursor_within_10ppm": true,
+      "conversion_estimate": null
+    }
+  ]
+}

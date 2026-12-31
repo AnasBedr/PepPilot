@@ -31,6 +31,9 @@ peptide = [
   "prolif>=2.0",
   "MDAnalysis>=2.7",
 ]
+lcms = [
+  "rdkit>=2025.9",
+]
 propedia = [
   "numpy>=1.26",
   "rapidfuzz>=3.0",
