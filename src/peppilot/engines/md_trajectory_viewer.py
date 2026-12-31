@@ -748,6 +748,7 @@ def _compute_md_persistence_from_atoms(
     *,
     peptide_chains: Iterable[str],
     receptor_chains: Iterable[str] | None = None,
+    reference_positions_angstrom: Sequence[tuple[float, float, float]] | None = None,
     times_ns: Sequence[float] | None = None,
     temperatures_k: Sequence[float] | None = None,
     potential_energies_kj_mol: Sequence[float] | None = None,
@@ -806,8 +807,17 @@ def _compute_md_persistence_from_atoms(
     pep_heavy_idx = np.asarray([a["index"] for a in pep_heavy], dtype=np.int64)
     rec_heavy_reskeys = [(a["chain"], int(a["resseq"]), a["icode"], a["resname"]) for a in rec_heavy]
 
-    ref_rec_bb, ref_pep_heavy, cutoff_sq = frames[0, rec_bb_idx], frames[0, pep_heavy_idx], contact_cutoff**2
-    diff0 = frames[0, rec_heavy_idx][:, None, :] - ref_pep_heavy[None, :, :]
+    if reference_positions_angstrom is not None:
+        ref_frame = np.asarray(reference_positions_angstrom, dtype=np.float64)
+        if ref_frame.shape != (n_atoms, 3) or not np.all(np.isfinite(ref_frame)):
+            raise ValueError(
+                f"invalid_reference_positions: expected finite ({n_atoms}, 3) array, got shape {ref_frame.shape}"
+            )
+    else:
+        ref_frame = frames[0]
+
+    ref_rec_bb, ref_pep_heavy, cutoff_sq = ref_frame[rec_bb_idx], ref_frame[pep_heavy_idx], contact_cutoff**2
+    diff0 = ref_frame[rec_heavy_idx][:, None, :] - ref_pep_heavy[None, :, :]
     native_res = {rec_heavy_reskeys[i] for i in np.flatnonzero(np.any(np.sum(diff0 * diff0, axis=2) <= cutoff_sq, axis=1))}
 
     pose_frames, rec_rmsds, lig_rmsds, recalls, min_dists, clash_frames = [], [], [], [], [], 0
@@ -850,6 +860,9 @@ def _compute_md_persistence_from_atoms(
         "mean_native_contact_persistence": float(np.mean(recalls)),
         "late_native_contact_persistence": float(np.mean(recalls[half:])),
         "mean_receptor_rmsd_angstrom": float(np.mean(rec_rmsds)),
+        "max_receptor_rmsd_angstrom": float(np.max(rec_rmsds)),
+        "mean_ligand_pose_rmsd_angstrom": float(np.mean(lig_rmsds)),
+        "max_ligand_pose_rmsd_angstrom": float(np.max(lig_rmsds)),
         "late_ligand_pose_rmsd_angstrom": float(np.mean(lig_rmsds[half:])),
         "min_interchain_dist_overall_angstrom": float(np.min(min_dists)),
         "clash_frame_fraction": float(clash_frames / n_frames),
@@ -874,6 +887,7 @@ def compute_md_persistence_metrics(
     *,
     peptide_chains: Iterable[str],
     receptor_chains: Iterable[str] | None = None,
+    reference_positions_angstrom: Sequence[tuple[float, float, float]] | None = None,
     times_ns: Sequence[float] | None = None,
     temperatures_k: Sequence[float] | None = None,
     potential_energies_kj_mol: Sequence[float] | None = None,
@@ -884,6 +898,7 @@ def compute_md_persistence_metrics(
     return _compute_md_persistence_from_atoms(
         parse_pdb_atoms(topology_pdb), trajectory_frames_angstrom,
         peptide_chains=peptide_chains, receptor_chains=receptor_chains,
+        reference_positions_angstrom=reference_positions_angstrom,
         times_ns=times_ns, temperatures_k=temperatures_k, potential_energies_kj_mol=potential_energies_kj_mol,
         contact_cutoff_angstrom=contact_cutoff_angstrom, clash_cutoff_angstrom=clash_cutoff_angstrom,
     )

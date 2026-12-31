@@ -1,6 +1,7 @@
 ---
 name: md-trajectory-persistence-viewer
 description: Pure-CPU MD trajectory binding-pose and native-contact persistence kernel (Kabsch SVD, LE/BE DCD reader, measured-observable validator gating) plus self-contained offline Mol* 5.13.0 HTML viewer exporter.
+tier: native-engine
 risk_tier: read_only
 entrypoint: scripts/run.py
 backend: local_cpu
