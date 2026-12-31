@@ -10,8 +10,9 @@ import re
 import subprocess
 import sys
 
-import numpy as np
 import pytest
+
+np = pytest.importorskip("numpy")
 
 from peppilot.engines.md_trajectory_viewer import (
     DATA_PRIVACY_WARNING,
