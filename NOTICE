@@ -32,3 +32,9 @@ permissively licensed open-source assets from the following projects:
    - Scope: Force-field compatibility catalog, disulfide and terminal-cap preflight
      checks, formal-charge conservation audit, and PyMBAR/Chodera equilibration
      diagnostics.
+
+6. MD Trajectory Persistence Kernel & Offline Mol* Viewer (`src/peppilot/engines/md_trajectory_viewer.py`, `skills/native/md-trajectory-persistence-viewer/`)
+   - Source: Adapted from `matsunagalab/mdclaw` (https://github.com/matsunagalab/mdclaw)
+     and Mol* Viewer (https://molstar.org)
+   - License: MIT License (Copyright (c) 2026 Yasuhiro Matsunaga, Matsunaga Lab,
+     Saitama University; Mol* Viewer MIT License)
